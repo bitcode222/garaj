@@ -22,7 +22,7 @@ import { primaryAction } from "@/features/work-orders/job-action";
 import { jobHeadline, jobSummary } from "@/features/work-orders/job-text";
 import { DayBoard } from "@/features/calendar/day-board";
 import { JOB_FILTERS, shopJobs } from "./azi-data";
-import { AziStats } from "./azi-header";
+import { StorefrontRow } from "./storefront-row";
 import { MoneyRow } from "./money-row";
 import { PhoneAzi } from "./phone-azi";
 import { TodaySection } from "./today-section";
@@ -183,12 +183,7 @@ export function DashboardPage() {
 
 	return (
 		<Page width="wide" className="azi-type space-y-7">
-			<TodaySection
-				today={today}
-				now={now}
-				shopName={settings.shop.name}
-				stats={<AziStats {...aziMoney} today={today} currency={currency} jobs={jobs} onShowShop={() => showShop("all")} onShowReady={() => showShop("ready")} />}
-			/>
+			<TodaySection today={today} now={now} stats={<StorefrontRow today={today} />} />
 			<InShop jobs={jobs} vehicles={vehicles} customers={customers} staffId={member?.id ?? null} filter={shopFilter} setFilter={setShopFilter} sectionRef={shopRef} />
 			<DayBoard section initialDay={today} today={today} bays={bays} staff={staff} appointments={appointments} workOrders={workOrders} vehicles={vehicles} settings={settings} />
 			<MoneyRow

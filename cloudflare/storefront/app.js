@@ -557,8 +557,9 @@ document.addEventListener("visibilitychange", () => {
 	refreshLive();
 });
 
-async function loadProfile() {
-	state.profile = await api("/profile");
+async function loadProfile({ view = false } = {}) {
+	// ?view=1 only on the page's first load: that is the storefront's view count (docs/STOREFRONT.md).
+	state.profile = await api(view ? "/profile?view=1" : "/profile");
 	const { shop, demoLogin, hours } = state.profile;
 	document.getElementById("brand").textContent = shop.name;
 	document.title = `${shop.name} · Programare online`;
@@ -578,7 +579,7 @@ function route() {
 
 (async function start() {
 	try {
-		const [, me] = await Promise.all([loadProfile(), api("/me").catch(() => ({ customer: null }))]);
+		const [, me] = await Promise.all([loadProfile({ view: true }), api("/me").catch(() => ({ customer: null }))]);
 		state.me = me;
 		paintNav();
 		addEventListener("hashchange", route);

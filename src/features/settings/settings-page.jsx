@@ -207,6 +207,13 @@ function Settings({ settings }) {
 	const mounted = useHydrated();
 	const phone = useMediaQuery(PHONE);
 
+	// A link from elsewhere (Azi's "Editează" on the storefront: /settings/#online) opens at its section; the page was a
+	// skeleton when the browser looked for the anchor.
+	useEffect(() => {
+		const id = window.location.hash.slice(1);
+		if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+	}, []);
+
 	useEffect(() => {
 		navigator.storage?.estimate?.().then(async (estimate) => {
 			const persisted = (await navigator.storage.persisted?.()) ?? false;

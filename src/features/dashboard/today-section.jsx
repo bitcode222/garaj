@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 // Azi's first section (owner, 16 Dec 2026, laid out as the "Today" inbox he sent, then split by category): on the left the
 // page's title and the categories (Programări, Mesaje, De contactat, Bani, Recenzii) with how many wait in each; on the
 // right the chosen category's cards, one per person, the most urgent first (domain/today-feed.js), in a panel of fixed
-// height that scrolls on its own. The day's numbers close the section (AziStats). What was handled today stays at the top
+// height that scrolls on its own. The storefront's numbers close the section (storefront-row.jsx). What was handled today stays at the top
 // of its category as a one-line strip until the day ends, and can be taken back.
 
 const DONE_KEY = "garaj.azi.done";
@@ -623,7 +623,7 @@ function AllClear() {
 	);
 }
 
-export function TodaySection({ today, now, shopName, stats }) {
+export function TodaySection({ today, now, stats }) {
 	const settings = useSettings();
 	const demo = useStoreValue("demo");
 	const appointments = useCollection("appointments");
@@ -672,39 +672,42 @@ export function TodaySection({ today, now, shopName, stats }) {
 		tabsRef.current?.querySelector(`#azi-tab-${next.id}`)?.focus();
 	};
 
+	const handled = selected.rows.length - selected.open;
+	const counts = [
+		selected.rows.length ? `${handled} din ${selected.rows.length} rezolvate azi` : null,
+		selected.urgent ? `${selected.urgent} ${selected.urgent === 1 ? "întârziată" : "întârziate"}` : null,
+	].filter(Boolean);
+
 	return (
 		<section aria-label="Azi" className="mx-auto max-w-[74rem] space-y-10 pt-2 lg:pt-6">
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-12">
-				<div className="min-w-0">
-					<h1 className="text-[2rem] leading-[1.15] font-medium tracking-tight">
-						Azi
-						<span className="block text-muted-foreground first-letter:uppercase">{fmtDate(today, "EEEE, d MMMM")}</span>
+			{/* One fixed height for both columns: the page below stays where it is whatever the category holds. */}
+			<div className="grid gap-6 lg:h-[34rem] lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-10">
+				<div className="flex min-h-0 min-w-0 flex-col">
+					<h1 className="text-[1.375rem] leading-tight font-semibold tracking-tight">
+						Azi <span className="font-normal text-muted-foreground first-letter:uppercase">· {fmtDate(today, "EEEE, d MMMM")}</span>
 					</h1>
-					<p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-						Am verificat programările, mesajele și termenele de la {shopName}. {waiting ? `${capital(plural(waiting, "lucru te așteaptă", "lucruri te așteaptă"))}.` : "Nimic nu te așteaptă acum."}
-					</p>
-					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="-mx-2.5 mt-6 space-y-0.5">
+					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="-mx-2.5 mt-5 space-y-0.5">
 						{categories.map((category) => (
 							<CategoryTab key={category.id} category={category} ctx={ctx} selected={category.id === selected.id} onSelect={pick} />
 						))}
 					</div>
-					<p className="mt-6 text-xs text-muted-foreground">
+					<p className="mt-auto pt-5 text-xs text-muted-foreground">
 						{demo ? "Mesajele sunt de probă: SMS-ul, WhatsApp-ul și e-mailul se conectează într-un pas următor." : "SMS-ul, WhatsApp-ul și e-mailul nu sunt conectate încă: mesajele clienților vor apărea aici."}
 					</p>
 				</div>
-				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-muted/30 lg:self-start">
-					<header className="flex items-center gap-2.5 border-b bg-card px-4 py-3">
-						<meta.icon className={cn("size-4", tone(meta.tone).text)} aria-hidden />
-						<h2 className="text-[15px] font-medium">{meta.label}</h2>
-						<span className="text-[13px] text-muted-foreground">{selected.open ? `· ${selected.open} așteaptă` : "· nimic de făcut"}</span>
+				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="flex min-h-0 min-w-0 flex-col">
+					<header className="flex items-baseline gap-2 pb-3">
+						<h2 className="text-[15px] font-semibold">{meta.label}</h2>
+						<span className="text-[13px] text-muted-foreground tabular-nums">{selected.open ? `${selected.open} așteaptă` : "nimic de făcut"}</span>
+						{counts.length > 0 && <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">{counts.join(" · ")}</span>}
 					</header>
-					<div ref={panelRef} className="max-h-[min(34rem,calc(100dvh-10rem))] space-y-4 overflow-y-auto overscroll-contain p-4">
+					<div ref={panelRef} className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pb-1 max-lg:max-h-[34rem]">
 						{!waiting && !selected.rows.length ? (
 							<AllClear />
 						) : selected.rows.length ? (
 							selected.rows.map((row) => (row.done ? <DoneStrip key={row.key} row={row} ctx={ctx} done={done} /> : <FeedCard key={row.key} row={row} ctx={ctx} done={done} />))
 						) : (
-							<p className="px-1 py-6 text-center text-sm text-muted-foreground">{meta.empty}</p>
+							<p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{meta.empty}</p>
 						)}
 					</div>
 				</div>
