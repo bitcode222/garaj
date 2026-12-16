@@ -206,6 +206,19 @@ export const FUELS = {
 	lpg: "GPL",
 };
 
+/** A car's body style (owner, 15 Dec 2026): a step of the car page's breadcrumb and a filter of the Mașini list. */
+export const BODY_TYPES = {
+	sedan: "Sedan",
+	hatchback: "Hatchback",
+	break: "Break",
+	suv: "SUV",
+	coupe: "Coupé",
+	cabrio: "Cabrio",
+	mpv: "Monovolum",
+	pickup: "Pick-up",
+	van: "Utilitară",
+};
+
 export const FUEL_LEVELS = ["Rezervă", "1/4", "1/2", "3/4", "Plin"];
 
 export const STAFF_ROLES = {

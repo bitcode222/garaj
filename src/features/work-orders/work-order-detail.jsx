@@ -32,7 +32,8 @@ import { useConfirm } from "@/components/ds/confirm";
 import { ContactActions } from "@/components/ds/contact";
 import { EmptyState, KeyValue, KeyValueGrid, Money, Timeline } from "@/components/ds/data";
 import { Field, FilterChips } from "@/components/ds/inputs";
-import { Page, PageHeader, SplitView, StickyBar } from "@/components/ds/page";
+import { Page, PageHeader, PageTabs, SplitView, StickyBar } from "@/components/ds/page";
+import { RECORD_HEAD, RecordBody } from "@/components/ds/record";
 import { Plate } from "@/components/ds/plate";
 import { Sheet } from "@/components/ds/sheet";
 import { DetailPageSkeleton } from "@/components/ds/skeletons";
@@ -83,6 +84,7 @@ import { primaryAction } from "./job-action";
 import { jobHeadline } from "./job-text";
 import { ClockLine, JobSteps } from "./job-progress";
 import { useWalk } from "@/features/flow/visit-links";
+import { workOrderTrail } from "@/lib/trails";
 
 const sheetField = "block w-full resize-none bg-transparent px-4 py-3 outline-none [field-sizing:content] placeholder:text-muted-foreground/70";
 const sheetLink = "flex min-h-12 w-full items-center gap-2.5 border-t px-4 text-left text-[16px] font-medium text-brand hover:bg-foreground/[0.04]";
@@ -142,7 +144,7 @@ export function WorkOrderDetail() {
 	if (!order) {
 		return (
 			<Page>
-				<PageHeader title="Lucrare" back={{ href: "/work-orders/", label: "Lucrări" }} />
+				<PageHeader title="Lucrare" back={{ href: "/work-orders/", label: "Lucrări" }} trail={workOrderTrail(null)} />
 				<EmptyState icon={FileSearch} title="Lucrarea nu există" description="A fost ștearsă sau linkul este greșit." />
 			</Page>
 		);
@@ -154,6 +156,8 @@ export function WorkOrderDetail() {
 export function WorkOrderEmbedded({ order }) {
 	return <WorkOrder key={order.id} order={order} embedded />;
 }
+
+const PAGE_TABS = { general: "General", deviz: "Deviz", inspectie: "Inspecție", note: "Note", istoric: "Istoric" };
 
 function WorkOrder({ order, embedded = false }) {
 	const router = useRouter();
@@ -170,10 +174,16 @@ function WorkOrder({ order, embedded = false }) {
 	const [estimateOpen, setEstimateOpen] = useState(false);
 	const [receptionOpen, setReceptionOpen] = useState(false);
 	const [tab, setTab] = useState("detalii");
+	// The job's own page (ds/record.jsx): General · Deviz · Inspecție · Note · Istoric.
+	const [pageTab, setPageTab] = useState("general");
 	// The visit bar's "Adaugă" points at the lines, which live on Detalii: show that tab before it scrolls there.
 	useEffect(() => {
 		const onShowLines = (event) => {
-			if (event.detail === order.id) flushSync(() => setTab("detalii"));
+			if (event.detail === order.id)
+				flushSync(() => {
+					setTab("detalii");
+					setPageTab("deviz");
+				});
 		};
 		window.addEventListener("garaj:show-job-lines", onShowLines);
 		return () => window.removeEventListener("garaj:show-job-lines", onShowLines);
@@ -392,8 +402,172 @@ function WorkOrder({ order, embedded = false }) {
 		);
 	}
 
+	const partiesCard = (
+			<Card>
+				<CardContent className="space-y-5">
+					<div className="flex flex-wrap items-start justify-between gap-4">
+						<Link href={vehicle ? `/vehicles/detail/?id=${vehicle.id}` : "#"} className="flex min-w-0 items-center gap-3">
+							{vehicle && <MakeLogo make={vehicle.make} className="size-9" />}
+							<div className="min-w-0">
+								<p className="truncate font-semibold">{vehicleName(vehicle) || "Mașină"}</p>
+								<p className="flex items-center gap-2 truncate font-mono text-xs text-muted-foreground">{vehicle && <PlateTag value={vehicle.plate} />}{vehicle?.vin || "VIN necompletat"}</p>
+							</div>
+						</Link>
+						{customer && (
+							<div className="min-w-0 text-right max-sm:text-left">
+								<Link href={`/customers/detail/?id=${customer.id}`} className="font-medium hover:underline">
+									{customer.name}
+								</Link>
+								<p className="text-xs text-muted-foreground">{customer.phone}</p>
+							</div>
+						)}
+					</div>
+					<KeyValueGrid className="sm:grid-cols-4">
+						<KeyValue label="Kilometraj la primire">
+							<span className="inline-flex items-center gap-1.5">
+								<Gauge className="size-3.5 text-muted-foreground" aria-hidden />
+								{fmtKm(order.mileage)}
+							</span>
+						</KeyValue>
+						<KeyValue label="Combustibil">
+							<span className="inline-flex items-center gap-1.5">
+								<Fuel className="size-3.5 text-muted-foreground" aria-hidden />
+								{order.fuelLevel != null ? FUEL_LEVELS[order.fuelLevel] : "—"}
+							</span>
+						</KeyValue>
+						<Field label="Mecanic">
+							{(fid) => (
+								<Select value={draft.staffId ?? "none"} disabled={locked} onValueChange={(v) => update({ staffId: v === "none" ? null : v })}>
+									<SelectTrigger id={fid} size="sm" className="w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="none">Nealocat</SelectItem>
+										{staff.map((s) => (
+											<SelectItem key={s.id} value={s.id}>
+												{s.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							)}
+						</Field>
+						<Field label="Post">
+							{(fid) => (
+								<Select value={draft.bayId ?? "none"} disabled={locked} onValueChange={(v) => update({ bayId: v === "none" ? null : v })}>
+									<SelectTrigger id={fid} size="sm" className="w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="none">Nealocat</SelectItem>
+										{bays.map((b) => (
+											<SelectItem key={b.id} value={b.id}>
+												{b.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							)}
+						</Field>
+					</KeyValueGrid>
+					{customer?.phone && <ContactActions phone={customer.phone} message={order.status === "ready" ? readyMessage({ customer, vehicle, settings }) : undefined} />}
+				</CardContent>
+			</Card>
+	);
+	const complaintCard = (
+			<Card>
+				<CardHeader title="Reclamație și constatări" icon={Wrench} />
+				<CardContent className="grid gap-4 sm:grid-cols-2">
+					<Field label="Ce reclamă clientul">
+						{(fid) => <Textarea id={fid} readOnly={locked} value={draft.complaint ?? ""} onChange={(e) => update({ complaint: e.target.value })} />}
+					</Field>
+					<Field label="Diagnostic / constatări">
+						{(fid) => <Textarea id={fid} readOnly={locked} value={draft.diagnosis ?? ""} onChange={(e) => update({ diagnosis: e.target.value })} placeholder="ce ai găsit la verificare" />}
+					</Field>
+				</CardContent>
+			</Card>
+	);
+	const linesCard = (
+			<Card id={`job-lines-${order.id}`} className="scroll-mt-24">
+				<CardHeader title="Deviz" icon={FileText} description={vatPayer ? "Prețuri fără TVA" : "Neplătitor de TVA"} />
+				<CardContent>
+					<LinesEditor
+						lines={draft.lines}
+						onChange={(lines) => update({ lines })}
+						staff={staff}
+						vatPayer={vatPayer}
+						readOnly={locked || Boolean(invoice && invoice.status !== "draft" && invoice.status !== "cancelled")}
+						defaultStaffId={draft.staffId}
+					/>
+					{draft.lines.length > 0 && (
+						<div className="mt-5 flex justify-end">
+							<TotalsBlock totals={totals} vatPayer={vatPayer} currency={settings.currency} className="w-full sm:w-72" />
+						</div>
+					)}
+				</CardContent>
+			</Card>
+	);
+	const inspectionCard = (
+			<Card>
+				<CardHeader
+					title="Inspecție"
+					icon={ClipboardCheck}
+					description="Ce ai verificat — recomandările ajung în mesajul către client"
+					action={
+						<div className="flex gap-1.5">
+							{summary.urgent > 0 && <ToneBadge tone="red">{summary.urgent} urgent</ToneBadge>}
+							{summary.attention > 0 && <ToneBadge tone="yellow">{summary.attention} atenție</ToneBadge>}
+						</div>
+					}
+				/>
+				<CardContent>
+					<InspectionChecklist items={draft.inspection} onChange={(inspection) => update({ inspection })} readOnly={locked} />
+				</CardContent>
+			</Card>
+	);
+	const notesCard = (
+			<Card>
+				<CardHeader title="Notițe interne" description="Nu apar pe documente" />
+				<CardContent>
+					<Textarea value={draft.notes ?? ""} onChange={(e) => update({ notes: e.target.value })} placeholder="ex. clientul așteaptă în service" />
+				</CardContent>
+			</Card>
+	);
+	const totalCard = (
+			<Card>
+				<CardContent className="space-y-3">
+					<p className="text-xs font-medium text-muted-foreground">Total estimat</p>
+					<p className="text-display">
+						<Money value={totals.gross} />
+					</p>
+					<div className="grid grid-cols-3 gap-2 text-center">
+						<div className="rounded-lg bg-muted px-2 py-2">
+							<p className="text-2xs text-muted-foreground">Manoperă</p>
+							<p className="text-sm font-semibold tabular-nums">{fmtHours(totals.hours)}</p>
+						</div>
+						<div className="rounded-lg bg-muted px-2 py-2">
+							<p className="text-2xs text-muted-foreground">Piese</p>
+							<Money value={totals.parts} decimals={0} className="text-sm font-semibold" />
+						</div>
+						<div className="rounded-lg bg-muted px-2 py-2">
+							<p className="text-2xs text-muted-foreground">Marjă piese</p>
+							<Money value={totals.partsMargin} decimals={0} className="text-sm font-semibold" />
+						</div>
+					</div>
+</CardContent>
+			</Card>
+	);
+	const historyCard = (
+			<Card>
+				<CardHeader title="Istoric" />
+				<CardContent className="pt-4">
+					<JobHistory order={order} currency={settings.currency} />
+				</CardContent>
+			</Card>
+	);
+
 	return (
-		<Page width="wide" embedded={embedded}>
+		<Page width="wide" embedded={embedded} className={embedded ? undefined : "max-w-none"}>
 			{embedded ? (
 				<PageHeader
 				embedded={embedded}
@@ -441,14 +615,16 @@ function WorkOrder({ order, embedded = false }) {
 
 			) : (
 				<>
-					{/* The page of a job takes its car's colour (docs/DESIGN.md §1): the header fades into the page. */}
+					{/* The job's own page has the car page's layout (ds/record.jsx, owner 15 Dec 2026): solid colour, tabs, the right column. */}
 					<CarHeader
+						{...RECORD_HEAD}
 						make={vehicle?.make}
 						plate={vehicle?.plate}
 						status={order.status === "estimate" ? "Deviz · așteaptă aprobarea" : WORK_ORDER_STATUS[order.status]?.label}
 						eyebrow={`${order.status === "estimate" ? "Devizul" : "Lucrarea"} #${order.number} · ${vehicleName(vehicle) || "Mașină"}`}
 						title={jobHeadline(order)}
 						facts={[customer?.name, customer?.phone, order.mileage != null ? fmtKm(order.mileage) : null, staff.find((m) => m.id === order.staffId)?.name, bays.find((b) => b.id === order.bayId)?.name].filter(Boolean).join(" · ")}
+						trail={workOrderTrail(order)}
 						back={
 							<Link href="/work-orders/" className="mb-4 inline-flex items-center gap-0.5 text-[13px] opacity-75 hover:opacity-100">
 								<ChevronLeft className="size-4" aria-hidden /> Atelier
@@ -488,181 +664,67 @@ function WorkOrder({ order, embedded = false }) {
 						}
 						footer={<ClockLine order={order} />}
 					/>
-					<div className="mb-6 space-y-4">
-						<JobWarnings order={order} />
-						<JobState order={order} moves={moves} onReview={askReview} />
-						<p className="text-xs text-muted-foreground">Deschisă {fmtDate(order.createdAt, "d MMM, HH:mm")}</p>
-					</div>
-					<JobSteps order={order} locked={locked} />
-					<div className="h-6" />
 				</>
 			)}
 
-			<SplitView
-				stacked={embedded}
-				main={
-					<>
-						<Card>
-							<CardContent className="space-y-5">
-								<div className="flex flex-wrap items-start justify-between gap-4">
-									<Link href={vehicle ? `/vehicles/detail/?id=${vehicle.id}` : "#"} className="flex min-w-0 items-center gap-3">
-										{vehicle && <MakeLogo make={vehicle.make} className="size-9" />}
-										<div className="min-w-0">
-											<p className="truncate font-semibold">{vehicleName(vehicle) || "Mașină"}</p>
-											<p className="flex items-center gap-2 truncate font-mono text-xs text-muted-foreground">{vehicle && <PlateTag value={vehicle.plate} />}{vehicle?.vin || "VIN necompletat"}</p>
-										</div>
-									</Link>
-									{customer && (
-										<div className="min-w-0 text-right max-sm:text-left">
-											<Link href={`/customers/detail/?id=${customer.id}`} className="font-medium hover:underline">
-												{customer.name}
-											</Link>
-											<p className="text-xs text-muted-foreground">{customer.phone}</p>
-										</div>
-									)}
-								</div>
-								<KeyValueGrid className="sm:grid-cols-4">
-									<KeyValue label="Kilometraj la primire">
-										<span className="inline-flex items-center gap-1.5">
-											<Gauge className="size-3.5 text-muted-foreground" aria-hidden />
-											{fmtKm(order.mileage)}
-										</span>
-									</KeyValue>
-									<KeyValue label="Combustibil">
-										<span className="inline-flex items-center gap-1.5">
-											<Fuel className="size-3.5 text-muted-foreground" aria-hidden />
-											{order.fuelLevel != null ? FUEL_LEVELS[order.fuelLevel] : "—"}
-										</span>
-									</KeyValue>
-									<Field label="Mecanic">
-										{(fid) => (
-											<Select value={draft.staffId ?? "none"} disabled={locked} onValueChange={(v) => update({ staffId: v === "none" ? null : v })}>
-												<SelectTrigger id={fid} size="sm" className="w-full">
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="none">Nealocat</SelectItem>
-													{staff.map((s) => (
-														<SelectItem key={s.id} value={s.id}>
-															{s.name}
-														</SelectItem>
-													))}
-												</SelectContent>
-											</Select>
-										)}
-									</Field>
-									<Field label="Post">
-										{(fid) => (
-											<Select value={draft.bayId ?? "none"} disabled={locked} onValueChange={(v) => update({ bayId: v === "none" ? null : v })}>
-												<SelectTrigger id={fid} size="sm" className="w-full">
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="none">Nealocat</SelectItem>
-													{bays.map((b) => (
-														<SelectItem key={b.id} value={b.id}>
-															{b.name}
-														</SelectItem>
-													))}
-												</SelectContent>
-											</Select>
-										)}
-									</Field>
-								</KeyValueGrid>
-								{customer?.phone && <ContactActions phone={customer.phone} message={order.status === "ready" ? readyMessage({ customer, vehicle, settings }) : undefined} />}
-							</CardContent>
-						</Card>
-
-						<Card>
-							<CardHeader title="Reclamație și constatări" icon={Wrench} />
-							<CardContent className="grid gap-4 sm:grid-cols-2">
-								<Field label="Ce reclamă clientul">
-									{(fid) => <Textarea id={fid} readOnly={locked} value={draft.complaint ?? ""} onChange={(e) => update({ complaint: e.target.value })} />}
-								</Field>
-								<Field label="Diagnostic / constatări">
-									{(fid) => <Textarea id={fid} readOnly={locked} value={draft.diagnosis ?? ""} onChange={(e) => update({ diagnosis: e.target.value })} placeholder="ce ai găsit la verificare" />}
-								</Field>
-							</CardContent>
-						</Card>
-
-						<Card id={`job-lines-${order.id}`} className="scroll-mt-24">
-							<CardHeader title="Deviz" icon={FileText} description={vatPayer ? "Prețuri fără TVA" : "Neplătitor de TVA"} />
-							<CardContent>
-								<LinesEditor
-									lines={draft.lines}
-									onChange={(lines) => update({ lines })}
-									staff={staff}
-									vatPayer={vatPayer}
-									readOnly={locked || Boolean(invoice && invoice.status !== "draft" && invoice.status !== "cancelled")}
-									defaultStaffId={draft.staffId}
-								/>
-								{draft.lines.length > 0 && (
-									<div className="mt-5 flex justify-end">
-										<TotalsBlock totals={totals} vatPayer={vatPayer} currency={settings.currency} className="w-full sm:w-72" />
-									</div>
-								)}
-							</CardContent>
-						</Card>
-
-						<Card>
-							<CardHeader
-								title="Inspecție"
-								icon={ClipboardCheck}
-								description="Ce ai verificat — recomandările ajung în mesajul către client"
-								action={
-									<div className="flex gap-1.5">
-										{summary.urgent > 0 && <ToneBadge tone="red">{summary.urgent} urgent</ToneBadge>}
-										{summary.attention > 0 && <ToneBadge tone="yellow">{summary.attention} atenție</ToneBadge>}
-									</div>
-								}
-							/>
-							<CardContent>
-								<InspectionChecklist items={draft.inspection} onChange={(inspection) => update({ inspection })} readOnly={locked} />
-							</CardContent>
-						</Card>
-
-						<Card>
-							<CardHeader title="Notițe interne" description="Nu apar pe documente" />
-							<CardContent>
-								<Textarea value={draft.notes ?? ""} onChange={(e) => update({ notes: e.target.value })} placeholder="ex. clientul așteaptă în service" />
-							</CardContent>
-						</Card>
-					</>
-				}
-				aside={
-					<>
-						<Card>
-							<CardContent className="space-y-3">
-								<p className="text-xs font-medium text-muted-foreground">Total estimat</p>
-								<p className="text-display">
-									<Money value={totals.gross} />
-								</p>
-								<div className="grid grid-cols-3 gap-2 text-center">
-									<div className="rounded-lg bg-muted px-2 py-2">
-										<p className="text-2xs text-muted-foreground">Manoperă</p>
-										<p className="text-sm font-semibold tabular-nums">{fmtHours(totals.hours)}</p>
-									</div>
-									<div className="rounded-lg bg-muted px-2 py-2">
-										<p className="text-2xs text-muted-foreground">Piese</p>
-										<Money value={totals.parts} decimals={0} className="text-sm font-semibold" />
-									</div>
-									<div className="rounded-lg bg-muted px-2 py-2">
-										<p className="text-2xs text-muted-foreground">Marjă piese</p>
-										<Money value={totals.partsMargin} decimals={0} className="text-sm font-semibold" />
-									</div>
-								</div>
-</CardContent>
-						</Card>
-
-						<Card>
-							<CardHeader title="Istoric" />
-							<CardContent className="pt-4">
-								<JobHistory order={order} currency={settings.currency} />
-							</CardContent>
-						</Card>
-					</>
-				}
-			/>
+			{embedded ? (
+				<SplitView
+					stacked
+					main={
+						<>
+							{partiesCard}
+							{complaintCard}
+							{linesCard}
+							{inspectionCard}
+							{notesCard}
+						</>
+					}
+					aside={
+						<>
+							{totalCard}
+							{historyCard}
+						</>
+					}
+				/>
+			) : (
+				<RecordBody
+					tabs={
+						<PageTabs
+							label="Secțiunile lucrării"
+							value={pageTab}
+							onValueChange={setPageTab}
+							options={[
+								{ value: "general", label: "General" },
+								{ value: "deviz", label: "Deviz", count: draft.lines.length || null },
+								{ value: "inspectie", label: "Inspecție", count: summary.urgent + summary.attention || null, alert: true },
+								{ value: "note", label: "Note" },
+								{ value: "istoric", label: "Istoric" },
+							]}
+						/>
+					}
+					tabLabel={PAGE_TABS[pageTab]}
+					aside={
+						<>
+							<JobWarnings order={order} />
+							{totalCard}
+						</>
+					}
+				>
+					{pageTab === "general" && (
+						<>
+							<JobState order={order} moves={moves} onReview={askReview} />
+							<JobSteps order={order} locked={locked} />
+							<p className="text-xs text-muted-foreground">Deschisă {fmtDate(order.createdAt, "d MMM, HH:mm")}</p>
+							{partiesCard}
+							{complaintCard}
+						</>
+					)}
+					{pageTab === "deviz" && linesCard}
+					{pageTab === "inspectie" && inspectionCard}
+					{pageTab === "note" && notesCard}
+					{pageTab === "istoric" && historyCard}
+				</RecordBody>
+			)}
 
 			{/* On a phone the next step also sits in the bottom bar, in reach of the thumb. */}
 			{next && (

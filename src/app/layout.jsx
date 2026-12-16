@@ -30,6 +30,8 @@ export const metadata = {
 	description: "Programări, lucrări, facturi și clienți — tot service-ul auto într-un singur loc.",
 	applicationName: "Garaj",
 	appleWebApp: { capable: true, title: "Garaj", statusBarStyle: "default" },
+	// The home-screen icon on an iPhone: the orange G in glass (owner, 15 Dec 2026), as the iPhone app's.
+	icons: { apple: "/apple-touch-icon.png" },
 	formatDetection: { telephone: false, email: false, address: false },
 };
 

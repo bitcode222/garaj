@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheetsFlag } from "@/lib/flags";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Database, Download, ImagePlus, Minus, Plus, RotateCcw, TriangleAlert, Upload } from "lucide-react";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 // Setări on the phone, as the iPhone's (ios-native/Garaj/Views/SettingsView.swift; docs/DESIGN.md "Telefon ca iPhone"): one
 // grouped form, label on the left and the value typed on the right, saved as you type. Service, Facturare, Tarife, the
-// reviews link, Program, Echipă, Posturi de lucru, Aspect (with this device's liquid glass), then Date și backup.
+// reviews link, Program, Echipă, Posturi de lucru, Aspect, then Date și backup.
 // The web-only parts (the look switch, how details open, the developer tools) stay on the desktop.
 
 const DAYS = [
@@ -243,7 +244,17 @@ function Counts({ storage, persistence }) {
 }
 
 /** Everything comes from the web page (settings-page.jsx), which keeps the draft and saves it. */
-export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, counterValue, nextNumber, setNextNumber, saveCounter, onLogo, staff, bays, theme, setTheme, glass, setGlass, data }) {
+/** Admin: the feature flags (src/lib/flags.js), on this device. */
+function AdminGroup() {
+	const [sheets, setSheets] = useSheetsFlag();
+	return (
+		<Group title="Admin" footer="Funcții în lucru, pe acest dispozitiv.">
+			<ToggleRow label="Panouri laterale" detail="Oprite: fiecare programare, lucrare sau factură se deschide pe pagina ei." checked={sheets === "on"} onChange={(on) => setSheets(on ? "on" : "off")} />
+		</Group>
+	);
+}
+
+export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, counterValue, nextNumber, setNextNumber, saveCounter, onLogo, staff, bays, theme, setTheme, data }) {
 	const logoRef = useRef(null);
 	const [dataOpen, setDataOpen] = useState(false);
 	const shop = draft.shop;
@@ -385,8 +396,9 @@ export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, 
 						]}
 					/>
 				</li>
-				<ToggleRow label="Sticlă lichidă" detail="Barele și meniurile, ca sticla. Pe acest dispozitiv." checked={glass === "on"} onChange={(on) => setGlass(on ? "on" : "off")} />
 			</Group>
+
+			<AdminGroup />
 
 			<Group footer={"Totul stă pe acest dispozitiv, fără cont. Fă un backup săptămânal.\n\nGaraj 0.1"}>
 				<li>

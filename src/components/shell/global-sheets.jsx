@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { SheetDepth, SheetMotion } from "@/components/ds/sheet";
-import { closeAllSheets, closeSheet, useSheets, walkBack } from "@/lib/sheets";
+import { closeAllSheets, closeSheet, setSheetRouter, useSheets, walkBack } from "@/lib/sheets";
 
 // Forms and detail views are code-split: none of this is in the first-load bundle.
 const loaders = {
@@ -32,6 +32,8 @@ const SHEETS = Object.fromEntries(Object.entries(loaders).map(([type, load]) => 
 export function GlobalSheets() {
 	const sheets = useSheets();
 	const pathname = usePathname();
+	const router = useRouter();
+	useEffect(() => setSheetRouter(router), [router]);
 
 	// Warm the most used sheets once the app is idle, so the first open is instant.
 	useEffect(() => {

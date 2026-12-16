@@ -13,7 +13,7 @@ import { useAccount } from "@/components/shell/account-menu";
 import { plural } from "@/lib/format";
 import { makeInk } from "@/lib/colors";
 import { WORK_ORDER_STATUS } from "@/lib/labels";
-import { openSheet } from "@/lib/sheets";
+import { openSheet, useIsSheetOpen } from "@/lib/sheets";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectAziMoney, selectToConfirm } from "@/lib/store/selectors";
 import { useNowMinute } from "@/lib/hooks";
@@ -62,6 +62,7 @@ function JobCover({ order, vehicle, customer, staffId }) {
 	const action = primaryAction(order, { staffId });
 	// A tap opens the job's sheet over Azi; the full page stays one step away in "…".
 	const open = () => openSheet("work-order-view", { id: order.id });
+	const selected = useIsSheetOpen("work-order-view", order.id);
 	const openPage = () => router.push(`/work-orders/detail/?id=${order.id}`);
 	const light = makeInk(vehicle?.make) !== "#ffffff";
 	return (
@@ -73,6 +74,7 @@ function JobCover({ order, vehicle, customer, staffId }) {
 			status={WORK_ORDER_STATUS[order.status]?.label}
 			title={jobHeadline(order)}
 			detail={jobSummary(order)}
+			selected={selected}
 			width={COVER_WIDTH}
 			height={COVER_HEIGHT}
 			onOpen={open}
@@ -130,7 +132,7 @@ function InShop({ jobs, vehicles, customers, staffId, filter, setFilter, section
 				</div>
 			</SectionHeader>
 			{shown.length ? (
-				<div className="no-scrollbar -mx-4 flex snap-x gap-3.5 overflow-x-auto scroll-px-4 px-4 pb-1 md:mx-0 md:scroll-px-0 md:px-0">
+				<div className="no-scrollbar -mx-4 -mt-2 -mb-6 flex snap-x gap-3.5 overflow-x-auto scroll-px-4 px-4 pt-2 pb-7 md:-mx-2 md:scroll-px-2 md:px-2">
 					{shown.map((order) => (
 						<JobCover key={order.id} order={order} vehicle={vehicles[order.vehicleId]} customer={customers[order.customerId]} staffId={staffId} />
 					))}

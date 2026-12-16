@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden}
+body{background:
+ radial-gradient(60% 50% at 28% 22%, #ff9a3c55 0, transparent 70%),
+ radial-gradient(70% 60% at 80% 90%, #ff5a0040 0, transparent 70%),
+ linear-gradient(160deg,#2a1d14 0%,#120d0a 55%,#0a0807 100%);position:relative}
+.blob{position:absolute;border-radius:50%;filter:blur(40px)}
+.tile{position:absolute;inset:0;border-radius:229px;
+ background:linear-gradient(155deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.10) 38%,rgba(255,255,255,.05) 62%,rgba(255,200,150,.14) 100%);
+ backdrop-filter:blur(26px) saturate(170%);
+ box-shadow:
+  inset 0 5px 0 rgba(255,255,255,.7),
+  inset 3px 0 0 rgba(255,255,255,.28),
+  inset 0 -4px 0 rgba(255,170,90,.35),
+  inset 0 -40px 80px rgba(255,120,30,.22),
+  inset 0 40px 80px rgba(255,255,255,.08),
+  0 0 0 transparent;
+ border:3px solid rgba(255,255,255,.26);overflow:hidden}
+.g{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.gloss{position:absolute;left:-10%;top:-38%;width:120%;height:78%;border-radius:50%;
+ background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0) 70%);transform:rotate(-8deg)}
+.edge{position:absolute;inset:0;border-radius:200px;
+ background:linear-gradient(135deg,rgba(255,255,255,.35),transparent 25%,transparent 75%,rgba(255,160,80,.25));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;padding:16px}
+</style></head><body>
+<div class="blob" style="left:120px;top:120px;width:520px;height:520px;background:#ff7a1a70"></div>
+<div class="blob" style="left:520px;top:600px;width:440px;height:360px;background:#ffb06038"></div><div class="blob" style="left:640px;top:80px;width:300px;height:260px;background:#ffffff14"></div>
+<div class="tile">
+ <div class="g">
+  <svg viewBox="0 0 24 24" width="700" height="700" style="overflow:visible;filter:drop-shadow(0 30px 28px rgba(0,0,0,.45)) drop-shadow(0 8px 10px rgba(120,40,0,.45))">
+   <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0.6" y2="1">
+     <stop offset="0" stop-color="#ffd08a"/><stop offset=".35" stop-color="#ff9a2e"/><stop offset=".75" stop-color="#ff6a00"/><stop offset="1" stop-color="#f25500"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="1" y2="1">
+     <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+   </defs>
+   <g fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.3 -0.4)">
+    <path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.544 0.816)" stroke="rgb(150,52,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.528 0.792)" stroke="rgb(151,52,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.512 0.768)" stroke="rgb(153,53,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.496 0.744)" stroke="rgb(155,54,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.480 0.720)" stroke="rgb(157,55,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.464 0.696)" stroke="rgb(159,56,8)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.448 0.672)" stroke="rgb(161,57,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.432 0.648)" stroke="rgb(163,58,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.416 0.624)" stroke="rgb(165,59,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.400 0.600)" stroke="rgb(166,59,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.384 0.576)" stroke="rgb(168,60,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.368 0.552)" stroke="rgb(170,61,9)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.352 0.528)" stroke="rgb(172,62,10)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.336 0.504)" stroke="rgb(174,63,10)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.320 0.480)" stroke="rgb(176,64,10)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.304 0.456)" stroke="rgb(178,65,10)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.288 0.432)" stroke="rgb(180,66,10)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.272 0.408)" stroke="rgb(182,67,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.256 0.384)" stroke="rgb(183,67,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.240 0.360)" stroke="rgb(185,68,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.224 0.336)" stroke="rgb(187,69,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.208 0.312)" stroke="rgb(189,70,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.192 0.288)" stroke="rgb(191,71,11)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.176 0.264)" stroke="rgb(193,72,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.160 0.240)" stroke="rgb(195,73,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.144 0.216)" stroke="rgb(197,74,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.128 0.192)" stroke="rgb(198,74,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.112 0.168)" stroke="rgb(200,75,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.096 0.144)" stroke="rgb(202,76,12)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.080 0.120)" stroke="rgb(204,77,13)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.064 0.096)" stroke="rgb(206,78,13)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.048 0.072)" stroke="rgb(208,79,13)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.032 0.048)" stroke="rgb(210,80,13)"/><path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" transform="translate(0.016 0.024)" stroke="rgb(212,81,13)"/>
+    <path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" stroke="url(#face)"/>
+    <path d="M19.6 8.4A8.6 8.6 0 1 0 20.6 12.6H13" stroke="url(#hl)" stroke-width="1.1" transform="translate(-0.35 -0.45)" opacity=".85"/>
+   </g>
+  </svg>
+ </div>
+ <div class="gloss"></div>
+ <div class="edge"></div>
+</div>
+</body></html>

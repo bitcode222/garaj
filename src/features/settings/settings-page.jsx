@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { Building2, CalendarClock, Globe, ChevronRight, Database, Download, FlaskConical, ImagePlus, Monitor, PanelRight, FileText, Moon, Palette, Percent, Plus, ReceiptText, RotateCcw, Star, Sun, Upload, Users, Warehouse } from "lucide-react";
+import { Building2, CalendarClock, Globe, ChevronRight, Database, Download, FlaskConical, ImagePlus, Monitor, PanelRight, ShieldCheck, Moon, Palette, Percent, Plus, ReceiptText, RotateCcw, Star, Sun, Upload, Users, Warehouse } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Card, CardContent, CardHeader } from "@/components/ds/card";
 import { useConfirm } from "@/components/ds/confirm";
@@ -19,11 +19,10 @@ import { ToneBadge } from "@/components/ds/tone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { GLASS_KEY, GLASS_VALUES } from "@/components/ds/glass";
 import { Textarea } from "@/components/ui/textarea";
 import { isValidCUI, isValidIBAN } from "@/domain/customer";
 import { todayISO } from "@/domain/dates";
-import { DETAIL_MODES, DETAIL_MODE_KEY } from "@/lib/detail-mode";
+import { useSheetsFlag } from "@/lib/flags";
 import { useDraft, useHydrated, useLocalPreference, useMediaQuery } from "@/lib/hooks";
 import { PHONE } from "@/components/ds/nav-bar";
 import { PhoneSettings } from "@/features/phone/phone-settings";
@@ -97,8 +96,8 @@ const SECTIONS = [
 	{ id: "echipa", title: "Echipă", icon: Users, color: AREA.clienti },
 	{ id: "posturi", title: "Posturi de lucru", icon: Warehouse, color: AREA.masini },
 	{ id: "aspect", title: "Aspect", icon: Palette, color: AREA.setari },
-	{ id: "deschidere", title: "Deschiderea detaliilor", icon: PanelRight, color: AREA.setari, wide: true },
 	{ id: "date", title: "Date", icon: Database, color: AREA.setari },
+	{ id: "admin", title: "Admin", icon: ShieldCheck, color: AREA.setari },
 ];
 
 function Tile({ icon: Icon, color, size = 28 }) {
@@ -193,8 +192,7 @@ function Settings({ settings }) {
 	const confirm = useConfirm();
 	const [look, lookSwitch] = useViewSwitch(REST_LOOK_KEY, REST_LOOKS);
 	const { theme, setTheme } = useTheme();
-	const [detailMode, setDetailMode] = useLocalPreference(DETAIL_MODE_KEY, "sheet", DETAIL_MODES);
-	const [glass, setGlass] = useLocalPreference(GLASS_KEY, "on", GLASS_VALUES);
+	const [sheetsFlag, setSheetsFlag] = useSheetsFlag();
 	const persistence = useStoreValue("persistence");
 	const demo = useStoreValue("demo");
 	const counters = useStoreValue("counters");
@@ -305,7 +303,7 @@ function Settings({ settings }) {
 
 	if (phone) {
 		const data = { demo, persistence, storage, doExport, doImport, doFresh, doDemo };
-		return <PhoneSettings {...{ draft, update, setShop, setInvoicing, setHours, counterValue, nextNumber, setNextNumber, saveCounter, onLogo, staff, bays, setTheme, glass, setGlass, data }} theme={mounted ? (theme ?? "system") : "system"} />;
+		return <PhoneSettings {...{ draft, update, setShop, setInvoicing, setHours, counterValue, nextNumber, setNextNumber, saveCounter, onLogo, staff, bays, setTheme, data }} theme={mounted ? (theme ?? "system") : "system"} />;
 	}
 
 	return (
@@ -483,14 +481,6 @@ function Settings({ settings }) {
 						]}
 						className="max-sm:w-full max-sm:[&>button]:flex-1"
 					/>
-					{/* The safe way back (docs/LIQUID-GLASS.md): off, every bar, menu and the search are plain again. */}
-					<label className="mt-4 flex items-center justify-between gap-4">
-						<span className="min-w-0">
-							<span className="block text-sm font-medium">Sticlă lichidă</span>
-							<span className="block text-sm text-muted-foreground">Barele, meniurile, căutarea și lucrarea pornită, ca sticla. Oprită: suprafețe simple. Pe acest dispozitiv.</span>
-						</span>
-						<Switch checked={glass === "on"} onCheckedChange={(on) => setGlass(on ? "on" : "off")} aria-label="Sticlă lichidă" />
-					</label>
 					<p className="mt-3 text-sm text-muted-foreground">
 						Toate culorile și componentele sunt în{" "}
 						<Link href="/design/" className="font-medium text-foreground underline underline-offset-2">
@@ -498,19 +488,6 @@ function Settings({ settings }) {
 						</Link>
 						.
 					</p>
-				</Section>
-
-				<Section id="deschidere" icon={PanelRight} title="Deschiderea detaliilor" description="Cum se deschide o programare, un client, o mașină, o lucrare sau o factură din liste, pe ecrane late. Pe telefon se deschide mereu pagina completă." className="max-md:hidden">
-					<Segmented
-						value={detailMode}
-						onValueChange={setDetailMode}
-						options={[
-							{ value: "sheet", label: "Panou lateral", icon: PanelRight },
-							{ value: "page", label: "Pagină completă", icon: FileText },
-						]}
-						className="max-sm:w-full max-sm:[&>button]:flex-1"
-					/>
-					<p className="mt-3 text-sm text-muted-foreground">Din panou poți oricând deschide pagina completă (butonul din colțul de sus).</p>
 				</Section>
 
 				<Section id="date" icon={Database} title="Date" description="Totul stă pe acest dispozitiv — fără cont, fără internet.">
@@ -551,6 +528,20 @@ function Settings({ settings }) {
 							</Button>
 						</details>
 					</div>
+				</Section>
+
+				{/* Feature flags (src/lib/flags.js), per device. */}
+				<Section id="admin" icon={ShieldCheck} title="Admin" description="Funcții în lucru, pornite sau oprite pe acest dispozitiv.">
+					<label className="flex items-center justify-between gap-4">
+						<span className="min-w-0">
+							<span className="flex items-center gap-2 text-sm font-medium">
+								<PanelRight className="size-4 text-muted-foreground" aria-hidden />
+								Panouri laterale
+							</span>
+							<span className="block text-sm text-muted-foreground">Pornite: programările, clienții, mașinile, lucrările și facturile se deschid într-un panou peste pagină. Oprite: fiecare se deschide pe pagina lui. Formularele rămân panouri.</span>
+						</span>
+						<Switch checked={sheetsFlag === "on"} onCheckedChange={(on) => setSheetsFlag(on ? "on" : "off")} aria-label="Panouri laterale" />
+					</label>
 				</Section>
 				<p className="pb-4 text-center text-xs text-muted-foreground">Garaj 0.1 · prototip MVP</p>
 			</div>

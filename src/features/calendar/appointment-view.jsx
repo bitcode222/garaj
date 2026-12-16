@@ -2,14 +2,20 @@
 
 import { PhoneBooking } from "./phone-booking";
 import { PHONE } from "@/components/ds/nav-bar";
-import { useEffect, useRef, useState } from "react";
-import { ChevronRight, CircleX, Clock, FileText, Mail, MoreHorizontal, Phone, Plus, Timer, UserX, Wrench } from "lucide-react";
+import { useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, CircleX, TriangleAlert, Clock, FileText, Mail, MoreHorizontal, Phone, Plus, Timer, UserX, Wrench } from "lucide-react";
 import { Initials, Money } from "@/components/ds/data";
 import { DetailSheet } from "@/components/ds/detail-sheet";
 import { FlowSteps, usePanelEscape } from "@/components/ds/flow-steps";
 import { InlineText } from "@/components/ds/inline-text";
 import { PlateTag, VehicleLabel } from "@/components/ds/make-logo";
-import { Overline } from "@/components/ds/page";
+import { Overline, Page, PageTabs } from "@/components/ds/page";
+import { Card, CardContent } from "@/components/ds/card";
+import { RECORD_HEAD, RecordBody } from "@/components/ds/record";
+import { SheetAsPage } from "@/components/ds/sheet";
+import { makeInk } from "@/lib/colors";
+import { appointmentTrail } from "@/lib/trails";
 import { StateTag, ToneBadge, kindText } from "@/components/ds/tone";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,7 +42,7 @@ import { fmtLength } from "@/features/dashboard/visit-ui";
 import { VisitBarFor, useVisit } from "@/features/flow/visit-bar";
 import { VisitDates } from "@/features/flow/visit-dates";
 import { useWalk } from "@/features/flow/visit-links";
-import { CoverIconButton } from "@/components/ds/car";
+import { CarHeader, CoverIconButton } from "@/components/ds/car";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CustomerNote } from "@/features/reviews/customer-note";
 import { AppointmentHistory, CallOffPanel, DelayPanel, ReschedulePanel, undoTo } from "./appointment-state";
@@ -72,7 +78,94 @@ function Section({ title, sectionRef, plain = false, className, children }) {
 /** A booking: on a phone the iPhone's page (phone-booking.jsx), elsewhere this sheet. */
 export default function AppointmentView(props) {
 	const phone = useMediaQuery(PHONE);
-	return phone ? <PhoneBooking open={props.open} onOpenChange={props.onOpenChange} id={props.id} /> : <BookingSheet {...props} />;
+	// On its own route (the `sheets` flag off), a tablet or desktop gets the car page's layout (owner, 15 Dec 2026).
+	const page = useContext(SheetAsPage);
+	if (phone) return <PhoneBooking open={props.open} onOpenChange={props.onOpenChange} id={props.id} />;
+	return page ? <BookingPage {...props} /> : <BookingSheet {...props} />;
+}
+
+const PAGE_TABS = { general: "General", lucrari: "Ce se face", echipa: "Cine lucrează", istoric: "Istoric" };
+
+/**
+ * A booking's own page: the car's solid colour with the breadcrumb, the title (renamable) and the next step on top;
+ * General (now, when, client, car, calling it off) · Ce se face · Cine lucrează · Istoric; the warnings in the right column.
+ */
+function BookingPage({ id, panel: openOn = null }) {
+	const [tab, setTab] = useState("general");
+	const sectionTab = { time: "general", car: "general", staff: "echipa" };
+	const { settings, today, a, customer, vehicle, panel, setPanel, closePanel, items, fixOf, order, timeRef, staffRef, carRef, stopRef, jumpTo, now, flow, card, inCard, placed, primary, rename } = useBooking(id, openOn, (section) => setTab(sectionTab[section] ?? "general"));
+	// A panel (reschedule, delay, no-show, cancel) lives on General.
+	const [seenPanel, setSeenPanel] = useState(panel);
+	if (panel !== seenPanel) {
+		setSeenPanel(panel);
+		if (panel) setTab("general");
+	}
+	if (!a) return null;
+	const light = makeInk(vehicle?.make) !== "#ffffff";
+	return (
+		<Page width="wide" className="max-w-none">
+			<CarHeader
+				{...RECORD_HEAD}
+				make={vehicle?.make}
+				plate={vehicle?.plate}
+				status={bookingLook(a, now)?.text}
+				eyebrow={[a.number != null ? `Programarea #${a.number}` : "Programare", vehicleName(vehicle)].filter(Boolean).join(" · ")}
+				title={<InlineText value={a.title} placeholder={autoTitle(a)} label="Descrierea programării" onSave={rename} />}
+				facts={[customer?.name, customer?.phone && formatPhone(customer.phone)].filter(Boolean).join(" · ")}
+				trail={appointmentTrail(a)}
+				back={
+					<Link href="/appointments/" className="mb-4 inline-flex items-center gap-0.5 text-[13px] opacity-75 hover:opacity-100">
+						<ChevronLeft className="size-4" aria-hidden /> Programări
+					</Link>
+				}
+				actions={
+					<>
+						{primary && <FixButton fix={primary} variant="secondary" size="default" />}
+						<BookingMenu appointment={a} light={light} />
+					</>
+				}
+			/>
+			<RecordBody
+				tabs={<PageTabs label="Secțiunile programării" value={tab} onValueChange={setTab} options={Object.entries(PAGE_TABS).map(([value, label]) => ({ value, label }))} />}
+				tabLabel={PAGE_TABS[tab]}
+				aside={
+					// Only what needs doing (as the car page): the booking's warnings, each with its fix.
+					<Card>
+						<CardContent className="space-y-3">
+							<div className="flex items-center gap-2">
+								<TriangleAlert className="size-4 text-muted-foreground" aria-hidden />
+								<p className="font-semibold">Atenție</p>
+							</div>
+							{items.length ? <WarningItems items={items} size="sheet" /> : <p className="text-sm text-muted-foreground">Totul e în regulă.</p>}
+						</CardContent>
+					</Card>
+				}
+			>
+				<Card>
+					<CardContent className="space-y-5">
+						{tab === "general" && (
+							<>
+								<Section title="Acum" plain>
+									<NowCard appointment={a} card={card} flow={flow} items={items} fixOf={fixOf} order={order} now={now} today={today} primary={primary} onJump={jumpTo} />
+								</Section>
+								<div className="border-t pt-5">
+									<WhenSection appointment={a} order={order} now={now} today={today} flow={flow} card={card} panel={panel} setPanel={setPanel} closePanel={closePanel} warnings={placed("time")} sectionRef={timeRef} />
+								</div>
+								<div className="grid gap-5 border-t pt-5 md:grid-cols-2">
+									<CustomerBlock customer={customer} today={today} />
+									<CarBlock appointment={a} vehicle={vehicle} order={order} today={today} sectionRef={carRef} />
+								</div>
+								<StopSection appointment={a} flow={flow} inCard={inCard} panel={panel} setPanel={setPanel} closePanel={closePanel} sectionRef={stopRef} />
+							</>
+						)}
+						{tab === "lucrari" && <WorkSection appointment={a} settings={settings} now={now} />}
+						{tab === "echipa" && <StaffSection appointment={a} warnings={placed("staff")} sectionRef={staffRef} />}
+						{tab === "istoric" && <AppointmentHistory appointment={a} />}
+					</CardContent>
+				</Card>
+			</RecordBody>
+		</Page>
+	);
 }
 
 /** The booking's "…" (20 Nov 2026): its visit's other records, now that the sheet has no visit bar. */
@@ -106,7 +199,8 @@ function BookingMenu({ appointment, light }) {
 	);
 }
 
-function BookingSheet({ open, onOpenChange, id, panel: openOn = null }) {
+/** Everything a booking's sheet or page shows and does, from its id. */
+function useBooking(id, openOn, beforeJump) {
 	useNowMinute(); // "peste 45 min", late, missed: they all move with the clock
 	const settings = useSettings();
 	const today = useToday();
@@ -123,7 +217,11 @@ function BookingSheet({ open, onOpenChange, id, panel: openOn = null }) {
 	const carRef = useRef(null);
 	const stopRef = useRef(null);
 	// "De rezolvat" jumps to the section a warning sits in.
-	const jumpTo = (section) => ({ time: timeRef, staff: staffRef, car: carRef })[section]?.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+	// On the booking's own page the section may sit in another tab: `beforeJump` shows it first.
+	const jumpTo = (section) => {
+		beforeJump?.(section);
+		setTimeout(() => ({ time: timeRef, staff: staffRef, car: carRef })[section]?.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 0);
+	};
 
 	// A panel opened from the Acum card lives in its own section: bring that section into view.
 	useEffect(() => {
@@ -145,6 +243,12 @@ function BookingSheet({ open, onOpenChange, id, panel: openOn = null }) {
 			toast.error(error.message);
 		}
 	};
+
+	return { settings, today, a, customer, vehicle, panel, setPanel, closePanel, warnings, items, fixOf, order, timeRef, staffRef, carRef, stopRef, jumpTo, now, flow, card, inCard, placed, primary, rename };
+}
+
+function BookingSheet({ open, onOpenChange, id, panel: openOn = null }) {
+	const { settings, today, a, customer, vehicle, panel, setPanel, closePanel, items, fixOf, order, timeRef, staffRef, carRef, stopRef, jumpTo, now, flow, card, inCard, placed, primary, rename } = useBooking(id, openOn);
 
 	return (
 		<DetailSheet

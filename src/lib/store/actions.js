@@ -122,6 +122,7 @@ export function saveVehicle(input) {
 		vin: "",
 		make: "",
 		model: "",
+		bodyType: "",
 		engine: "",
 		fuel: "",
 		year: null,

@@ -30,6 +30,7 @@ import { closeSheet, openSheet } from "@/lib/sheets";
 import { deleteCustomer } from "@/lib/store/actions";
 import { useCollection, useEntity, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
+import { customerTrail } from "@/lib/trails";
 import { selectInvoiceStates, selectInvoicesByCustomer, selectVehiclesByCustomer, selectWorkOrdersByCustomer } from "@/lib/store/selectors";
 import { tone } from "@/lib/tones";
 import { CustomerNote } from "@/features/reviews/customer-note";
@@ -45,7 +46,7 @@ export function CustomerDetail() {
 	if (!customer) {
 		return (
 			<Page>
-				<PageHeader title="Client" back={{ href: "/customers/", label: "Clienți" }} />
+				<PageHeader title="Client" back={{ href: "/customers/", label: "Clienți" }} trail={customerTrail(null)} />
 				<EmptyState icon={FileSearch} title="Clientul nu există" description="A fost șters sau linkul este greșit." />
 			</Page>
 		);
@@ -100,6 +101,7 @@ function Customer({ customer, embedded = false }) {
 					eyebrow={[CUSTOMER_TYPES[customer.type] ?? CUSTOMER_TYPES.person, `client din ${fmtDate(customer.createdAt, "MMMM yyyy")}`, plural(orders.length, "vizită", "vizite")].join(" · ")}
 					title={customer.name}
 					facts={[formatPhone(customer.phone), customer.email, cars.map((c) => vehicleName(c)).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+					trail={customerTrail(customer)}
 					back={
 						<Link href="/customers/" className="mb-4 inline-flex items-center gap-0.5 text-[13px] opacity-75 hover:opacity-100">
 							<ChevronLeft className="size-4" aria-hidden /> Clienți
@@ -110,6 +112,7 @@ function Customer({ customer, embedded = false }) {
 			<PageHeader
 				embedded={embedded || inColour}
 				back={{ href: "/customers/", label: "Clienți" }}
+				trail={customerTrail(customer)}
 				className={inColour ? "mb-6" : undefined}
 				title={customer.name}
 				meta={

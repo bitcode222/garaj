@@ -18,6 +18,7 @@ import { isRunning } from "@/domain/work-clock";
 import { OPEN_STATUSES, canTransition } from "@/domain/work-order";
 import { fmtDate, formatMoney, plural } from "@/lib/format";
 import { WORK_ORDER_STATUS } from "@/lib/labels";
+import { opensInSheet } from "@/lib/detail-mode";
 import { openSheet } from "@/lib/sheets";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectWorkOrdersSorted } from "@/lib/store/selectors";
@@ -97,7 +98,7 @@ export function WorkOrdersPage() {
 	const staffId = member?.id ?? null;
 	// A: the full page. B: the panel on the right (on a phone, the page all the same).
 	const openJob = (order) => {
-		if (look === "board" && window.matchMedia("(min-width: 768px)").matches) openSheet("work-order-view", { id: order.id });
+		if (look === "board" && opensInSheet()) openSheet("work-order-view", { id: order.id });
 		else router.push(`/work-orders/detail/?id=${order.id}`);
 	};
 	const card = (r, small = false) => (

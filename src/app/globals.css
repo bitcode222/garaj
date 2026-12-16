@@ -279,24 +279,25 @@
 
 /* ── Scrim ───────────────────────────────────────────────────────────────────
    The one backdrop behind every sheet, dialog and palette. No tint of its own
-   (no blur): it catches taps outside the panel; the first sheet blurs it. */
+   (no blur): it catches taps outside the panel; the first sheet tints it. */
 @utility scrim {
 	position: fixed;
 	inset: 0;
 	z-index: 50;
 }
 
-/* The page behind the first sheet, blurred instead of darkened (owner, 22 Nov 2026). Kept cheap: one layer, a fixed small
-   radius, and only its opacity animates, on the compositor. Never the radius, which would repaint the window each frame.
-   Tablet and up only: on a phone the sheet covers the whole screen, so a blur would cost frames and show nothing. */
-@utility sheet-blur {
+/* The page behind the first sheet: black/20 in both themes, with no blur (owner, 24 Nov 2026). Only its opacity
+   animates. Tablet and up only: on a phone the sheet covers the whole screen. */
+@utility sheet-tint {
 	@media (min-width: 48rem) {
-		-webkit-backdrop-filter: blur(8px);
-		backdrop-filter: blur(8px);
-		will-change: opacity;
-		animation: sheet-blur-in 300ms ease-out both;
+		background-color: rgb(0 0 0 / 0.2);
+		/* One step under a selected card (49), which stays under the sheet (50). */
+		&.scrim {
+			z-index: 48;
+		}
+		animation: sheet-tint-in 300ms ease-out both;
 		&[data-state="closed"] {
-			animation: sheet-blur-out 300ms ease-in both;
+			animation: sheet-tint-out 300ms ease-in both;
 		}
 		@media (prefers-reduced-motion: reduce) {
 			animation: none;
@@ -307,13 +308,13 @@
 	}
 }
 
-@keyframes sheet-blur-in {
+@keyframes sheet-tint-in {
 	from {
 		opacity: 0;
 	}
 }
 
-@keyframes sheet-blur-out {
+@keyframes sheet-tint-out {
 	to {
 		opacity: 0;
 	}
@@ -598,6 +599,59 @@
 .sheet-head-dashed {
 	border: 1.5px dashed color-mix(in srgb, var(--foreground) 25%, transparent);
 	border-bottom: 0;
+}
+/* A booking's cover: a solid edge that, when pointed at, moves toward the ink (lighter in dark mode, darker in light) as the card lifts on a soft shadow. Its fill doesn't change. */
+.cover-outline {
+	outline: 1.5px solid color-mix(in srgb, var(--foreground) 25%, transparent);
+	outline-offset: -1.5px;
+	transition: outline-color 150ms ease, box-shadow 150ms ease;
+}
+@media (hover: hover) {
+	.cover-outline:hover {
+		outline-color: color-mix(in srgb, var(--foreground) 45%, transparent);
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 12px 24px -10px rgb(0 0 0 / 0.3);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cover-outline {
+		transition: none;
+	}
+}
+/* Sheets in dark mode: a charcoal panel with lighter sections (owner's reference, 24 Nov 2026). */
+.dark .sheet-panel {
+	--background: #18181a;
+	--card: #2b2c30;
+}
+/* Only the slide animates, so the panel follows the handle without lag. */
+.sheet-panel {
+	transition-property: transform, opacity;
+}
+/* The grip that resizes a side sheet. */
+.sheet-handle-pill {
+	width: 5px;
+	height: 56px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--foreground) 22%, transparent);
+	transition: background-color 150ms ease, height 150ms ease;
+}
+.dark .sheet-handle-pill {
+	background: #38363d;
+}
+.sheet-handle:hover .sheet-handle-pill,
+.sheet-handle:active .sheet-handle-pill,
+.sheet-handle:focus-visible .sheet-handle-pill {
+	height: 72px;
+	background: color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+/* The card whose sheet is open: lifted out of the dimmed page, with a ring. Tablet and up, where the page stays in view. */
+@media (min-width: 48rem) {
+	.cover-selected,
+	.cover-selected:hover {
+		position: relative;
+		z-index: 49;
+		outline-color: transparent;
+		box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--foreground), 0 10px 20px -8px rgb(0 0 0 / 0.45);
+	}
 }
 .sheet-a-body section[aria-label] > :first-child:is(h2, h3, p) {
 	font-size: 1.25rem;

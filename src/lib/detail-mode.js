@@ -2,22 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
+import { sheetsEnabled } from "@/lib/flags";
 import { navigateFromSheet, openSheet } from "@/lib/sheets";
 
 // How a record opens from a list. On a phone it is always the real page (it
 // pushes in from the right, like any native screen); there is no preview. From md
-// up it is a side sheet (default) or the full page, a per-device preference.
-
-export const DETAIL_MODE_KEY = "garaj.detailMode";
-export const DETAIL_MODES = ["sheet", "page"];
+// up it is a side sheet or the full page, by the `sheets` flag (src/lib/flags.js, off by default).
 
 export function getDetailMode() {
-	try {
-		const stored = localStorage.getItem(DETAIL_MODE_KEY);
-		return DETAIL_MODES.includes(stored) ? stored : "sheet";
-	} catch {
-		return "sheet";
-	}
+	return sheetsEnabled() ? "sheet" : "page";
 }
 
 /** True when a record opens as a side sheet here (md and up, with the sheet preference). */
@@ -30,21 +23,22 @@ const ROUTES = {
 	vehicle: "/vehicles/detail/",
 	"work-order": "/work-orders/detail/",
 	invoice: "/invoices/detail/",
+	appointment: "/appointments/detail/",
 };
 
 export const detailHref = (type, id) => `${ROUTES[type]}?id=${id}`;
 
 /**
  * `open(type, id)` for customer · vehicle · work-order · invoice · appointment.
- * Appointments have no page of their own: they always open their sheet (its flow strip and
- * state section are where a booking is moved on; the form is one tap away, in its top bar).
+ * With the `sheets` flag on, a booking opens its sheet on a phone too (it has no iPhone page of its own);
+ * with it off, every record opens its own route.
  */
 export function useOpenDetail() {
 	const router = useRouter();
 	return useCallback(
 		(type, id) => {
 			const sheet = getDetailMode() === "sheet" && window.matchMedia("(min-width: 768px)").matches;
-			if (type === "appointment") openSheet("appointment-view", { id });
+			if (type === "appointment") openSheet("appointment-view", { id }); // openSheet routes it when the flag is off
 			else if (sheet) openSheet(`${type}-view`, { id });
 			else navigateFromSheet(router, detailHref(type, id));
 		},
