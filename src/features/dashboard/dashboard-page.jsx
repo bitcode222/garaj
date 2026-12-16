@@ -15,17 +15,17 @@ import { makeInk } from "@/lib/colors";
 import { WORK_ORDER_STATUS } from "@/lib/labels";
 import { openSheet, useIsSheetOpen } from "@/lib/sheets";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
-import { selectAziMoney, selectToConfirm } from "@/lib/store/selectors";
+import { selectAziMoney } from "@/lib/store/selectors";
 import { useNowMinute } from "@/lib/hooks";
 import { atMinute } from "@/features/calendar/utils";
 import { primaryAction } from "@/features/work-orders/job-action";
 import { jobHeadline, jobSummary } from "@/features/work-orders/job-text";
 import { DayBoard } from "@/features/calendar/day-board";
 import { JOB_FILTERS, shopJobs } from "./azi-data";
-import { AziHeader } from "./azi-header";
+import { AziStats } from "./azi-header";
 import { MoneyRow } from "./money-row";
 import { PhoneAzi } from "./phone-azi";
-import { ToAccept } from "./to-accept";
+import { TodaySection } from "./today-section";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
 
@@ -175,7 +175,6 @@ export function DashboardPage() {
 	if (phone) return <PhoneAzi today={today} now={now} />;
 	const currency = settings.currency;
 	const jobs = shopJobs(workOrders);
-	const toConfirm = selectToConfirm(appointments, now).groups;
 	const aziMoney = selectAziMoney(payments, workOrders, invoices, settings, today);
 	const showShop = (filter) => {
 		setShopFilter(filter);
@@ -184,17 +183,12 @@ export function DashboardPage() {
 
 	return (
 		<Page width="wide" className="azi-type space-y-7">
-			<AziHeader
-				{...aziMoney}
+			<TodaySection
 				today={today}
+				now={now}
 				shopName={settings.shop.name}
-				toAccept={toConfirm.filter((group) => group.day).reduce((count, group) => count + group.items.length, 0)}
-				currency={currency}
-				jobs={jobs}
-				onShowShop={() => showShop("all")}
-				onShowReady={() => showShop("ready")}
+				stats={<AziStats {...aziMoney} today={today} currency={currency} jobs={jobs} onShowShop={() => showShop("all")} onShowReady={() => showShop("ready")} />}
 			/>
-			<ToAccept groups={toConfirm} today={today} vehicles={vehicles} customers={customers} staff={staff} bays={bays} />
 			<InShop jobs={jobs} vehicles={vehicles} customers={customers} staffId={member?.id ?? null} filter={shopFilter} setFilter={setShopFilter} sectionRef={shopRef} />
 			<DayBoard section initialDay={today} today={today} bays={bays} staff={staff} appointments={appointments} workOrders={workOrders} vehicles={vehicles} settings={settings} />
 			<MoneyRow

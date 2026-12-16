@@ -913,6 +913,24 @@ export function deletePayment(id) {
 	commit({ payments: { del: [id] } });
 }
 
+// ── messages ─────────────────────────────────────────────────────────────────
+// What customers write (docs/INBOX.md): { id, channel: sms · whatsapp · email · review, direction: in · out,
+// customerId, vehicleId, appointmentId, workOrderId, from, subject, text, rating, receivedAt, readAt, handledAt }.
+// Nothing receives them yet; the demo shop has a few so Azi shows how they will look.
+
+/** A customer's message was seen (opened in Azi). */
+export function markMessageRead(id) {
+	const message = getState().messages[id];
+	if (!message || message.readAt) return;
+	commit({ messages: { put: [{ ...message, readAt: now() }] } });
+}
+
+/** A message was dealt with (answered, or nothing to do); `handled: false` brings it back. */
+export function markMessageHandled(id, handled = true) {
+	const message = mustGet("messages", id, "Mesajul");
+	commit({ messages: { put: [{ ...message, readAt: message.readAt ?? now(), handledAt: handled ? now() : null }] } });
+}
+
 // ── reminders ────────────────────────────────────────────────────────────────
 
 /** Marks a reminder handled; it comes back after `days` if still relevant. */

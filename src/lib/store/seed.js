@@ -8,6 +8,7 @@ import { buildStorno, issueInvoice } from "@/domain/invoice";
 import { priceFromCost } from "@/domain/lines";
 import { defaultInspection } from "@/domain/work-order";
 import { DEFAULT_SETTINGS, SCHEMA_VERSION } from "./defaults";
+import { buildDemoMessages } from "./demo-messages";
 import { MODELS } from "./demo-models";
 
 function mulberry32(seed) {
@@ -667,6 +668,7 @@ export function buildDemoData(today) {
 			invoices: issued,
 			payments,
 			contacts: [],
+			messages: buildDemoMessages({ customers, vehicles, appointments, workOrders, now: new Date().toISOString() }),
 		},
 		meta: { settings: SETTINGS, counters, demo: true, schema: SCHEMA_VERSION },
 	};
@@ -688,6 +690,7 @@ export function buildEmptyData(settings) {
 			invoices: [],
 			payments: [],
 			contacts: [],
+			messages: [],
 		},
 		meta: {
 			settings: { ...DEFAULT_SETTINGS, ...settings },

@@ -240,6 +240,14 @@ function applySnapshot({ collections, meta }, persistence) {
 	notify(Object.keys(state));
 }
 
+/** A demo shop made before messages existed gets its demo messages once (16 Dec 2026). */
+async function withDemoMessages() {
+	if (!state.demo || Object.keys(state.messages).length) return;
+	const { buildDemoMessages } = await import("./demo-messages");
+	const messages = buildDemoMessages({ customers: Object.values(state.customers), vehicles: Object.values(state.vehicles), appointments: Object.values(state.appointments), workOrders: Object.values(state.workOrders), now: new Date().toISOString() });
+	if (messages.length) commit({ messages: { put: messages } });
+}
+
 async function buildDemo() {
 	const { buildDemoData } = await import("./seed");
 	return buildDemoData(todayISO());
@@ -258,6 +266,7 @@ export function initStore() {
 				await db.replaceAll(snapshot);
 			}
 			applySnapshot(snapshot, "idb");
+			await withDemoMessages();
 			if (typeof BroadcastChannel !== "undefined") {
 				channel = new BroadcastChannel("garaj");
 				channel.onmessage = (event) => {

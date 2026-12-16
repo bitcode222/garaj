@@ -34,7 +34,7 @@ import { tone } from "@/lib/tones";
 // Marketing-style reminders need consent (GDPR); money and pickup notices are service messages.
 const NEEDS_CONSENT = new Set(["itp", "rca", "service"]);
 
-function detail(r, invoice, settings) {
+export function reminderDetail(r, invoice, settings) {
 	switch (r.type) {
 		case "itp":
 		case "rca":
@@ -125,7 +125,7 @@ export function RemindersPage() {
 											{customer?.name ?? "Client"}
 										</Link>
 										<p className="text-sm text-muted-foreground">
-											{detail(r, invoice, settings)}
+											{reminderDetail(r, invoice, settings)}
 											{customer?.phone ? ` · ${formatPhone(customer.phone)}` : " · fără telefon"}
 										</p>
 									</div>
