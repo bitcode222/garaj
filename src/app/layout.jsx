@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { Geist_Mono, Inter, Manrope } from "next/font/google";
 import { AppShell } from "@/components/shell/app-shell";
 import { Providers } from "@/components/shell/providers";
@@ -57,7 +58,10 @@ export default function RootLayout({ children }) {
 		<html lang="ro" suppressHydrationWarning>
 			<body suppressHydrationWarning className={`${inter.variable} ${manrope.variable} ${geistMono.variable} font-sans antialiased`}>
 				{/* Before anything is painted: the sidebar folded or not (app-shell.jsx), one choice for every page. */}
-				<script
+				{/* next/script, not a bare <script>: React 19 warns about a script tag rendered by a component. */}
+				<Script
+					id="sidebar-fold"
+					strategy="beforeInteractive"
 					dangerouslySetInnerHTML={{
 						__html: `try{if(localStorage.getItem("garaj.sidebar")==="rail")document.documentElement.dataset.sidebar="rail"}catch(e){}`,
 					}}
