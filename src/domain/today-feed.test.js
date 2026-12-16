@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { buildTodayFeed, feedParts } from "./today-feed.js";
+import { buildTodayCategories, buildTodayFeed, feedParts } from "./today-feed.js";
 
 // 16 Dec 2026, 12:00 in Bucharest.
 const now = "2026-12-16T10:00:00.000Z";
@@ -101,5 +101,33 @@ describe("buildTodayFeed", () => {
 
 	test("nothing waiting: no rows", () => {
 		assert.deepEqual(buildTodayFeed({ now }), []);
+	});
+});
+
+describe("buildTodayCategories", () => {
+	test("each part goes to its category; a person with parts in two categories is a row in each", () => {
+		const cats = buildTodayCategories({
+			now,
+			appointments: [booking("a", at("2026-12-16", "09:00"), "confirmed", "c1")],
+			messages: [
+				{ id: "m1", channel: "sms", direction: "in", customerId: "c1", receivedAt: now },
+				{ id: "m2", channel: "review", direction: "in", customerId: "c2", receivedAt: now },
+			],
+			reminders: [
+				{ key: "unpaid:i1", type: "unpaid", urgency: "overdue", due: "2026-12-01", customerId: "c3" },
+				{ key: "pickup:w1", type: "pickup", urgency: "soon", due: "2026-12-15", customerId: "c4" },
+			],
+			done: [{ key: "review:w9", kind: "review", customerId: "c5", label: "Recenzie cerută", at: now }],
+		});
+		assert.deepEqual(
+			cats.map((c) => [c.id, c.rows.map((r) => r.key), c.open, c.urgent]),
+			[
+				["bookings", ["customer:c1"], 1, 1],
+				["messages", ["customer:c1"], 1, 0],
+				["contact", ["customer:c4"], 1, 0],
+				["money", ["customer:c3"], 1, 1],
+				["reviews", ["customer:c5", "customer:c2"], 1, 0],
+			],
+		);
 	});
 });

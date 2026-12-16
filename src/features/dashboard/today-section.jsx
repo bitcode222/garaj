@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
 	AlarmClock,
+	Banknote,
 	ArrowRight,
 	ArrowUpRight,
 	CalendarClock,
 	CalendarPlus,
 	CarFront,
 	Check,
-	ChevronDown,
 	CircleCheck,
 	Clock3,
 	Mail,
@@ -31,11 +31,10 @@ import { formatPhone, smsHref, telHref, whatsappHref } from "@/domain/customer";
 import { addDaysISO, dayOfInstant } from "@/domain/dates";
 import { confirmationMessage, reminderMessage } from "@/domain/reminders";
 import { reviewMessage } from "@/domain/review";
-import { buildTodayFeed } from "@/domain/today-feed";
+import { buildTodayCategories } from "@/domain/today-feed";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { reminderDetail } from "@/features/reminders/reminders-page";
 import { fmtDate, fmtTime, plural } from "@/lib/format";
-import { useMediaQuery } from "@/lib/hooks";
 import { REMINDER_TYPES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { clearContact, dropLastReviewRequest, logContact, logReviewRequest, markMessageHandled, markMessageRead, setAppointmentStatus } from "@/lib/store/actions";
@@ -45,14 +44,12 @@ import { toast } from "@/lib/toast";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
-// Azi's first section (owner, 16 Dec 2026, laid out as the "Today" inbox he sent): on the left the page's title and the
-// list of what waits, one line per person, the most urgent first (domain/today-feed.js), staying in view; on the right a
-// stream of cards, one per row, each with its things and their actions. Clicking a row scrolls to its card and scrolling
-// the cards moves the list's mark. Below lg the card opens under its row. The day's numbers close the section (AziStats).
-// What was handled today stays crossed out at the top (a one-line strip on the right) until the day ends, and can be
-// taken back.
+// Azi's first section (owner, 16 Dec 2026, laid out as the "Today" inbox he sent, then split by category): on the left the
+// page's title and the categories (Programări, Mesaje, De contactat, Bani, Recenzii) with how many wait in each; on the
+// right the chosen category's cards, one per person, the most urgent first (domain/today-feed.js), in a panel of fixed
+// height that scrolls on its own. The day's numbers close the section (AziStats). What was handled today stays at the top
+// of its category as a one-line strip until the day ends, and can be taken back.
 
-const SHOWN = 7;
 const DONE_KEY = "garaj.azi.done";
 const NEEDS_CONSENT = new Set(["itp", "rca", "service"]);
 
@@ -160,41 +157,46 @@ function whoOf(row, ctx) {
 	return { customer, vehicle, name };
 }
 
-/** A row of the list: one line, the way the reference reads ("Trebuia să vină la 13:00 · Cristian Dumitru"). */
-function FeedRow({ row, ctx, selected, onSelect, children }) {
-	const lead = row.parts.find((p) => !p.done) ?? row.parts[0];
-	const { icon: Icon, tone: toneName, text: live, unread } = look(lead, ctx);
-	const text = (row.done && ctx.doneItems.find((item) => item.key === lead.key)?.label) || live;
-	const { name } = whoOf(row, ctx);
-	const more = row.parts.filter((p) => !p.done).length - 1;
+const CATEGORY = {
+	bookings: { label: "Programări", icon: CalendarClock, tone: "blue", empty: "Nicio programare de confirmat sau de așteptat." },
+	messages: { label: "Mesaje", icon: MessageSquareText, tone: "teal", empty: "Niciun mesaj nou de la clienți." },
+	contact: { label: "De contactat", icon: Phone, tone: "orange", empty: "Nimeni de sunat azi: ITP-urile, RCA-urile și reviziile sunt la zi." },
+	money: { label: "Bani", icon: Banknote, tone: "green", empty: "Nicio factură neîncasată." },
+	reviews: { label: "Recenzii", icon: Star, tone: "yellow", empty: "Nicio recenzie nouă și nicio mașină predată fără cerere." },
+};
+
+/** A category on the left: its icon, name, the most urgent thing in it and how many wait. */
+function CategoryTab({ category, ctx, selected, onSelect }) {
+	const meta = CATEGORY[category.id];
+	const lead = category.rows.find((row) => !row.done);
+	const line = lead ? `${look(lead.parts[0], ctx).text} · ${whoOf(lead, ctx).name}` : category.rows.length ? "Rezolvat azi" : "Nimic";
 	return (
-		<li data-row={row.key}>
-			<button
-				type="button"
-				onClick={() => onSelect(row.key)}
-				aria-current={selected || undefined}
-				className={cn(
-					"flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left text-[14px] leading-snug transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
-					selected && "bg-muted hover:bg-muted",
-				)}
-			>
-				{row.done ? (
-					<span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
-						<Check className="size-3" strokeWidth={2.5} />
-					</span>
-				) : (
-					<span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-[6px] border bg-card" aria-hidden>
-						<Icon className={cn("size-3", tone(toneName).text)} />
-					</span>
-				)}
-				<span className={cn("line-clamp-2 min-w-0 flex-1", row.done ? "text-muted-foreground line-through" : unread ? "font-medium" : "text-foreground/90")}>
-					{text}
-					<span className="text-muted-foreground"> · {name}</span>
-					{more > 0 && <span className="text-muted-foreground"> · +{more}</span>}
+		<button
+			type="button"
+			role="tab"
+			id={`azi-tab-${category.id}`}
+			aria-selected={selected}
+			aria-controls="azi-panel"
+			tabIndex={selected ? 0 : -1}
+			onClick={() => onSelect(category.id)}
+			className={cn(
+				"flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
+				selected && "bg-muted hover:bg-muted",
+			)}
+		>
+			<span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", category.open ? tone(meta.tone).soft : "bg-muted")} aria-hidden>
+				<meta.icon className={cn("size-4", category.open ? tone(meta.tone).text : "text-muted-foreground")} />
+			</span>
+			<span className="min-w-0 flex-1">
+				<span className={cn("block text-[14px] font-medium", !category.open && "text-muted-foreground")}>{meta.label}</span>
+				<span className="block truncate text-[12.5px] text-muted-foreground">{line}</span>
+			</span>
+			{category.open > 0 && (
+				<span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", category.urgent ? tone("red").soft : "bg-muted text-muted-foreground", category.urgent && tone("red").text)}>
+					{category.open}
 				</span>
-			</button>
-			{children}
-		</li>
+			)}
+		</button>
 	);
 }
 
@@ -281,7 +283,7 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 	const car = vehicle && vehicle.id !== headVehicleId ? carLine(vehicle) : null;
 	const { text } = look(part, ctx);
 	const phone = customer?.phone;
-	const finish = (entry) => done.add({ key: part.key, kind: part.kind, customerId: part.customerId ?? row.customerId, name: whoOf(row, ctx).name, ...entry });
+	const finish = (entry) => done.add({ key: part.key, kind: part.kind, category: part.category, customerId: part.customerId ?? row.customerId, name: whoOf(row, ctx).name, ...entry });
 	// The card's bar names its first thing; the others get their own line.
 	const sub = part !== row.parts[0] ? <p className="text-[13px] font-medium">{text}</p> : null;
 
@@ -524,22 +526,36 @@ function MessagePart({ message: m, customer, car, sub, finish, settings }) {
  * A row as a card, as in the reference: a tinted bar with what it is, a line with who and which car, then each of its
  * things with their actions. `active`: the one the list points at (its messages are marked read after a moment).
  */
-function FeedCard({ row, ctx, done, active, className }) {
+function FeedCard({ row, ctx, done, className }) {
 	const { customer, vehicle, name } = whoOf(row, ctx);
 	const lead = row.parts.find((p) => !p.done) ?? row.parts[0];
 	const { icon: Icon, tone: toneName, text } = look(lead, ctx);
-	const unread = active ? row.parts.filter((p) => p.messageId && !p.done && !ctx.messages[p.messageId]?.readAt).map((p) => p.messageId).join(",") : "";
+	const ref = useRef(null);
+	const unread = row.parts.filter((p) => p.messageId && !p.done && !ctx.messages[p.messageId]?.readAt).map((p) => p.messageId).join(",");
+	// A message counts as read once its card has been in view for a moment (inside the panel's own scroll).
 	useEffect(() => {
-		if (!unread) return;
-		const timer = setTimeout(() => unread.split(",").forEach(markMessageRead), 1200);
-		return () => clearTimeout(timer);
+		if (!unread || !ref.current) return;
+		let timer;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				clearTimeout(timer);
+				if (entry.isIntersecting) timer = setTimeout(() => unread.split(",").forEach(markMessageRead), 1200);
+			},
+			{ threshold: 0.6 },
+		);
+		observer.observe(ref.current);
+		return () => {
+			clearTimeout(timer);
+			observer.disconnect();
+		};
 	}, [unread]);
 	const open = customer ? `/customers/detail/?id=${customer.id}` : null;
 	return (
 		<article
+			ref={ref}
 			data-card={row.key}
 			aria-label={`${text} · ${name}`}
-			className={cn("scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow", active && "ring-1 ring-foreground/15", className)}
+			className={cn("overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]", className)}
 		>
 			<header className={cn("flex items-center gap-2.5 px-4 py-2.5", tone(toneName).soft)}>
 				<Icon className={cn("size-4 shrink-0", tone(toneName).text)} aria-hidden />
@@ -622,13 +638,11 @@ export function TodaySection({ today, now, shopName, stats }) {
 	const staff = useCollection("staff");
 	const done = useDoneToday(today);
 	const [chosen, setChosen] = useState(null);
-	const [all, setAll] = useState(false);
-	const listRef = useRef(null);
-	const streamRef = useRef(null);
-	const wide = useMediaQuery("(min-width: 1024px)");
+	const tabsRef = useRef(null);
+	const panelRef = useRef(null);
 
 	const reminders = selectReminders(today, vehicles, customers, invoices, payments, workOrders, appointments, contacts);
-	const rows = buildTodayFeed({
+	const categories = buildTodayCategories({
 		now,
 		appointments: Object.values(appointments),
 		reminders,
@@ -638,86 +652,63 @@ export function TodaySection({ today, now, shopName, stats }) {
 		done: done.items,
 	});
 	const ctx = { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff, doneItems: done.items };
-	const open = rows.filter((row) => !row.done);
-	// The chosen row, or the first that waits; one that left the list (handled elsewhere) hands over to the next.
-	const selected = rows.find((row) => row.key === chosen) ?? open[0] ?? rows[0] ?? null;
-	const shown = all ? rows : rows.slice(0, Math.max(SHOWN, rows.findIndex((row) => row.key === selected?.key) + 1));
-	const shownKeys = shown.map((row) => row.key).join("|");
+	const waiting = categories.reduce((sum, c) => sum + c.open, 0);
+	// The chosen category, or the first where something waits (the most urgent one first if any is late or overdue).
+	const selected = categories.find((c) => c.id === chosen) ?? categories.find((c) => c.urgent) ?? categories.find((c) => c.open) ?? categories[0];
+	const meta = CATEGORY[selected.id];
 
-	// On a wide screen the cards are a stream beside the list: scrolling them moves the list's mark along.
-	useEffect(() => {
-		if (!wide || !streamRef.current) return;
-		const seen = new Map();
-		const observer = new IntersectionObserver(
-			(entries) => {
-				// The card that crosses a thin band a third of the way down is the one being read.
-				for (const entry of entries) seen.set(entry.target.dataset.card, entry.isIntersecting);
-				const reading = [...seen.entries()].find(([, inBand]) => inBand);
-				if (reading) setChosen(reading[0]);
-			},
-			{ rootMargin: "-30% 0px -69% 0px" },
-		);
-		streamRef.current.querySelectorAll("article[data-card]").forEach((card) => observer.observe(card));
-		return () => observer.disconnect();
-	}, [wide, shownKeys]);
-
-	const pick = (key) => {
-		setChosen(key);
-		if (wide) streamRef.current?.querySelector(`[data-card="${CSS.escape(key)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+	const pick = (id) => {
+		setChosen(id);
+		panelRef.current?.scrollTo({ top: 0 });
 	};
 
 	const move = (event) => {
-		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-		const at = shown.findIndex((row) => row.key === selected?.key);
-		const next = shown[Math.min(shown.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)))];
-		if (!next) return;
+		const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+		if (!step) return;
 		event.preventDefault();
-		pick(next.key);
-		listRef.current?.querySelector(`[data-row="${CSS.escape(next.key)}"] button`)?.focus();
+		const at = categories.findIndex((c) => c.id === selected.id);
+		const next = categories[(at + step + categories.length) % categories.length];
+		pick(next.id);
+		tabsRef.current?.querySelector(`#azi-tab-${next.id}`)?.focus();
 	};
 
 	return (
 		<section aria-label="Azi" className="mx-auto max-w-[74rem] space-y-10 pt-2 lg:pt-6">
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-16">
-				<div className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-12">
+				<div className="min-w-0">
 					<h1 className="text-[2rem] leading-[1.15] font-medium tracking-tight">
 						Azi
 						<span className="block text-muted-foreground first-letter:uppercase">{fmtDate(today, "EEEE, d MMMM")}</span>
 					</h1>
 					<p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-						Am verificat programările, mesajele și termenele de la {shopName}. {open.length ? `${capital(plural(open.length, "lucru te așteaptă", "lucruri te așteaptă"))}.` : "Nimic nu te așteaptă acum."}
+						Am verificat programările, mesajele și termenele de la {shopName}. {waiting ? `${capital(plural(waiting, "lucru te așteaptă", "lucruri te așteaptă"))}.` : "Nimic nu te așteaptă acum."}
 					</p>
-					{rows.length > 0 && (
-						<ul ref={listRef} onKeyDown={move} className="-mx-2.5 mt-6 space-y-0.5" aria-label="Ce te așteaptă">
-							{shown.map((row) => (
-								<FeedRow key={row.key} row={row} ctx={ctx} selected={row.key === selected?.key} onSelect={pick}>
-									{/* Below lg the card opens under its row. */}
-									{!wide && row.key === selected?.key && (row.done ? <div className="mx-1 mt-1 mb-3"><DoneStrip row={row} ctx={ctx} done={done} /></div> : <FeedCard row={row} ctx={ctx} done={done} active className="mx-1 mt-1 mb-3" />)}
-								</FeedRow>
-							))}
-						</ul>
-					)}
-					{rows.length > shown.length && (
-						<button type="button" onClick={() => setAll(true)} className="mt-3 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
-							<ChevronDown className="size-3.5" aria-hidden /> Arată toate {rows.length}
-						</button>
-					)}
+					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="-mx-2.5 mt-6 space-y-0.5">
+						{categories.map((category) => (
+							<CategoryTab key={category.id} category={category} ctx={ctx} selected={category.id === selected.id} onSelect={pick} />
+						))}
+					</div>
 					<p className="mt-6 text-xs text-muted-foreground">
 						{demo ? "Mesajele sunt de probă: SMS-ul, WhatsApp-ul și e-mailul se conectează într-un pas următor." : "SMS-ul, WhatsApp-ul și e-mailul nu sunt conectate încă: mesajele clienților vor apărea aici."}
 					</p>
 				</div>
-				{wide && (
-					<div ref={streamRef} className="min-w-0 space-y-5">
-						{shown.length ? shown.map((row) => (row.done ? <DoneStrip key={row.key} row={row} ctx={ctx} done={done} /> : <FeedCard key={row.key} row={row} ctx={ctx} done={done} active={row.key === selected?.key} />)) : <AllClear />}
-						{rows.length > shown.length && (
-							<button type="button" onClick={() => setAll(true)} className="mx-auto flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
-								<ChevronDown className="size-3.5" aria-hidden /> Încă {rows.length - shown.length}
-							</button>
+				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-muted/30 lg:self-start">
+					<header className="flex items-center gap-2.5 border-b bg-card px-4 py-3">
+						<meta.icon className={cn("size-4", tone(meta.tone).text)} aria-hidden />
+						<h2 className="text-[15px] font-medium">{meta.label}</h2>
+						<span className="text-[13px] text-muted-foreground">{selected.open ? `· ${selected.open} așteaptă` : "· nimic de făcut"}</span>
+					</header>
+					<div ref={panelRef} className="max-h-[min(34rem,calc(100dvh-10rem))] space-y-4 overflow-y-auto overscroll-contain p-4">
+						{!waiting && !selected.rows.length ? (
+							<AllClear />
+						) : selected.rows.length ? (
+							selected.rows.map((row) => (row.done ? <DoneStrip key={row.key} row={row} ctx={ctx} done={done} /> : <FeedCard key={row.key} row={row} ctx={ctx} done={done} />))
+						) : (
+							<p className="px-1 py-6 text-center text-sm text-muted-foreground">{meta.empty}</p>
 						)}
 					</div>
-				)}
+				</div>
 			</div>
-			{!rows.length && !wide && <AllClear />}
 			{stats}
 		</section>
 	);
