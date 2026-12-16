@@ -4,35 +4,38 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
 	AlarmClock,
+	ArrowRight,
+	ArrowUpRight,
 	CalendarClock,
 	CalendarPlus,
 	CarFront,
 	Check,
 	ChevronDown,
+	CircleCheck,
 	Clock3,
-	ExternalLink,
 	Mail,
 	MessageCircle,
 	MessageSquareText,
+	Phone,
 	Send,
 	Star,
 	UserPlus,
 	Wrench,
 } from "lucide-react";
-import { ContactActions } from "@/components/ds/contact";
 import { MakeTile } from "@/components/ds/car";
+import { Initials } from "@/components/ds/data";
 import { PlateTag } from "@/components/ds/make-logo";
-import { ToneIcon } from "@/components/ds/tone";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { formatPhone, smsHref, whatsappHref } from "@/domain/customer";
+import { formatPhone, smsHref, telHref, whatsappHref } from "@/domain/customer";
 import { addDaysISO, dayOfInstant } from "@/domain/dates";
 import { confirmationMessage, reminderMessage } from "@/domain/reminders";
 import { reviewMessage } from "@/domain/review";
 import { buildTodayFeed } from "@/domain/today-feed";
-import { vehicleName } from "@/domain/vehicle";
+import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { reminderDetail } from "@/features/reminders/reminders-page";
 import { fmtDate, fmtTime, plural } from "@/lib/format";
+import { useMediaQuery } from "@/lib/hooks";
 import { REMINDER_TYPES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { clearContact, dropLastReviewRequest, logContact, logReviewRequest, markMessageHandled, markMessageRead, setAppointmentStatus } from "@/lib/store/actions";
@@ -42,10 +45,12 @@ import { toast } from "@/lib/toast";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
-// Azi's first section (owner, 16 Dec 2026, from a "Today" inbox he liked): on the left the page's title and the list of
-// what waits, one row per person, the most urgent first (domain/today-feed.js); on the right the chosen row as a card
-// with each thing's actions. Below lg the card opens under its row. The day's numbers close the section (AziStats).
-// What was handled today stays crossed out at the top until the day ends, and can be taken back.
+// Azi's first section (owner, 16 Dec 2026, laid out as the "Today" inbox he sent): on the left the page's title and the
+// list of what waits, one line per person, the most urgent first (domain/today-feed.js), staying in view; on the right a
+// stream of cards, one per row, each with its things and their actions. Clicking a row scrolls to its card and scrolling
+// the cards moves the list's mark. Below lg the card opens under its row. The day's numbers close the section (AziStats).
+// What was handled today stays crossed out at the top (a one-line strip on the right) until the day ends, and can be
+// taken back.
 
 const SHOWN = 7;
 const DONE_KEY = "garaj.azi.done";
@@ -155,11 +160,12 @@ function whoOf(row, ctx) {
 	return { customer, vehicle, name };
 }
 
+/** A row of the list: one line, the way the reference reads ("Trebuia să vină la 13:00 · Cristian Dumitru"). */
 function FeedRow({ row, ctx, selected, onSelect, children }) {
 	const lead = row.parts.find((p) => !p.done) ?? row.parts[0];
-	const { icon, tone: toneName, text: live, unread } = look(lead, ctx);
+	const { icon: Icon, tone: toneName, text: live, unread } = look(lead, ctx);
 	const text = (row.done && ctx.doneItems.find((item) => item.key === lead.key)?.label) || live;
-	const { name, vehicle } = whoOf(row, ctx);
+	const { name } = whoOf(row, ctx);
 	const more = row.parts.filter((p) => !p.done).length - 1;
 	return (
 		<li data-row={row.key}>
@@ -168,90 +174,127 @@ function FeedRow({ row, ctx, selected, onSelect, children }) {
 				onClick={() => onSelect(row.key)}
 				aria-current={selected || undefined}
 				className={cn(
-					"group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
+					"flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left text-[14px] leading-snug transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
 					selected && "bg-muted hover:bg-muted",
 				)}
 			>
 				{row.done ? (
-					<span className="flex size-7 shrink-0 items-center justify-center rounded-full border text-muted-foreground" aria-hidden>
-						<Check className="size-3.5" />
+					<span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+						<Check className="size-3" strokeWidth={2.5} />
 					</span>
 				) : (
-					<ToneIcon tone={toneName} icon={icon} size="sm" className="mt-px shrink-0" />
+					<span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-[6px] border bg-card" aria-hidden>
+						<Icon className={cn("size-3", tone(toneName).text)} />
+					</span>
 				)}
-				<span className="min-w-0 flex-1">
-					<span className={cn("line-clamp-2 text-[14px] leading-snug", row.done ? "text-muted-foreground line-through" : "text-foreground", unread && "font-semibold")}>
-						{text}
-						{more > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground no-underline">+{more}</span>}
-					</span>
-					<span className={cn("mt-0.5 block truncate text-xs text-muted-foreground", row.done && "opacity-70")}>
-						{[name, vehicle && vehicleName(vehicle)].filter(Boolean).join(" · ")}
-					</span>
+				<span className={cn("line-clamp-2 min-w-0 flex-1", row.done ? "text-muted-foreground line-through" : unread ? "font-medium" : "text-foreground/90")}>
+					{text}
+					<span className="text-muted-foreground"> · {name}</span>
+					{more > 0 && <span className="text-muted-foreground"> · +{more}</span>}
 				</span>
-				{unread && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Necitit" />}
 			</button>
 			{children}
 		</li>
 	);
 }
 
-/** A message ready to send, as in "Draft, not posted": quiet, its text as it will go. */
-function Draft({ label = "Mesaj pregătit", children }) {
+// ── the card's pieces (the reference's: label/value rows, a change shown as "before → after", a quoted text, small buttons)
+
+function Fields({ rows }) {
+	const shown = rows.filter(([, value]) => value != null && value !== "" && value !== false);
+	if (!shown.length) return null;
 	return (
-		<div className="mt-3 rounded-lg bg-muted/60 px-3.5 py-3">
-			<p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
-			<p className="mt-1 text-sm whitespace-pre-line">{children}</p>
+		<dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
+			{shown.map(([label, value]) => (
+				<div key={label} className="contents">
+					<dt className="text-muted-foreground">{label}</dt>
+					<dd className="min-w-0">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+/** "De confirmat → Confirmată": what the main button will change. */
+function Change({ from, to }) {
+	return (
+		<span className="inline-flex flex-wrap items-center gap-1.5">
+			<span className="text-muted-foreground line-through">{from}</span>
+			<ArrowRight className="size-3.5 text-muted-foreground" aria-hidden />
+			<span className="font-medium">{to}</span>
+		</span>
+	);
+}
+
+function Note({ label, children, by }) {
+	return (
+		<div className="text-[13px]">
+			<p className="text-[11px] text-muted-foreground">
+				{label}
+				{by && <span> · {by}</span>}
+			</p>
+			<p className="mt-1 whitespace-pre-line">{children}</p>
 		</div>
 	);
 }
 
-/** `car`: named when this thing is about another of the customer's cars than the card's. */
-function PartHead({ icon, toneName, title, meta, car }) {
-	return (
-		<div className="flex items-center gap-2.5">
-			<ToneIcon tone={toneName} icon={icon} size="sm" />
-			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-medium">{title}</p>
-				{car && (
-					<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-						<span className="truncate">{vehicleName(car)}</span>
-						{car.plate && <PlateTag value={car.plate} />}
-					</p>
-				)}
-			</div>
-			{meta && <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>}
-		</div>
-	);
+function Actions({ children }) {
+	return <div className="flex flex-wrap items-center gap-1.5">{children}</div>;
 }
 
-function OpenBooking({ id }) {
+/** A small round button with only an icon (the reference's ✓ and 💬). */
+function IconAction({ icon: Icon, label, href, external, onClick, className }) {
+	const body = <Icon />;
 	return (
-		<Button variant="ghost" size="sm" onClick={() => openSheet("appointment-view", { id })}>
-			<ExternalLink /> Deschide
+		<Button variant="outline" size="icon-sm" aria-label={label} title={label} asChild={Boolean(href)} onClick={onClick} className={className}>
+			{href ? (
+				<a href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+					{body}
+				</a>
+			) : (
+				body
+			)}
 		</Button>
 	);
 }
 
-/** One thing in the card, with its own actions. */
+/** Call, SMS and WhatsApp as small icon buttons; `message` fills the text in. `onContact(channel)` logs it. */
+function ReachOut({ phone, message, onContact, callOnly = false }) {
+	if (!phone) return null;
+	return (
+		<>
+			<IconAction icon={Phone} label={`Sună ${formatPhone(phone)}`} href={telHref(phone)} onClick={() => onContact?.("call")} />
+			{!callOnly && <IconAction icon={MessageSquareText} label="SMS" href={smsHref(phone, message)} onClick={() => onContact?.("sms")} />}
+			{!callOnly && <IconAction icon={MessageCircle} label="WhatsApp" href={whatsappHref(phone, message)} external onClick={() => onContact?.("whatsapp")} />}
+		</>
+	);
+}
+
+const staffName = (staff, id) => staff[id]?.name ?? null;
+const carLine = (vehicle) => (vehicle ? `${vehicleName(vehicle)}${vehicle.plate ? ` · ${formatPlate(vehicle.plate)}` : ""}` : null);
+
+/** One thing of the card, with its own actions. `car`: named when it is another of the customer's cars. */
 function PartBody({ part, row, ctx, done, headVehicleId }) {
 	const { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff } = ctx;
 	const customer = customers[part.customerId ?? row.customerId];
 	const vehicle = part.vehicleId ? vehicles[part.vehicleId] : null;
-	const car = vehicle && vehicle.id !== headVehicleId ? vehicle : null;
-	const { icon, tone: toneName, text } = look(part, ctx);
+	const car = vehicle && vehicle.id !== headVehicleId ? carLine(vehicle) : null;
+	const { text } = look(part, ctx);
 	const phone = customer?.phone;
-	const finish = (entry) => done.add({ key: part.key, kind: part.kind, customerId: part.customerId ?? row.customerId, ...entry });
+	const finish = (entry) => done.add({ key: part.key, kind: part.kind, customerId: part.customerId ?? row.customerId, name: whoOf(row, ctx).name, ...entry });
+	// The card's bar names its first thing; the others get their own line.
+	const sub = part !== row.parts[0] ? <p className="text-[13px] font-medium">{text}</p> : null;
 
 	if (part.done) {
 		const entry = done.items.find((item) => item.key === part.key);
 		return (
-			<div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-				<Check className="size-4 shrink-0" aria-hidden />
+			<div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+				<CircleCheck className="size-4 shrink-0" aria-hidden />
 				<span className="min-w-0 flex-1 truncate line-through">{entry?.label ?? text}</span>
 				{entry?.undo && (
-					<Button variant="ghost" size="sm" onClick={() => undoEntry(entry, done)}>
+					<button type="button" onClick={() => undoEntry(entry, done)} className="shrink-0 font-medium text-foreground underline-offset-2 hover:underline">
 						Anulează
-					</Button>
+					</button>
 				)}
 			</div>
 		);
@@ -259,61 +302,86 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 
 	if (part.kind === "booking" || part.kind === "coming" || part.kind === "late") {
 		const a = appointments[part.appointmentId];
-		const when = `${dayLabel(dayOfInstant(a.start), today)} la ${fmtTime(a.start)}`;
-		const who = [staff[a.staffId]?.name?.split(" ")[0], a.source === "online" && "făcută online"].filter(Boolean).join(" · ");
+		const when = `${capital(dayLabel(dayOfInstant(a.start), today))}, ${fmtTime(a.start)}`;
+		const message = confirmationMessage({ appointment: a, customer, vehicle, settings, today });
 		const confirm = () => {
 			try {
 				setAppointmentStatus(a.id, "confirmed");
-				finish({ label: `Programare confirmată · ${when}`, undo: { type: "booking", id: a.id } });
+				finish({ label: `Programare confirmată · ${when.toLowerCase()}`, undo: { type: "booking", id: a.id } });
 				toast.success("Programare confirmată", { action: { label: "Anulează", onClick: () => undoEntry({ key: part.key, undo: { type: "booking", id: a.id } }, done) } });
 			} catch (error) {
 				toast.error(error.message);
 			}
 		};
 		return (
-			<div>
-				<PartHead icon={icon} toneName={toneName} title={text} meta={who} car={car} />
-				<p className="mt-2 text-sm text-muted-foreground">{a.title || "Programare"}{a.notes ? ` · ${a.notes}` : ""}</p>
-				{part.kind === "booking" && phone && <Draft label="Confirmare pregătită">{confirmationMessage({ appointment: a, customer, vehicle, settings, today })}</Draft>}
-				{part.kind === "late" && <p className="mt-2 text-sm">Nimic înregistrat încă. A venit, întârzie sau nu mai vine?</p>}
-				<div className="mt-3 flex flex-wrap items-center gap-2">
+			<>
+				{sub}
+				<Fields
+					rows={[
+						["Când", when],
+						["Lucrare", a.title || "Programare"],
+						["Mașina", car],
+						["Mecanic", staffName(staff, a.staffId)],
+						["Venită", a.source === "online" ? "Online, din pagina atelierului" : null],
+						["Stare", part.kind === "booking" ? <Change from="De confirmat" to="Confirmată" /> : part.kind === "coming" ? <Change from="Confirmată" to="În atelier" /> : <Change from={`Trebuia la ${fmtTime(a.start)}`} to="În atelier" />],
+					]}
+				/>
+				{a.notes && <Note label="Notă">{a.notes}</Note>}
+				{part.kind === "booking" && phone && <Note label="Confirmare pregătită" by="netrimisă">{message}</Note>}
+				{part.kind === "late" && <Note label="Nimic înregistrat încă">A venit, întârzie sau nu mai vine? Sună-l sau deschide programarea.</Note>}
+				<Actions>
 					{part.kind === "booking" ? (
-						<Button size="sm" onClick={confirm}>
-							<Check /> Confirmă
+						<Button variant="outline" size="sm" onClick={confirm}>
+							Confirmă
 						</Button>
 					) : (
-						<Button size="sm" onClick={() => openSheet("checkin", { appointmentId: a.id })}>
-							<CarFront /> A sosit
+						<Button variant="outline" size="sm" onClick={() => openSheet("checkin", { appointmentId: a.id })}>
+							A sosit
 						</Button>
 					)}
-					{phone && <ContactActions phone={phone} message={part.kind === "late" ? undefined : confirmationMessage({ appointment: a, customer, vehicle, settings, today })} />}
-					<OpenBooking id={a.id} />
-				</div>
-			</div>
+					<ReachOut phone={phone} message={message} callOnly={part.kind === "late"} />
+					<IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => openSheet("appointment-view", { id: a.id })} />
+				</Actions>
+			</>
 		);
 	}
 
 	if (part.kind === "reminder") {
 		const r = part.reminder;
+		const meta = REMINDER_TYPES[r.type];
 		const invoice = r.invoiceId ? invoices[r.invoiceId] : null;
 		const message = reminderMessage(r, { customer, vehicle, invoice, settings });
 		const blocked = NEEDS_CONSENT.has(r.type) && !customer?.marketingConsent;
 		const handled = (channel, days = 7) => {
 			logContact(r.key, { channel, days });
-			const label = channel === "snooze" ? `${REMINDER_TYPES[r.type].label} amânat ${days === 1 ? "o zi" : `${days} zile`}` : channel === "done" ? `${REMINDER_TYPES[r.type].label}: rezolvat` : `${REMINDER_TYPES[r.type].label}: contactat`;
+			const label = channel === "snooze" ? `${meta.label} amânat ${days === 1 ? "o zi" : `${days} zile`}` : channel === "done" ? `${meta.label}: rezolvat` : `${meta.label}: contactat`;
 			finish({ label, undo: { type: "contact", id: r.key } });
 		};
 		return (
-			<div>
-				<PartHead icon={icon} toneName={toneName} title={text} car={car} />
-				{phone ? <Draft>{message}</Draft> : <p className="mt-2 text-sm text-muted-foreground">Clientul nu are telefon.</p>}
-				{blocked && phone && <p className={cn("mt-2 text-xs", tone("yellow").text)}>Fără acord pentru mesaje de reamintire: doar apel.</p>}
-				<div className="mt-3 flex flex-wrap items-center gap-2">
-					{phone && <ContactActions phone={phone} message={message} onContact={(channel) => handled(channel)} className={cn(blocked && "[&>a:not(:first-child)]:pointer-events-none [&>a:not(:first-child)]:opacity-40")} />}
+			<>
+				{sub}
+				<Fields
+					rows={[
+						[meta.label, capital(reminderDetail(r, invoice, settings))],
+						["Mașina", car],
+						["Telefon", phone ? formatPhone(phone) : "Fără telefon"],
+						["Acord mesaje", blocked ? <span className={tone("yellow").text}>Nu: doar apel</span> : null],
+					]}
+				/>
+				{phone && !blocked && <Note label="Mesaj pregătit" by="netrimis">{message}</Note>}
+				<Actions>
+					{phone && !blocked && (
+						<Button variant="outline" size="sm" asChild>
+							<a href={smsHref(phone, message)} onClick={() => handled("sms")}>
+								Trimite SMS
+							</a>
+						</Button>
+					)}
+					<ReachOut phone={phone} message={message} callOnly={blocked} onContact={(channel) => handled(channel)} />
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<Button variant="ghost" size="sm">
-								<Clock3 /> Amână
+							<Button variant="outline" size="icon-sm" aria-label="Amână" title="Amână">
+								<Clock3 />
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="start">
@@ -325,46 +393,55 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 							))}
 						</DropdownMenuContent>
 					</DropdownMenu>
-					<Button variant="ghost" size="sm" onClick={() => handled("done", 30)}>
-						<Check /> Rezolvat
-					</Button>
-				</div>
-			</div>
+					<IconAction icon={Check} label="Rezolvat" onClick={() => handled("done", 30)} />
+				</Actions>
+			</>
 		);
 	}
 
 	if (part.kind === "message") {
-		return <MessagePart part={part} message={messages[part.messageId]} customer={customer} car={car} icon={icon} toneName={toneName} finish={finish} settings={settings} />;
+		return <MessagePart message={messages[part.messageId]} customer={customer} car={car} sub={sub} finish={finish} settings={settings} />;
 	}
 
 	if (part.kind === "review") {
 		const o = workOrders[part.workOrderId];
 		const message = reviewMessage({ customer, vehicle, settings });
+		const asked = (channel) => {
+			if (channel === "call") return;
+			logReviewRequest(o.id, channel);
+			finish({ label: "Recenzie cerută", undo: { type: "review", id: o.id } });
+		};
 		return (
-			<div>
-				<PartHead icon={icon} toneName={toneName} title={text} meta={o.number ? `Lucrarea #${o.number}` : null} car={car} />
-				{phone ? <Draft>{message}</Draft> : <p className="mt-2 text-sm text-muted-foreground">Clientul nu are telefon.</p>}
-				<div className="mt-3 flex flex-wrap items-center gap-2">
+			<>
+				{sub}
+				<Fields
+					rows={[
+						["Lucrarea", o.number ? `#${o.number}${o.title ? ` · ${o.title}` : ""}` : o.title],
+						["Predată", capital(`${dayLabel(dayOfInstant(o.dates.delivered), today)}, ${fmtTime(o.dates.delivered)}`)],
+						["Mașina", car],
+						["Recenzie", <Change key="r" from="Necerută" to="Cerută" />],
+					]}
+				/>
+				{phone && <Note label="Mesaj pregătit" by="netrimis">{message}</Note>}
+				<Actions>
 					{phone && (
-						<ContactActions
-							phone={phone}
-							message={message}
-							onContact={(channel) => {
-								if (channel === "call") return;
-								logReviewRequest(o.id, channel);
-								finish({ label: "Recenzie cerută", undo: { type: "review", id: o.id } });
-							}}
-						/>
+						<Button variant="outline" size="sm" asChild>
+							<a href={whatsappHref(phone, message)} target="_blank" rel="noreferrer" onClick={() => asked("whatsapp")}>
+								Cere pe WhatsApp
+							</a>
+						</Button>
 					)}
-				</div>
-			</div>
+					<ReachOut phone={phone} message={message} onContact={asked} />
+					<IconAction icon={ArrowUpRight} label="Deschide lucrarea" onClick={() => openSheet("work-order-view", { id: o.id })} />
+				</Actions>
+			</>
 		);
 	}
 	return null;
 }
 
-/** A customer's message: what they wrote, and a reply that opens on its channel (nothing sends from here yet). */
-function MessagePart({ part, message: m, customer, car, icon, toneName, finish, settings }) {
+/** A customer's message: what they wrote, quoted under who wrote it, and a reply that opens on its channel. */
+function MessagePart({ message: m, customer, car, sub, finish, settings }) {
 	const [reply, setReply] = useState("");
 	const phone = customer?.phone;
 	const channel = CHANNEL[m.channel] ?? CHANNEL.sms;
@@ -373,106 +450,119 @@ function MessagePart({ part, message: m, customer, car, icon, toneName, finish, 
 		finish({ label, undo: { type: "message", id: m.id } });
 	};
 	const text = reply.trim();
-	const to = m.channel === "email" ? (m.from || customer?.email ? `mailto:${m.from || customer.email}?subject=${encodeURIComponent(`Re: ${m.subject || settings.shop.name}`)}&body=${encodeURIComponent(text)}` : null) : m.channel === "whatsapp" && phone ? whatsappHref(phone, text) : phone ? smsHref(phone, text) : null;
+	const email = m.from || customer?.email;
+	const to =
+		m.channel === "review" ? null : m.channel === "email" ? (email ? `mailto:${email}?subject=${encodeURIComponent(`Re: ${m.subject || settings.shop.name}`)}&body=${encodeURIComponent(text)}` : null) : m.channel === "whatsapp" && phone ? whatsappHref(phone, text) : phone ? smsHref(phone, text) : null;
+	const author = customer?.name ?? m.from;
 	return (
-		<div>
-			<PartHead icon={icon} toneName={toneName} title={m.channel === "review" ? "Recenzie nouă" : m.subject || `${channel.label} de la ${customer?.name ?? m.from}`} meta={`${channel.label} · ${fmtTime(m.receivedAt)}`} car={car} />
-			{m.channel === "review" && (
-				<p className={cn("mt-2 text-sm tracking-wider", tone("yellow").text)} aria-label={`${m.rating} stele`}>
-					{"★".repeat(m.rating ?? 0)}
-					<span className="text-muted-foreground/40">{"★".repeat(5 - (m.rating ?? 0))}</span>
-				</p>
-			)}
-			{m.channel === "email" && m.from && <p className="mt-1 text-xs text-muted-foreground">{m.from}</p>}
-			<p className="mt-2 text-sm whitespace-pre-line">{m.text}</p>
-			{to && m.channel !== "review" && (
-				<label className="mt-3 block">
+		<>
+			{sub}
+			<Fields
+				rows={[
+					["Canal", `${channel.label} · ${fmtTime(m.receivedAt)}`],
+					["De la", m.channel === "email" ? email : customer ? formatPhone(customer.phone ?? "") || customer.name : m.from],
+					["Subiect", m.subject],
+					["Mașina", car],
+				]}
+			/>
+			<div className="flex gap-3">
+				<Initials name={author} size="sm" className="mt-0.5 shrink-0" />
+				<div className="min-w-0 flex-1 text-[13px]">
+					<p>
+						<span className="font-medium">{author}</span>
+						<span className="text-muted-foreground"> · {m.channel === "review" ? "a lăsat o recenzie" : "a scris"}</span>
+					</p>
+					{m.channel === "review" && (
+						<p className={cn("mt-0.5 tracking-wider", tone("yellow").text)} aria-label={`${m.rating} stele din 5`}>
+							{"★".repeat(m.rating ?? 0)}
+							<span className="text-muted-foreground/40">{"★".repeat(5 - (m.rating ?? 0))}</span>
+						</p>
+					)}
+					<p className="mt-1 whitespace-pre-line">{m.text}</p>
+				</div>
+			</div>
+			{to && (
+				<label className="block">
 					<span className="sr-only">Răspuns</span>
 					<textarea
 						value={reply}
 						onChange={(e) => setReply(e.target.value)}
 						rows={2}
-						placeholder="Scrie un răspuns…"
-						className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+						placeholder={`Răspunde pe ${channel.label}…`}
+						className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-[13px]"
 					/>
 				</label>
 			)}
-			<div className="mt-3 flex flex-wrap items-center gap-2">
-				{to && m.channel !== "review" && text && (
-					<Button size="sm" asChild>
-						<a href={to} target={m.channel === "whatsapp" ? "_blank" : undefined} rel="noreferrer" onClick={() => handle(`Răspuns trimis pe ${channel.label}`)}>
-							<Send /> Trimite pe {channel.label}
-						</a>
-					</Button>
-				)}
-				{to && m.channel !== "review" && !text && (
-					<Button size="sm" disabled>
-						<Send /> Trimite pe {channel.label}
-					</Button>
-				)}
+			<Actions>
+				{to &&
+					(text ? (
+						<Button variant="outline" size="sm" asChild>
+							<a href={to} target={m.channel === "whatsapp" ? "_blank" : undefined} rel="noreferrer" onClick={() => handle(`Răspuns trimis pe ${channel.label}`)}>
+								<Send /> Trimite
+							</a>
+						</Button>
+					) : (
+						<Button variant="outline" size="sm" disabled>
+							<Send /> Trimite
+						</Button>
+					))}
 				{!customer && (
 					<Button variant="outline" size="sm" onClick={() => openSheet("customer")}>
 						<UserPlus /> Adaugă client
 					</Button>
 				)}
-				{m.workOrderId && (
-					<Button variant="ghost" size="sm" onClick={() => openSheet("work-order-view", { id: m.workOrderId })}>
-						<Wrench /> Lucrarea
-					</Button>
-				)}
-				{m.appointmentId && <OpenBooking id={m.appointmentId} />}
-				<Button variant="ghost" size="sm" onClick={() => handle(m.channel === "review" ? "Recenzie citită" : "Mesaj rezolvat")}>
-					<Check /> {m.channel === "review" ? "Am citit" : "Rezolvat"}
-				</Button>
-			</div>
-		</div>
+				{phone && <IconAction icon={Phone} label={`Sună ${formatPhone(phone)}`} href={telHref(phone)} />}
+				{m.workOrderId && <IconAction icon={Wrench} label="Deschide lucrarea" onClick={() => openSheet("work-order-view", { id: m.workOrderId })} />}
+				{m.appointmentId && <IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => openSheet("appointment-view", { id: m.appointmentId })} />}
+				<IconAction icon={Check} label={m.channel === "review" ? "Am citit" : "Rezolvat"} onClick={() => handle(m.channel === "review" ? "Recenzie citită" : "Mesaj rezolvat")} />
+			</Actions>
+		</>
 	);
 }
 
-/** The chosen row as a card: who and which car, then each of its things with their actions. */
-function FeedCard({ row, ctx, done, className }) {
+/**
+ * A row as a card, as in the reference: a tinted bar with what it is, a line with who and which car, then each of its
+ * things with their actions. `active`: the one the list points at (its messages are marked read after a moment).
+ */
+function FeedCard({ row, ctx, done, active, className }) {
 	const { customer, vehicle, name } = whoOf(row, ctx);
 	const lead = row.parts.find((p) => !p.done) ?? row.parts[0];
-	const { tone: toneName, text: live } = look(lead, ctx);
-	const text = (row.done && ctx.doneItems.find((item) => item.key === lead.key)?.label) || live;
-	// Opening a row reads its messages.
-	const unread = row.parts.filter((p) => p.messageId && !ctx.messages[p.messageId]?.readAt).map((p) => p.messageId).join(",");
+	const { icon: Icon, tone: toneName, text } = look(lead, ctx);
+	const unread = active ? row.parts.filter((p) => p.messageId && !p.done && !ctx.messages[p.messageId]?.readAt).map((p) => p.messageId).join(",") : "";
 	useEffect(() => {
 		if (!unread) return;
 		const timer = setTimeout(() => unread.split(",").forEach(markMessageRead), 1200);
 		return () => clearTimeout(timer);
 	}, [unread]);
+	const open = customer ? `/customers/detail/?id=${customer.id}` : null;
 	return (
-		<article className={cn("overflow-hidden rounded-2xl border bg-card", className)} aria-label={text}>
-			{/* Who and which car, on the tint of what matters most; the things themselves follow. */}
-			<header className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-5 py-3.5", row.done ? "bg-muted/40" : tone(toneName).soft)}>
-				{vehicle ? <MakeTile make={vehicle.make} size={36} /> : <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-muted text-muted-foreground"><UserPlus className="size-4" aria-hidden /></span>}
-				<div className="min-w-0 flex-1">
-					<h2 className="truncate text-[15px] font-semibold">
-						{customer ? (
-							<Link href={`/customers/detail/?id=${customer.id}`} className="hover:underline">
-								{customer.name}
-							</Link>
-						) : (
-							name
-						)}
-					</h2>
-					<p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-						{vehicle ? (
-							<Link href={`/vehicles/detail/?id=${vehicle.id}`} className="truncate hover:underline">
-								{vehicleName(vehicle)}
-							</Link>
-						) : (
-							<span className="truncate">{customer ? "Fără mașină" : "Nu e încă client"}</span>
-						)}
-						{vehicle?.plate && <PlateTag value={vehicle.plate} />}
-					</p>
-				</div>
-				{customer?.phone && <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{formatPhone(customer.phone)}</span>}
+		<article
+			data-card={row.key}
+			aria-label={`${text} · ${name}`}
+			className={cn("scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow", active && "ring-1 ring-foreground/15", className)}
+		>
+			<header className={cn("flex items-center gap-2.5 px-4 py-2.5", tone(toneName).soft)}>
+				<Icon className={cn("size-4 shrink-0", tone(toneName).text)} aria-hidden />
+				<h2 className="min-w-0 flex-1 truncate text-[14px] font-medium">{text}</h2>
+				{open && (
+					<Link href={open} aria-label={`Deschide ${name}`} title="Deschide clientul" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
+						<ArrowUpRight className="size-4" aria-hidden />
+					</Link>
+				)}
 			</header>
+			<div className="flex min-w-0 items-center gap-2 border-b px-4 py-2.5 text-[13px]">
+				{vehicle && <MakeTile make={vehicle.make} size={20} />}
+				<span className="truncate">
+					<span className="font-medium">{name}</span>
+					{vehicle && <span className="text-muted-foreground"> · {vehicleName(vehicle)}</span>}
+					{!customer && <span className="text-muted-foreground"> · nu e încă client</span>}
+				</span>
+				{vehicle?.plate && <PlateTag value={vehicle.plate} />}
+				{customer?.phone && <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{formatPhone(customer.phone)}</span>}
+			</div>
 			<div className="divide-y">
 				{row.parts.map((part) => (
-					<div key={part.key} className="px-5 py-4">
+					<div key={part.key} className="space-y-3.5 px-4 py-4">
 						<PartBody part={part} row={row} ctx={ctx} done={done} headVehicleId={vehicle?.id} />
 					</div>
 				))}
@@ -481,16 +571,35 @@ function FeedCard({ row, ctx, done, className }) {
 	);
 }
 
+/** A row handled today, as the reference's "Sent: …  Open": one quiet line, with the way back. */
+function DoneStrip({ row, ctx, done }) {
+	const entry = [...done.items].reverse().find((item) => row.parts.some((p) => p.key === item.key));
+	const { name } = whoOf(row, ctx);
+	return (
+		<div className="flex items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" data-card={row.key}>
+			<CircleCheck className="size-4 shrink-0" aria-hidden />
+			<span className="min-w-0 flex-1 truncate">
+				{entry?.label ?? "Rezolvat"} · {name}
+			</span>
+			{entry?.undo && (
+				<button type="button" onClick={() => undoEntry(entry, done)} className="shrink-0 font-medium text-foreground underline underline-offset-2">
+					Anulează
+				</button>
+			)}
+		</div>
+	);
+}
+
 function AllClear() {
 	return (
-		<div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed px-6 py-8">
-			<p className="text-[15px] font-semibold">Totul e la zi</p>
+		<div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-6 py-8">
+			<p className="text-[15px] font-medium">Totul e la zi</p>
 			<p className="text-sm text-muted-foreground">Programările noi, mesajele și clienții de sunat apar aici pe măsură ce vin.</p>
 			<div className="flex flex-wrap gap-2">
-				<Button size="sm" onClick={() => openSheet("appointment")}>
+				<Button variant="outline" size="sm" onClick={() => openSheet("appointment")}>
 					<CalendarPlus /> Programare nouă
 				</Button>
-				<Button size="sm" variant="outline" onClick={() => openSheet("checkin")}>
+				<Button variant="outline" size="sm" onClick={() => openSheet("checkin")}>
 					<CarFront /> Lucrare nouă
 				</Button>
 			</div>
@@ -515,6 +624,8 @@ export function TodaySection({ today, now, shopName, stats }) {
 	const [chosen, setChosen] = useState(null);
 	const [all, setAll] = useState(false);
 	const listRef = useRef(null);
+	const streamRef = useRef(null);
+	const wide = useMediaQuery("(min-width: 1024px)");
 
 	const reminders = selectReminders(today, vehicles, customers, invoices, payments, workOrders, appointments, contacts);
 	const rows = buildTodayFeed({
@@ -531,7 +642,29 @@ export function TodaySection({ today, now, shopName, stats }) {
 	// The chosen row, or the first that waits; one that left the list (handled elsewhere) hands over to the next.
 	const selected = rows.find((row) => row.key === chosen) ?? open[0] ?? rows[0] ?? null;
 	const shown = all ? rows : rows.slice(0, Math.max(SHOWN, rows.findIndex((row) => row.key === selected?.key) + 1));
-	const last = done.items.at(-1);
+	const shownKeys = shown.map((row) => row.key).join("|");
+
+	// On a wide screen the cards are a stream beside the list: scrolling them moves the list's mark along.
+	useEffect(() => {
+		if (!wide || !streamRef.current) return;
+		const seen = new Map();
+		const observer = new IntersectionObserver(
+			(entries) => {
+				// The card that crosses a thin band a third of the way down is the one being read.
+				for (const entry of entries) seen.set(entry.target.dataset.card, entry.isIntersecting);
+				const reading = [...seen.entries()].find(([, inBand]) => inBand);
+				if (reading) setChosen(reading[0]);
+			},
+			{ rootMargin: "-30% 0px -69% 0px" },
+		);
+		streamRef.current.querySelectorAll("article[data-card]").forEach((card) => observer.observe(card));
+		return () => observer.disconnect();
+	}, [wide, shownKeys]);
+
+	const pick = (key) => {
+		setChosen(key);
+		if (wide) streamRef.current?.querySelector(`[data-card="${CSS.escape(key)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+	};
 
 	const move = (event) => {
 		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -539,58 +672,52 @@ export function TodaySection({ today, now, shopName, stats }) {
 		const next = shown[Math.min(shown.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)))];
 		if (!next) return;
 		event.preventDefault();
-		setChosen(next.key);
+		pick(next.key);
 		listRef.current?.querySelector(`[data-row="${CSS.escape(next.key)}"] button`)?.focus();
 	};
 
 	return (
-		<section aria-label="Azi" className="space-y-8">
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
-				<div className="min-w-0">
-					<h1 className="text-[2rem] leading-tight font-semibold tracking-tight">Azi</h1>
-					<p className="text-[15px] text-muted-foreground first-letter:uppercase">
-						{fmtDate(today, "EEEE, d MMMM")} · {shopName}
+		<section aria-label="Azi" className="mx-auto max-w-[74rem] space-y-10 pt-2 lg:pt-6">
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-16">
+				<div className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+					<h1 className="text-[2rem] leading-[1.15] font-medium tracking-tight">
+						Azi
+						<span className="block text-muted-foreground first-letter:uppercase">{fmtDate(today, "EEEE, d MMMM")}</span>
+					</h1>
+					<p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+						Am verificat programările, mesajele și termenele de la {shopName}. {open.length ? `${capital(plural(open.length, "lucru te așteaptă", "lucruri te așteaptă"))}.` : "Nimic nu te așteaptă acum."}
 					</p>
-					<p className="mt-3 text-[15px]">{open.length ? `${capital(plural(open.length, "lucru te așteaptă", "lucruri te așteaptă"))}.` : "Nimic nu te așteaptă acum."}</p>
 					{rows.length > 0 && (
-						<ul ref={listRef} onKeyDown={move} className="-mx-3 mt-5 space-y-0.5" aria-label="Ce te așteaptă">
+						<ul ref={listRef} onKeyDown={move} className="-mx-2.5 mt-6 space-y-0.5" aria-label="Ce te așteaptă">
 							{shown.map((row) => (
-								<FeedRow key={row.key} row={row} ctx={ctx} selected={row.key === selected?.key} onSelect={setChosen}>
+								<FeedRow key={row.key} row={row} ctx={ctx} selected={row.key === selected?.key} onSelect={pick}>
 									{/* Below lg the card opens under its row. */}
-									{row.key === selected?.key && <FeedCard row={row} ctx={ctx} done={done} className="mx-1 mt-2 mb-3 lg:hidden" />}
+									{!wide && row.key === selected?.key && (row.done ? <div className="mx-1 mt-1 mb-3"><DoneStrip row={row} ctx={ctx} done={done} /></div> : <FeedCard row={row} ctx={ctx} done={done} active className="mx-1 mt-1 mb-3" />)}
 								</FeedRow>
 							))}
 						</ul>
 					)}
 					{rows.length > shown.length && (
-						<button type="button" onClick={() => setAll(true)} className="mt-2 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
+						<button type="button" onClick={() => setAll(true)} className="mt-3 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11">
 							<ChevronDown className="size-3.5" aria-hidden /> Arată toate {rows.length}
 						</button>
 					)}
-					<p className="mt-5 text-xs text-muted-foreground">
+					<p className="mt-6 text-xs text-muted-foreground">
 						{demo ? "Mesajele sunt de probă: SMS-ul, WhatsApp-ul și e-mailul se conectează într-un pas următor." : "SMS-ul, WhatsApp-ul și e-mailul nu sunt conectate încă: mesajele clienților vor apărea aici."}
 					</p>
 				</div>
-				<div className="hidden min-w-0 space-y-4 lg:block">
-					{last && (
-						<div className="flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm text-muted-foreground">
-							<Check className="size-4 shrink-0" aria-hidden />
-							<span className="min-w-0 flex-1 truncate">{last.label}</span>
-							{last.undo && (
-								<button type="button" onClick={() => undoEntry(last, done)} className="shrink-0 font-medium text-foreground underline-offset-2 hover:underline">
-									Anulează
-								</button>
-							)}
-						</div>
-					)}
-					{selected ? <FeedCard key={selected.key} row={selected} ctx={ctx} done={done} /> : <AllClear />}
-				</div>
+				{wide && (
+					<div ref={streamRef} className="min-w-0 space-y-5">
+						{shown.length ? shown.map((row) => (row.done ? <DoneStrip key={row.key} row={row} ctx={ctx} done={done} /> : <FeedCard key={row.key} row={row} ctx={ctx} done={done} active={row.key === selected?.key} />)) : <AllClear />}
+						{rows.length > shown.length && (
+							<button type="button" onClick={() => setAll(true)} className="mx-auto flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
+								<ChevronDown className="size-3.5" aria-hidden /> Încă {rows.length - shown.length}
+							</button>
+						)}
+					</div>
+				)}
 			</div>
-			{!rows.length && (
-				<div className="lg:hidden">
-					<AllClear />
-				</div>
-			)}
+			{!rows.length && !wide && <AllClear />}
 			{stats}
 		</section>
 	);
