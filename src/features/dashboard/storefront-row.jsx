@@ -14,7 +14,7 @@ import { demoStorefront, useWorkerStorefront } from "@/lib/storefront-stats";
 // the shop took, with the page itself one click away and its settings one more. Numbers: domain/storefront-stats.js.
 
 const STOREFRONT = "/service/";
-const EDIT = "/settings/#online";
+const EDIT = "/storefront/";
 const CELL = "flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 const number = (n) => n.toLocaleString("ro-RO");

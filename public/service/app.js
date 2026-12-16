@@ -2,13 +2,24 @@
 
 const ZONE = "Europe/Bucharest";
 const DRAFT_KEY = "garaj.service.draft";
+// The shop's app writes what it would publish here (src/lib/storefront-preview.js): the page shows it when the Worker
+// does not answer, and always with ?preview=1 (the editor's frame).
+const PREVIEW_KEY = "garaj.storefront.preview";
+const FORCE_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
+const CONTENT = {
+	headline: "Programează mașina în service, fără telefoane.",
+	intro: "Alegi ce are nevoie mașina, vezi orele libere și trimiți cererea. Te confirmăm cât mai repede.",
+	about: "",
+	highlights: [],
+	showPrices: true,
+};
 const DEMO_PHONE = "0722 000 111";
 const STATUS = { requested: "Așteaptă confirmarea", confirmed: "Confirmată", in_shop: "În service", done: "Finalizată", declined: "Refuzată", cancelled: "Anulată", no_show: "Neprezentare", expired: "Expirată" };
 const VISIT_STATUS = { estimate: "Deviz", approved: "Aprobată", in_progress: "În lucru", waiting_parts: "Așteaptă piese", ready: "Gata", delivered: "Predată", cancelled: "Anulată", declined: "Refuzată" };
 const DAY_NAMES = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
 
 const app = document.getElementById("app");
-const state = { profile: null, me: null, draft: readDraft(), tab: "bookings", slots: [], days: [] };
+const state = { preview: false, profile: null, me: null, draft: readDraft(), tab: "bookings", slots: [], days: [] };
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const lei = (bani) => `${Math.round(bani / 100).toLocaleString("ro-RO")} lei`;
@@ -88,12 +99,14 @@ function serviceCards(linked) {
 
 function renderHome() {
 	const { shop, hours } = state.profile;
+	const content = contentOf(state.profile);
 	const next = state.me?.bookings?.find((booking) => ["requested", "confirmed"].includes(booking.status));
 	app.innerHTML = `
 		<section class="hero">
 			<div>
-				<h1>Programează mașina în service, fără telefoane.</h1>
-				<p>Alegi ce are nevoie mașina, vezi orele libere și trimiți cererea. ${esc(shop.name)} o confirmă cât mai repede.</p>
+				<h1>${esc(content.headline)}</h1>
+				<p>${esc(content.intro)}</p>
+				${content.highlights.length ? `<ul class="highlights">${content.highlights.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
 				<div class="row"><a class="btn" href="#/programare">Programează acum</a>${shop.phone ? `<a class="btn quiet" href="tel:${esc(shop.phone)}">Sună: ${esc(phoneText(shop.phone))}</a>` : ""}</div>
 			</div>
 			<div class="stack" aria-hidden="true">
@@ -102,7 +115,8 @@ function renderHome() {
 				<div><span>${next ? "Următoarea ta programare" : "Cerere de programare"}</span><b>${next ? esc(`${fmt(next.start, { day: "numeric", month: "short" })}, ${time(next.start)}`) : "În 2 minute"}</b></div>
 			</div>
 		</section>
-		<section class="section" id="servicii"><h2>Servicii</h2><p class="muted">Prețurile sunt orientative. Costul final depinde de mașină și de piese.</p><div class="services">${serviceCards(true)}</div></section>
+		<section class="section" id="servicii"><h2>Servicii</h2>${content.showPrices ? `<p class="muted">Prețurile sunt orientative. Costul final depinde de mașină și de piese.</p>` : ""}<div class="services">${state.profile.services.length ? serviceCards(true) : `<p class="muted">Lista de servicii urmează.</p>`}</div></section>
+		${content.about ? `<section class="section"><h2>Despre noi</h2><p class="about">${esc(content.about)}</p></section>` : ""}
 		<section class="section"><h2>Ne găsești aici</h2><div class="info">
 			<p><b>Adresă</b>${esc([shop.address, shop.city].filter(Boolean).join(", ") || "Sună-ne pentru adresă")}</p>
 			<p><b>Program</b>${esc(hoursText(hours))}</p>
@@ -115,10 +129,16 @@ function renderHome() {
 	}));
 }
 
+/** In the preview nothing reaches the shop: the booking flow says so instead of failing on the first request. */
+function renderPreviewBook() {
+	app.innerHTML = `<div class="flow"><h1>Programare online</h1><div class="empty"><span>Aceasta este previzualizarea paginii. Clienții își aleg ora și trimit cererea pe pagina publicată.</span><a class="btn quiet small" href="#/">Înapoi</a></div></div>`;
+}
+
 const stepper = (step) => `<ol class="steps" aria-label="Pasul ${step} din 4">${[1, 2, 3, 4].map((n) => `<li class="${n <= step ? "on" : ""}"></li>`).join("")}</ol>`;
 
 function renderBook() {
 	const { draft } = state;
+	if (state.preview) return renderPreviewBook();
 	if (!chosen().length) return renderServices();
 	if (!draft.start) return renderTime();
 	if (!state.me?.customer) return renderLogin();
@@ -131,7 +151,7 @@ function renderServices() {
 	const update = () => {
 		const count = chosen().length;
 		document.getElementById("next").disabled = !count;
-		document.getElementById("pick-note").textContent = count ? `${count === 1 ? "1 serviciu" : `${count} servicii`} · ${span(totalMinutes())} · de la ${lei(priceFrom())}` : "Alege cel puțin un serviciu";
+		document.getElementById("pick-note").textContent = count ? `${count === 1 ? "1 serviciu" : `${count} servicii`} · ${span(totalMinutes())}${priceFrom() ? ` · de la ${lei(priceFrom())}` : ""}` : "Alege cel puțin un serviciu";
 	};
 	app.querySelectorAll("[data-service]").forEach((button) => button.addEventListener("click", () => {
 		const id = button.dataset.service;
@@ -283,7 +303,7 @@ function renderConfirm(message = "") {
 	if (draft.vehicleId && !me.vehicles.some((car) => car.id === draft.vehicleId)) draft.vehicleId = null;
 	if (!draft.vehicleId && me.vehicles.length === 1) draft.vehicleId = me.vehicles[0].id;
 	app.innerHTML = `<div class="flow">${stepper(4)}<h1>Verifică și trimite</h1>${message ? `<p class="error" role="alert">${esc(message)}</p>` : ""}
-		<div class="summary"><div><span>Când</span><b>${esc(longDay(draft.start))}, ${time(draft.start)}</b></div><div><span>Servicii</span><b>${esc(chosen().map((service) => service.name).join(", "))}</b></div><div><span>Durată</span><b>${span(totalMinutes())}</b></div><div><span>Preț de la</span><b>${lei(priceFrom())}</b></div></div>
+		<div class="summary"><div><span>Când</span><b>${esc(longDay(draft.start))}, ${time(draft.start)}</b></div><div><span>Servicii</span><b>${esc(chosen().map((service) => service.name).join(", "))}</b></div><div><span>Durată</span><b>${span(totalMinutes())}</b></div>${priceFrom() ? `<div><span>Preț de la</span><b>${lei(priceFrom())}</b></div>` : ""}</div>
 		<button class="btn quiet small" id="change-time" type="button">Schimbă ora</button>
 		<form class="form" id="book" novalidate>
 			${needsName ? `<label class="field"><span>Numele tău</span><input id="name" autocomplete="name" required maxlength="80"></label>` : ""}
@@ -557,34 +577,78 @@ document.addEventListener("visibilitychange", () => {
 	refreshLive();
 });
 
-async function loadProfile({ view = false } = {}) {
-	// ?view=1 only on the page's first load: that is the storefront's view count (docs/STOREFRONT.md).
-	state.profile = await api(view ? "/profile?view=1" : "/profile");
+const contentOf = (profile) => ({ ...CONTENT, ...(profile.content ?? {}), highlights: profile.content?.highlights ?? [] });
+
+function readPreview() {
+	try {
+		return JSON.parse(localStorage.getItem(PREVIEW_KEY) ?? "null")?.profile ?? null;
+	} catch {
+		return null;
+	}
+}
+
+function paintProfile() {
 	const { shop, demoLogin, hours } = state.profile;
-	document.getElementById("brand").textContent = shop.name;
-	document.title = `${shop.name} · Programare online`;
-	document.getElementById("demo").hidden = !demoLogin;
+	document.getElementById("brand").textContent = shop.name || "Service auto";
+	document.title = `${shop.name || "Service auto"} · Programare online`;
+	document.getElementById("demo").hidden = !demoLogin && !state.preview;
+	document.getElementById("demo").textContent = state.preview ? "Previzualizare: așa arată pagina publică. Programările se trimit doar de pe pagina publicată." : "Mod demonstrativ: nu se trimit SMS-uri, iar codul este completat automat.";
+	document.getElementById("nav-account").hidden = state.preview;
 	document.getElementById("foot").textContent = `${shop.name}${shop.city ? ` · ${shop.city}` : ""} · ${hoursText(hours)}`;
 	state.draft.serviceIds = state.draft.serviceIds.filter((id) => serviceById(id));
 }
 
-function route() {
+async function loadProfile({ view = false } = {}) {
+	if (state.preview) {
+		state.profile = readPreview() ?? state.profile;
+		return paintProfile();
+	}
+	// ?view=1 only on the page's first load: that is the storefront's view count (docs/STOREFRONT.md).
+	state.profile = await api(view ? "/profile?view=1" : "/profile");
+	paintProfile();
+}
+
+/** No Worker here (the dev server, the Mac) or the editor's frame: the shop's own device's copy, kept live. */
+function startPreview() {
+	const profile = readPreview();
+	if (!profile) return false;
+	state.preview = true;
+	state.profile = profile;
+	paintProfile();
+	addEventListener("storage", (event) => {
+		if (event.key !== PREVIEW_KEY) return;
+		const next = readPreview();
+		if (!next) return;
+		state.profile = next;
+		paintProfile();
+		route({ keepScroll: true });
+	});
+	return true;
+}
+
+function route({ keepScroll = false } = {}) {
 	if (!state.profile) return;
 	const hash = location.hash || "#/";
 	if (hash.startsWith("#/programare")) renderBook();
-	else if (hash.startsWith("#/cont")) renderAccount();
+	else if (hash.startsWith("#/cont") && !state.preview) renderAccount();
 	else renderHome();
-	scrollTo(0, 0);
+	if (!keepScroll) scrollTo(0, 0);
 }
 
 (async function start() {
+	const begin = () => {
+		addEventListener("hashchange", () => route());
+		route();
+	};
+	if (FORCE_PREVIEW && startPreview()) return begin();
 	try {
 		const [, me] = await Promise.all([loadProfile({ view: true }), api("/me").catch(() => ({ customer: null }))]);
 		state.me = me;
 		paintNav();
-		addEventListener("hashchange", route);
-		route();
+		begin();
 	} catch (error) {
+		// Not published, or no Worker on this host: the shop's own copy when this device has one.
+		if (startPreview()) return begin();
 		app.innerHTML = `<div class="empty"><span>${esc(error.message)}</span><button class="btn quiet small" type="button" id="reload">Încearcă din nou</button></div>`;
 		document.getElementById("reload").addEventListener("click", () => location.reload());
 	}

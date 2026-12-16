@@ -226,6 +226,12 @@ export function assignToLane({ appointmentId, workOrderId }, field, laneId) {
 	commit(changes);
 }
 
+/** A service shown on the storefront or kept off it (Pagina publică). */
+export function setServicePublic(id, shown) {
+	const service = mustGet("services", id, "Serviciul");
+	commit({ services: { put: [{ ...service, public: Boolean(shown), updatedAt: now() }] } });
+}
+
 export function deleteCatalogItem(collection, id) {
 	// Documents keep copies of their lines, so catalog items can always go.
 	commit({ [collection]: { del: [id] } });

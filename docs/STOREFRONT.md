@@ -20,7 +20,21 @@ Shop's app (behind a password) ──┘  live socket, plus every 30 s: pull req
 | `/shop-login` | Shop | Password page |
 | Everything else | Shop session | The existing Garaj app |
 
-The code is in `cloudflare/`. Booking rules are pure and tested in `src/domain/online-booking.js`.
+The Worker and the database are in `cloudflare/`; the page itself is plain files in `public/service/`, so every host that serves the app serves it at `/service/`. Booking rules are pure and tested in `src/domain/online-booking.js`.
+
+## Editing the page
+
+The shop edits the page in its app, at **Pagina publică** (`/storefront/`, from Azi's "Editează" and from Setări → Programări online). On Cloudflare the app sits behind the shop's password, so only the shop can change it.
+
+- **Texts:** a title, a description, up to four highlights and an optional "Despre noi" (`settings.storefront`). They are limited and cleaned by `src/domain/storefront.js`, and the Worker cleans them again with the same rules.
+- **Services:** each one can be shown or hidden (`public`), and prices can be hidden altogether. Prices and durations come from Catalog.
+- **Contact:** name, phone, city and address, the same ones as on invoices. Opening hours stay in Setări → Program.
+
+Changes save as you type and reach the Worker on the next sync (live socket, or at most 30 s).
+
+### Preview
+
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. The booking flow is switched off in the preview. Another device without a Worker shows the page's error instead.
 
 ## Live updates
 

@@ -207,7 +207,7 @@ function Settings({ settings }) {
 	const mounted = useHydrated();
 	const phone = useMediaQuery(PHONE);
 
-	// A link from elsewhere (Azi's "Editează" on the storefront: /settings/#online) opens at its section; the page was a
+	// A link from elsewhere (Pagina publică's "Programul": /settings/#program) opens at its section; the page was a
 	// skeleton when the browser looked for the anchor.
 	useEffect(() => {
 		const id = window.location.hash.slice(1);
@@ -436,9 +436,16 @@ function Settings({ settings }) {
 							</span>
 							<Switch checked={Boolean(draft.storefront?.shareHistory)} onCheckedChange={(shareHistory) => setStorefront({ shareHistory })} aria-label="Arată clienților istoricul" />
 						</label>
-						<a href="/service/" target="_blank" rel="noreferrer" className="text-sm font-medium underline underline-offset-4">
-							Deschide pagina publică
-						</a>
+						<div className="flex flex-wrap gap-2">
+							<Button asChild variant="outline" size="sm">
+								<Link href="/storefront/">Editează pagina publică</Link>
+							</Button>
+							<Button asChild variant="outline" size="sm">
+								<a href="/service/" target="_blank" rel="noreferrer">
+									Deschide pagina publică
+								</a>
+							</Button>
+						</div>
 					</div>
 				</Section>
 

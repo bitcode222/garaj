@@ -4,6 +4,7 @@
 import { dayOfInstant } from "@/domain/dates";
 import { formatInvoiceNumber } from "@/domain/invoice";
 import { HORIZON_DAYS, onlineStatusOf } from "@/domain/online-booking";
+import { storefrontProfile } from "@/domain/storefront";
 import { SERVICE_CATEGORIES } from "@/lib/labels";
 import { applyOnlineCancellation, importOnlineBooking, markOnlineSynced } from "@/lib/store/actions";
 import { getState, subscribe } from "@/lib/store/store";
@@ -73,11 +74,7 @@ function publication() {
 		.sort((a, b) => a.start.localeCompare(b.start))
 		.slice(0, 500)
 		.map((a) => ({ start: a.start, end: a.end }));
-	const services = Object.values(state.services)
-		.filter((service) => service.public !== false)
-		.sort((a, b) => a.name.localeCompare(b.name, "ro"))
-		.map((service) => ({ id: service.id, name: service.name, category: SERVICE_CATEGORIES[service.category]?.label ?? "", minutes: Math.round((Number(service.hours) || 1) * 60), priceFrom: service.price ?? 0 }));
-	const profile = { shop: { name: settings.shop.name, phone: settings.shop.phone, address: settings.shop.address, city: settings.shop.city }, hours: settings.hours, capacity: Object.keys(state.bays).length || 1, services };
+	const profile = storefrontProfile({ settings, services: Object.values(state.services), bays: Object.values(state.bays), categoryLabel: (id) => SERVICE_CATEGORIES[id]?.label ?? "" });
 	const visits = [];
 	if (settings.storefront?.shareHistory) {
 		// Only people who booked online, whose number is their login.

@@ -1,4 +1,5 @@
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
+import { storefrontContent } from "../../src/domain/storefront.js";
 import { formatPlate, normalizePlate } from "../../src/domain/vehicle.js";
 
 // Garaj on Cloudflare (docs/STOREFRONT.md): the public storefront at /service/, its API, and the shop's app behind a login.
@@ -361,7 +362,7 @@ async function publicApi(request, env, url, path) {
 		// The storefront asks for the profile once per page load: that is the view count (a number per day, nothing else).
 		if (url.searchParams.get("view") === "1") await countView(env);
 		const shop = await profile(env, url);
-		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, demoLogin: demoAllowed(env, url) });
+		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, content: storefrontContent(shop.content), demoLogin: demoAllowed(env, url) });
 	}
 	if (path === "/api/slots" && method === "GET") {
 		await hit(env, `slots:${clientIp(request)}`, 240, 60);
@@ -428,6 +429,8 @@ async function publish(env, input) {
 		hours: { open: text(next.hours.open, 5), close: text(next.hours.close, 5), days: next.hours.days.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6) },
 		capacity: Math.max(1, Math.min(50, Number(next.capacity) || 1)),
 		services: next.services.map((service) => ({ id: text(service.id, 64), name: text(service.name, 120), category: text(service.category, 60), minutes: Math.max(15, Math.min(1440, Math.round(Number(service.minutes) || 60))), priceFrom: Math.max(0, Math.round(Number(service.priceFrom) || 0)) })).filter((service) => service.id && service.name),
+
+		content: storefrontContent(next.content),
 	};
 	const statements = [
 		env.DB.prepare("INSERT INTO shop_profile (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(JSON.stringify(clean), nowISO()),

@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/components/ds/confirm";
 import { Toaster } from "@/components/ui/sonner";
 import { useKeyboardInset } from "@/lib/keyboard";
 import { startOnlineSync } from "@/lib/online-sync";
+import { startStorefrontPreview } from "@/lib/storefront-preview";
 import { ensureAppointmentNumbers } from "@/lib/store/actions";
 import { initStore } from "@/lib/store/store";
 import { useStoreValue } from "@/lib/store/hooks";
@@ -18,16 +19,20 @@ function StoreBoot() {
 	useEffect(() => {
 		// Data saved before bookings had numbers gets them once, as soon as it is loaded.
 		let stopSync = null;
+		let stopPreview = null;
 		let gone = false;
 		initStore()
 			.then(ensureAppointmentNumbers)
 			.catch((error) => console.warn("[garaj] numbering bookings failed", error))
 			.then(() => {
-				if (!gone) stopSync = startOnlineSync();
+				if (gone) return;
+				stopSync = startOnlineSync();
+				stopPreview = startStorefrontPreview();
 			});
 		return () => {
 			gone = true;
 			stopSync?.();
+			stopPreview?.();
 		};
 	}, []);
 
