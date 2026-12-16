@@ -36,9 +36,9 @@ import {
 
 /** What a record is, and its colour everywhere: the card's fill, the title of its page and sheet, the calendar, the day ruler. */
 // The shop's jobs are "Lucrări" everywhere (owner, 16 Dec 2026, in place of "Atelier"): the page, the menu, the
-// breadcrumbs, Azi. A car with an open job is "În lucrare". One place, so the words never drift apart.
+// breadcrumbs, Azi. A car with an open job is "În lucru". One place, so the words never drift apart.
 export const JOBS_LABEL = "Lucrări";
-export const IN_SHOP_LABEL = "În lucrare";
+export const IN_SHOP_LABEL = "În lucru";
 
 export const RECORD_KIND = {
 	appointment: { label: "Programare", plural: "Programări", tone: "teal", icon: CalendarDays },
