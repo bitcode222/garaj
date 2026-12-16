@@ -34,6 +34,14 @@ A missed message is harmless: each client catches up when it reconnects or retur
 - **Only with "Arată clienților istoricul" on (off by default):** visit summaries and invoice numbers, only for people who booked online.
 - **Never:** costs, notes, other customers, the demo shop.
 
+## Numbers on Azi
+
+The storefront counts how many times its page is opened, one number per day (`page_views`, migration 0002), on the page's first
+profile load. It keeps no IP, cookie or visitor. The shop's app reads `/api/shop/stats` (views for 30 days, the requests and
+what became of them, how many accounts) every 5 minutes and shows them under Azi's list (`storefront-row.jsx`). Where the
+Worker does not answer, the requests come from the imported bookings and the views show as unknown. The demo shop shows
+made-up numbers.
+
 ## Edge cases
 
 | Case | What happens |
