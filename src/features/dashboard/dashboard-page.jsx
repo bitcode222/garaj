@@ -117,8 +117,8 @@ function InShop({ jobs, vehicles, customers, staffId, filter, setFilter, section
 	const working = jobs.filter((o) => o.status === "in_progress").length;
 	const ready = jobs.filter((o) => o.status === "ready").length;
 	return (
-		<section ref={sectionRef} className="scroll-mt-20 space-y-3" aria-label="În atelier">
-			<SectionHeader title="În atelier" subtitle={`${plural(jobs.length, "mașină", "mașini")} · ${working} în lucru, ${ready} gata de predat`} href="/work-orders/">
+		<section ref={sectionRef} className="scroll-mt-20 space-y-3" aria-label="Lucrări">
+			<SectionHeader title="Lucrări" subtitle={`${plural(jobs.length, "mașină", "mașini")} · ${working} în lucru, ${ready} gata de predat`} href="/work-orders/">
 				<div className="hidden gap-1.5 sm:flex" role="group" aria-label="Arată">
 					{JOB_FILTERS.map((f) => {
 						const count = jobs.filter(f.keep).length;
