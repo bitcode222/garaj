@@ -23,6 +23,7 @@ import { jobHeadline, jobSummary } from "@/features/work-orders/job-text";
 import { DayBoard } from "@/features/calendar/day-board";
 import { JOB_FILTERS, shopJobs } from "./azi-data";
 import { StorefrontRow } from "./storefront-row";
+import { useCan } from "@/components/ds/admin-gate";
 import { MoneyRow } from "./money-row";
 import { PhoneAzi } from "./phone-azi";
 import { TodaySection } from "./today-section";
@@ -168,6 +169,7 @@ export function DashboardPage() {
 	const [shopFilter, setShopFilter] = useState("all");
 	const shopRef = useRef(null);
 	const phone = useMediaQuery(PHONE);
+	const canMoney = useCan("money");
 	if (!ready || !today || minute == null) return <AziSkeleton />;
 
 	const now = atMinute(today, minute);
@@ -186,12 +188,8 @@ export function DashboardPage() {
 			<TodaySection today={today} now={now} stats={<StorefrontRow today={today} />} />
 			<InShop jobs={jobs} vehicles={vehicles} customers={customers} staffId={member?.id ?? null} filter={shopFilter} setFilter={setShopFilter} sectionRef={shopRef} />
 			<DayBoard section initialDay={today} today={today} bays={bays} staff={staff} appointments={appointments} workOrders={workOrders} vehicles={vehicles} settings={settings} />
-			<MoneyRow
-				{...aziMoney}
-				today={today}
-				currency={currency}
-				onShowReady={() => showShop("ready")}
-			/>
+			{/* The day's money is an admin area (domain/access.js). */}
+			{canMoney && <MoneyRow {...aziMoney} today={today} currency={currency} onShowReady={() => showShop("ready")} />}
 		</Page>
 	);
 }

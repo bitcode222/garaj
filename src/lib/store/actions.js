@@ -180,7 +180,7 @@ function saveSimple(collection, input, label, defaults = {}) {
 		...existing,
 		...input,
 		name,
-		id: existing?.id ?? uid(),
+		id: existing?.id ?? input.id ?? uid(),
 		createdAt: existing?.createdAt ?? t,
 		updatedAt: t,
 	};

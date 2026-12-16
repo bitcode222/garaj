@@ -456,6 +456,7 @@ function Settings({ settings }) {
 								<ListRow onClick={() => openSheet("staff", { id: s.id })}>
 									<Initials name={s.name} tone={s.color} />
 									<span className="flex-1 text-sm font-medium">{s.name}</span>
+									{s.admin && s.pinHash && <ToneBadge size="sm">administrator</ToneBadge>}
 									<span className="text-xs text-muted-foreground">{STAFF_ROLES[s.role]}</span>
 									{s.active === false && <ToneBadge size="sm">inactiv</ToneBadge>}
 								</ListRow>

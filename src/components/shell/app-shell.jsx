@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { ChevronsUpDown, Database, Palette, PanelLeftClose, PanelLeftOpen, Plus, Search, Store } from "lucide-react";
+import { ChevronsUpDown, Database, LockKeyhole, Palette, PanelLeftClose, PanelLeftOpen, Plus, Search, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -32,6 +32,8 @@ import { QuickCreate } from "./quick-create";
 import { NavGlide } from "./nav-glide";
 import { openCommandMenu } from "./command-state";
 import { AccountMenu } from "./account-menu";
+import { AdminPinDialog } from "./admin-pin";
+import { useAccess } from "@/lib/access";
 import { ThemeToggle } from "./theme-toggle";
 import { KeyHint } from "@/components/ds/blocks";
 import { Glass } from "@/components/ds/glass";
@@ -174,6 +176,7 @@ const glyphColor = (item, selected) => (selected && item.area !== AREA.azi ? { c
 function Sidebar({ pathname, badges, shopName, demo }) {
 	const groups = [...new Set(NAV.map((item) => item.group))];
 	const [target, pick] = useGlideTarget(pathname);
+	const { can } = useAccess();
 	return (
 		<aside data-shell="sidebar" className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r bg-[color-mix(in_srgb,var(--background)_60%,var(--card))] lg:flex">
 			<div className="space-y-1.5 px-2 pt-2 pb-2">
@@ -197,6 +200,7 @@ function Sidebar({ pathname, badges, shopName, demo }) {
 										>
 											<item.glyph weight={selected ? "fill" : "regular"} className={cn("size-[17px] shrink-0", !selected && "text-muted-foreground")} style={glyphColor(item, selected)} aria-hidden />
 											<span className="flex-1 truncate">{item.label}</span>
+											{item.admin && !can(item.admin) && <LockKeyhole className="size-3 text-muted-foreground" aria-label="doar pentru administrator" />}
 											{countPill(count, item.urgent)}
 										</Link>
 									</li>
@@ -411,6 +415,7 @@ export function AppShell({ children }) {
 			<TabBar pathname={pathname} badges={badges} />
 			<CommandMenu />
 			<GlobalSheets />
+			<AdminPinDialog />
 		</>
 	);
 }

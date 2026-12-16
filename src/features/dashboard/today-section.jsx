@@ -32,6 +32,7 @@ import { addDaysISO, dayOfInstant } from "@/domain/dates";
 import { confirmationMessage, reminderMessage } from "@/domain/reminders";
 import { reviewMessage } from "@/domain/review";
 import { buildTodayCategories } from "@/domain/today-feed";
+import { useCan } from "@/components/ds/admin-gate";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { reminderDetail } from "@/features/reminders/reminders-page";
 import { fmtDate, fmtTime, plural } from "@/lib/format";
@@ -642,6 +643,7 @@ export function TodaySection({ today, now, stats }) {
 	const panelRef = useRef(null);
 
 	const reminders = selectReminders(today, vehicles, customers, invoices, payments, workOrders, appointments, contacts);
+	const canMoney = useCan("money");
 	const categories = buildTodayCategories({
 		now,
 		appointments: Object.values(appointments),
@@ -650,7 +652,7 @@ export function TodaySection({ today, now, stats }) {
 		workOrders: Object.values(workOrders),
 		reviews: Object.values(reviews),
 		done: done.items,
-	});
+	}).filter((category) => canMoney || category.id !== "money");
 	const ctx = { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff, doneItems: done.items };
 	const waiting = categories.reduce((sum, c) => sum + c.open, 0);
 	// The chosen category, or the first where something waits (the most urgent one first if any is late or overdue).
