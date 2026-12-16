@@ -27,7 +27,7 @@ import { deadline, estimateKm, formatPlate, kmPerDay, lastReading, serviceDue, v
 import { fmtDate, fmtKm, fmtRelativeTo, fmtTime, fmtWorkOrder } from "@/lib/format";
 import { useOpenDetail } from "@/lib/detail-mode";
 import { useQueryId } from "@/lib/hooks";
-import { APPOINTMENT_STATUS, BODY_TYPES, DEADLINE_STATUS, FUELS, INVOICE_STATE, WORK_ORDER_STATUS } from "@/lib/labels";
+import { APPOINTMENT_STATUS, BODY_TYPES, DEADLINE_STATUS, FUELS, INVOICE_STATE, IN_SHOP_LABEL, WORK_ORDER_STATUS } from "@/lib/labels";
 import { closeSheet, openSheet } from "@/lib/sheets";
 import { tone } from "@/lib/tones";
 import { deleteVehicle, recordMileage } from "@/lib/store/actions";
@@ -374,7 +374,7 @@ function Vehicle({ vehicle, embedded = false }) {
 					rowClassName={cn("flex flex-col gap-5 md:items-center", COLUMNS)}
 					make={vehicle.make}
 					plate={vehicle.plate}
-					status={inShop ? `În atelier · ${fmtWorkOrder(inShop.number)}` : null}
+					status={inShop ? `${IN_SHOP_LABEL} · ${fmtWorkOrder(inShop.number)}` : null}
 					eyebrow={[vehicle.year, BODY_TYPES[vehicle.bodyType], vehicle.engine, FUELS[vehicle.fuel], vehicle.color].filter(Boolean).join(" · ") || "Mașină"}
 					title={vehicleName(vehicle) || "Mașină"}
 					facts={[owner?.name, vehicle.vin && `VIN ${vehicle.vin}`].filter(Boolean).join(" · ")}

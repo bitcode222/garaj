@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /**
  * The page's title, its grey line, and what sits at its right (a switch, chips, a search). On a phone it is the
  * iPhone's: the nav row above (round glass buttons, `actions`, default "+"), the title large (34 bold) until it scrolls
- * under the row, which then shows it small; `inline` keeps it small in the row from the start (as Atelier).
+ * under the row, which then shows it small; `inline` keeps it small in the row from the start (as Lucrări).
  * `phoneTitle` replaces the large title on a phone (Azi's greeting).
  */
 export function PageTitle({ title, subtitle, children, className, actions, inline = false, phoneTitle }) {

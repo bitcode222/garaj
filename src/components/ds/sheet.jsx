@@ -382,7 +382,7 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 						// A car's sheet is 40 rem (640 px) wide (owner, 21 Nov 2026); other sheets 42 rem.
 						// Side sheets follow the width dragged on their handle (`--sheet-w`).
 						centered ? (car ? "md:max-w-[40rem]" : "md:max-w-2xl") : car ? "md:max-w-[min(var(--sheet-w,40rem),calc(100vw-6rem))]" : "md:max-w-[min(var(--sheet-w,42rem),calc(100vw-6rem))]",
-						// Centred (Recepție in Atelier "Etape", docs/DESIGN.md §4): a card in the middle of the window, md and up.
+						// Centred (Recepție in Lucrări "Etape", docs/DESIGN.md §4): a card in the middle of the window, md and up.
 						centered &&
 							"md:inset-auto md:top-[5vh] md:left-1/2 md:h-auto md:max-h-[90dvh] md:-translate-x-1/2 md:overflow-hidden md:rounded-2xl md:border md:[--tw-enter-translate-x:0] md:[--tw-exit-translate-x:0] md:data-[state=closed]:zoom-out-95 md:data-[state=open]:zoom-in-95",
 						depth > 0 && "shadow-[0_0_0_1px_var(--border),-16px_0_40px_-12px_oklch(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06),-16px_0_40px_-12px_oklch(0_0_0/0.15)]",

@@ -36,7 +36,7 @@ export function MorePage() {
 				<IosRow href="/vehicles/" icon={CarFront} color={AREA.masini} title="Mașini" value={count(Object.keys(vehicles).length)} />
 				<IosRow href="/reminders/" icon={Bell} color={AREA.contact} title="De contactat" value={count(reminders.length)} />
 			</IosGroup>
-			<IosGroup title="Atelier">
+			<IosGroup title="Service">
 				<IosRow href="/catalog/" icon={Package} color={AREA.catalog} title="Catalog" />
 				<IosRow href="/settings/" icon={Settings} color={AREA.setari} title="Setări" />
 			</IosGroup>

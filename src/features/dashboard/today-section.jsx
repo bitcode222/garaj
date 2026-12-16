@@ -36,7 +36,7 @@ import { useCan } from "@/components/ds/admin-gate";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { reminderDetail } from "@/features/reminders/reminders-page";
 import { fmtDate, fmtTime, plural } from "@/lib/format";
-import { REMINDER_TYPES } from "@/lib/labels";
+import { IN_SHOP_LABEL, REMINDER_TYPES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { clearContact, dropLastReviewRequest, logContact, logReviewRequest, markMessageHandled, markMessageRead, setAppointmentStatus } from "@/lib/store/actions";
 import { useCollection, useSettings, useStoreValue } from "@/lib/store/hooks";
@@ -325,8 +325,8 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 						["Lucrare", a.title || "Programare"],
 						["Mașina", car],
 						["Mecanic", staffName(staff, a.staffId)],
-						["Venită", a.source === "online" ? "Online, din pagina atelierului" : null],
-						["Stare", part.kind === "booking" ? <Change from="De confirmat" to="Confirmată" /> : part.kind === "coming" ? <Change from="Confirmată" to="În atelier" /> : <Change from={`Trebuia la ${fmtTime(a.start)}`} to="În atelier" />],
+						["Venită", a.source === "online" ? "Online, din pagina publică" : null],
+						["Stare", part.kind === "booking" ? <Change from="De confirmat" to="Confirmată" /> : part.kind === "coming" ? <Change from="Confirmată" to={IN_SHOP_LABEL} /> : <Change from={`Trebuia la ${fmtTime(a.start)}`} to={IN_SHOP_LABEL} />],
 					]}
 				/>
 				{a.notes && <Note label="Notă">{a.notes}</Note>}

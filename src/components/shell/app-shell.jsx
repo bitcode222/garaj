@@ -284,7 +284,7 @@ const tabClass = (active) =>
 		active ? "bg-foreground/[0.07] text-brand" : "text-foreground",
 	);
 
-/** The phone's tab bar, as the iPhone app's: a floating glass capsule, Azi · Atelier · Agendă · Registru · Căutare. */
+/** The phone's tab bar, as the iPhone app's: a floating glass capsule, Azi · Lucrări · Agendă · Registru · Căutare. */
 function TabBar({ pathname, badges }) {
 	// Agendă opens where it was left; the first time on the Listă, as the iPhone's.
 	const [programari] = useLocalPreference(PROGRAMARI_KEY, "/appointments/", PROGRAMARI_PAGES);

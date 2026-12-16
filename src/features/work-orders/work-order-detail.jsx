@@ -57,7 +57,7 @@ import { fmtDate, fmtHours, fmtKm, fmtWorkOrder } from "@/lib/format";
 import { printPage, shareText, useDraft, useMediaQuery, useQueryId } from "@/lib/hooks";
 import { PHONE } from "@/components/ds/nav-bar";
 import { PhoneJob } from "./phone-job";
-import { FUEL_LEVELS, WORK_ORDER_STATUS } from "@/lib/labels";
+import { FUEL_LEVELS, JOBS_LABEL, WORK_ORDER_STATUS } from "@/lib/labels";
 import { deleteWorkOrder, invoiceForWorkOrder, setLineDone, updateWorkOrder } from "@/lib/store/actions";
 import { useCollection, useEntity, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectActive } from "@/lib/store/selectors";
@@ -319,7 +319,7 @@ function WorkOrder({ order, embedded = false }) {
 						</ul>
 					</SheetGroup>
 
-					<SheetGroup title="Note interne" aside="doar pentru atelier">
+					<SheetGroup title="Note interne" aside="doar intern">
 						<div className="overflow-hidden rounded-[14px] bg-[color-mix(in_srgb,#ffd60a_16%,var(--card))]">
 							<textarea value={draft.notes ?? ""} onChange={(e) => update({ notes: e.target.value })} placeholder="ex. clientul așteaptă în service, a cerut piesele vechi" aria-label="Note interne" className={cn(sheetField, "text-[16px]")} rows={2} />
 						</div>
@@ -627,7 +627,7 @@ function WorkOrder({ order, embedded = false }) {
 						trail={workOrderTrail(order)}
 						back={
 							<Link href="/work-orders/" className="mb-4 inline-flex items-center gap-0.5 text-[13px] opacity-75 hover:opacity-100">
-								<ChevronLeft className="size-4" aria-hidden /> Atelier
+								<ChevronLeft className="size-4" aria-hidden /> {JOBS_LABEL}
 							</Link>
 						}
 						actions={

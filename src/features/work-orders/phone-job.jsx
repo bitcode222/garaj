@@ -17,7 +17,7 @@ import { isRunning, steps as jobSteps, workedMs } from "@/domain/work-clock";
 import { WO_NEXT, WO_TRANSITIONS, estimateMessage, readyMessage } from "@/domain/work-order";
 import { STATE, TONE_COLOR, makeCover, makeInk } from "@/lib/colors";
 import { useDraft } from "@/lib/hooks";
-import { FUELS, INVOICE_STATE, WORK_ORDER_ACTIONS, WORK_ORDER_STATUS } from "@/lib/labels";
+import { FUELS, INVOICE_STATE, JOBS_LABEL, WORK_ORDER_ACTIONS, WORK_ORDER_STATUS } from "@/lib/labels";
 import { deleteWorkOrder, invoiceForWorkOrder, setLineDone, updateWorkOrder } from "@/lib/store/actions";
 import { useCollection, useEntity, useSettings, useToday } from "@/lib/store/hooks";
 import { selectActive, selectPaymentsByInvoice } from "@/lib/store/selectors";
@@ -114,7 +114,7 @@ export function PhoneJob({ order }) {
 				actions={null}
 				leading={
 					<NavGroup>
-						<Link href="/work-orders/" aria-label="Înapoi la Atelier" className="flex size-11 items-center justify-center rounded-full active:opacity-60">
+						<Link href="/work-orders/" aria-label={`Înapoi la ${JOBS_LABEL}`} className="flex size-11 items-center justify-center rounded-full active:opacity-60">
 							<ChevronLeft className="size-6" aria-hidden />
 						</Link>
 					</NavGroup>

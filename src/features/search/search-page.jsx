@@ -54,7 +54,7 @@ export function SearchPage() {
 				<PageTitle title="Caută" actions={null} />
 				<IosSearchField value={query} onChange={change} placeholder="Mașină, client, lucrare, factură" />
 				{!search.tokens.length ? (
-					<IosEmpty icon={Search} title="Caută în atelier" className="pt-10">
+					<IosEmpty icon={Search} title="Caută clienți, mașini, lucrări" className="pt-10">
 						Număr de înmatriculare, client, telefon, VIN, număr de lucrare sau de factură.
 					</IosEmpty>
 				) : !total ? (

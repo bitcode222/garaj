@@ -4,6 +4,7 @@
 
 import { formatInvoiceNumber } from "@/domain/invoice";
 import { fmtWorkOrder } from "@/lib/format";
+import { JOBS_LABEL } from "@/lib/labels";
 
 /** Clienți › Persoane fizice | Firme › the customer. The middle step opens the list on that kind. */
 export function customerTrail(customer) {
@@ -13,9 +14,9 @@ export function customerTrail(customer) {
 	return [list, { label: company ? "Firme" : "Persoane fizice", href: `/customers/?tip=${company ? "company" : "person"}` }, { label: customer.name || "Client" }];
 }
 
-/** Atelier › Lucrarea #1557 (or Devizul #1557 while it waits for approval). */
+/** Lucrări › Lucrarea #1557 (or Devizul #1557 while it waits for approval). */
 export function workOrderTrail(order) {
-	const list = { label: "Atelier", href: "/work-orders/" };
+	const list = { label: JOBS_LABEL, href: "/work-orders/" };
 	if (!order) return [list, { label: "Lucrarea nu există" }];
 	return [list, { label: `${order.status === "estimate" ? "Devizul" : "Lucrarea"} ${fmtWorkOrder(order.number)}` }];
 }

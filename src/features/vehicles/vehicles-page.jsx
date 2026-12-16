@@ -22,7 +22,7 @@ import { fold, matchesTokens, queryTokens } from "@/domain/search";
 import { deadline, lastReading, normalizePlate, serviceDue, vehicleName } from "@/domain/vehicle";
 import { OPEN_STATUSES } from "@/domain/work-order";
 import { fmtKm, plural } from "@/lib/format";
-import { BODY_TYPES, DEADLINE_STATUS, FUELS } from "@/lib/labels";
+import { BODY_TYPES, DEADLINE_STATUS, FUELS, IN_SHOP_LABEL } from "@/lib/labels";
 import { activeCount, emptyFilters, matchesListFilters } from "@/domain/vehicle-filters";
 import { SmartSearch, VehicleFilterBar, filtersSummary, useFilterOptions, useVehicleFilters } from "./vehicle-filters";
 import { useOpenDetail } from "@/lib/detail-mode";
@@ -118,7 +118,7 @@ export function VehiclesPage() {
 
 	return (
 		<Page>
-			<PageTitle title="Mașini" subtitle={[plural(rows.length, "mașină", "mașini"), summary, `${counts.shop} în atelier`].filter(Boolean).join(" · ")} className="mb-4">
+			<PageTitle title="Mașini" subtitle={[plural(rows.length, "mașină", "mașini"), summary, `${counts.shop} ${IN_SHOP_LABEL.toLowerCase()}`].filter(Boolean).join(" · ")} className="mb-4">
 				{lookSwitch}
 				<Button onClick={() => openSheet("vehicle")} className="max-md:hidden">
 					<Plus /> Mașină nouă
@@ -141,7 +141,7 @@ export function VehiclesPage() {
 									make={r.vehicle.make}
 									car={vehicleName(r.vehicle) || "Mașină"}
 									plate={r.vehicle.plate}
-									status={r.inShop ? "În atelier" : late ? "Acte expirate" : soon ? "Acte expiră curând" : null}
+									status={r.inShop ? IN_SHOP_LABEL : late ? "Acte expirate" : soon ? "Acte expiră curând" : null}
 									eyebrow={[r.vehicle.year, FUELS[r.vehicle.fuel]].filter(Boolean).join(" · ") || "Mașină"}
 									title={r.owner?.name || "Fără proprietar"}
 									detail={r.km != null ? fmtKm(r.km) : null}
