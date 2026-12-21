@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { daysText, featured, normalize, photo } from "../../public/service/catalog.js";
 import { STOREFRONT_DEFAULTS, STOREFRONT_LIMITS, storefrontContent, storefrontProfile } from "./storefront.js";
 
 describe("storefrontContent", () => {
@@ -42,5 +43,32 @@ describe("storefrontProfile", () => {
 	test("prices switched off: none leave the shop", () => {
 		const p = storefrontProfile({ settings: { ...settings, storefront: { showPrices: false } }, services });
 		assert.ok(p.services.every((s) => s.priceFrom === 0));
+	});
+});
+
+describe("public service catalog", () => {
+	test("search matches Romanian names without accents", () => {
+		assert.equal(normalize("  PLĂCUȚE de frână "), "placute de frana");
+	});
+
+	test("featured cards keep the published objects and show different jobs first", () => {
+		const services = [
+			{ name: "Plăcuțe frână" },
+			{ name: "Discuri frână" },
+			{ name: "Schimb ulei" },
+			{ name: "Diagnoză" },
+			{ name: "Geometrie", category: "Roți" },
+		];
+		assert.deepEqual(featured(services), [services[2], services[3], services[0], services[4]]);
+		assert.deepEqual(featured(services.slice(0, 2)), services.slice(0, 2));
+		assert.deepEqual(featured([]), []);
+		assert.equal(photo({ name: "Alt serviciu" }), "elevator");
+	});
+
+	test("opening days include Sunday and preserve midweek closures", () => {
+		assert.equal(daysText([]), "Închis");
+		assert.equal(daysText([0]), "Duminică");
+		assert.equal(daysText([5, 1, 2, 0, 6]), "Luni – marți, vineri – duminică");
+		assert.equal(daysText([1, 2, 3, 4, 5, 6]), "Luni – sâmbătă");
 	});
 });

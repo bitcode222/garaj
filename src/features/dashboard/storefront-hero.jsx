@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronRight, Globe, LockKeyhole, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addDaysISO } from "@/domain/dates";
-import { storefrontContent } from "@/domain/storefront";
 import { localRequests, SERIES_DAYS, storefrontStats } from "@/domain/storefront-stats";
 import { STATE } from "@/lib/colors";
 import { fmtDate, plural } from "@/lib/format";
@@ -19,7 +18,10 @@ import styles from "./storefront-hero.module.css";
 // numbers are domain/storefront-stats.js; the requests' line opens the rest of them.
 
 const STOREFRONT = "/service/";
+// The same page, embed=1: no live socket, no minute timer, so the window costs one page load while it is on screen.
+const EMBED = "/service/?embed=1";
 const EDIT = "/storefront/";
+const FRAME_WIDTH = 1280;
 const LAST = SERIES_DAYS - 1;
 
 const number = (n) => n.toLocaleString("ro-RO");
@@ -27,7 +29,7 @@ const visits = (n) => plural(n, "vizită", "vizite");
 
 /** The series as points in a 100 × 100 box, with some air over the busiest day. */
 function points(series) {
-	const top = Math.max(...series, 1) * 1.08;
+	const top = Math.max(...series, 1) / 0.88;
 	return series.map((n, i) => [(i * 100) / (series.length - 1), 100 - (n / top) * 100]);
 }
 
@@ -82,13 +84,25 @@ function Visits({ views, today }) {
 				Vizite azi <Trend pct={views.weekChange} />
 			</figcaption>
 			<div
-				role="img"
-				aria-label={`${visits(views.today)} azi. Ultimele ${SERIES_DAYS} zile: ${views.series.join(", ")}`}
+				role="slider"
+				tabIndex={0}
+				aria-label="Vizite zilnice"
+				aria-valuemin={0}
+				aria-valuemax={LAST}
+				aria-valuenow={at}
+				aria-valuetext={`${fmtDate(dayAt(at), "d MMM")} · ${visits(views.series[at])}`}
+				onKeyDown={(event) => {
+					const next = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: LAST }[event.key];
+					if (next == null) return;
+					event.preventDefault();
+					setHover(Math.max(0, Math.min(LAST, next)));
+				}}
+				onBlur={() => setHover(null)}
 				className={styles.plot}
 				style={{ "--x": `${x}%`, "--y": `${y}%`, "--top": `${top}%` }}
 				onPointerMove={point}
 				onPointerDown={point}
-				onPointerLeave={() => setHover(null)}
+				onPointerLeave={(event) => { if (event.pointerType !== "touch") setHover(null); }}
 			>
 				<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
 					<defs>
@@ -117,55 +131,6 @@ function Visits({ views, today }) {
 				<span>Azi</span>
 			</div>
 		</figure>
-	);
-}
-
-/** The shop's public page, small: the same texts, hours and services as /service/ (public/service/app.js). */
-function MiniPage({ settings, services }) {
-	const content = storefrontContent(settings.storefront);
-	return (
-		<span className={styles.mini} aria-hidden>
-			<span className={styles.bar}>
-				<i />
-				<i />
-				<i />
-				<span>
-					<LockKeyhole /> {window.location.host}/service
-				</span>
-			</span>
-			<span className={styles.nav}>
-				<b>{settings.shop.name}</b>
-				<span>Programează</span>
-				Contul meu
-			</span>
-			<span className={styles.main}>
-				<span className={styles.copy}>
-					<strong>{content.headline}</strong>
-					<span>{content.intro}</span>
-					<b>Programează acum</b>
-				</span>
-				<span className={styles.stack}>
-					<span>
-						Program
-						<b>
-							{settings.hours.open}–{settings.hours.close}
-						</b>
-					</span>
-					<span>
-						Servicii disponibile<b>{services.length}</b>
-					</span>
-					<span>
-						Cerere de programare<b>În 2 minute</b>
-					</span>
-				</span>
-			</span>
-			<span className={styles.services}>Servicii</span>
-			<span className={styles.tiles}>
-				{services.slice(0, 3).map((service) => (
-					<b key={service.id}>{service.name}</b>
-				))}
-			</span>
-		</span>
 	);
 }
 
@@ -229,12 +194,45 @@ function RequestsDialog({ open, onOpenChange, stats, demo }) {
 	);
 }
 
+/** The public page itself, scaled into the window. It mounts only while the card is on screen and the tab is showing. */
+function LivePage() {
+	const ref = useRef(null);
+	const [on, setOn] = useState(false);
+	const [scale, setScale] = useState(0.3);
+	useEffect(() => {
+		const el = ref.current;
+		const seen = { inView: false, showing: !document.hidden };
+		const update = () => setOn(seen.inView && seen.showing);
+		const observer = new IntersectionObserver(([entry]) => {
+			seen.inView = entry.isIntersecting;
+			update();
+		});
+		const sizer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / FRAME_WIDTH));
+		const onVisibility = () => {
+			seen.showing = !document.hidden;
+			update();
+		};
+		observer.observe(el);
+		sizer.observe(el);
+		document.addEventListener("visibilitychange", onVisibility);
+		return () => {
+			observer.disconnect();
+			sizer.disconnect();
+			document.removeEventListener("visibilitychange", onVisibility);
+		};
+	}, []);
+	return (
+		<div ref={ref} className={styles.window} style={{ "--scale": scale }} aria-hidden>
+			{on && <iframe title="Pagina publică" src={EMBED} scrolling="no" tabIndex={-1} />}
+		</div>
+	);
+}
+
 /** `gutter`: the classes of the page's own column, so the hero's edges meet the sections below. */
 export function StorefrontHero({ today, gutter }) {
 	const settings = useSettings();
 	const demo = useStoreValue("demo");
 	const appointments = useCollection("appointments");
-	const services = useCollection("services");
 	const [details, setDetails] = useState(false);
 	const worker = useWorkerStorefront(!demo);
 	const source = demo ? demoStorefront(today) : worker;
@@ -244,9 +242,6 @@ export function StorefrontHero({ today, gutter }) {
 		requests: source?.requests ?? localRequests(Object.values(appointments)),
 		accounts: source?.accounts ?? null,
 	});
-	const published = Object.values(services)
-		.filter((service) => service.public !== false)
-		.sort((a, b) => a.name.localeCompare(b.name, "ro"));
 	return (
 		<section aria-label="Pagina publică" className={styles.hero}>
 			<div className={styles.scene}>
@@ -274,11 +269,7 @@ export function StorefrontHero({ today, gutter }) {
 							</div>
 						</div>
 						<Visits views={stats.views} today={today} />
-						<div className={styles.vista}>
-							<a href={STOREFRONT} target="_blank" rel="noreferrer" aria-label="Deschide pagina publică" tabIndex={-1} className={styles.window}>
-								<MiniPage settings={settings} services={published} />
-							</a>
-						</div>
+						<LivePage />
 					</div>
 				</div>
 				<div className={styles.clouds} aria-hidden />

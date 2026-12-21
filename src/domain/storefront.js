@@ -6,8 +6,8 @@
 export const STOREFRONT_LIMITS = { headline: 90, intro: 280, about: 1200, highlight: 60, highlights: 4 };
 
 export const STOREFRONT_DEFAULTS = {
-	headline: "Programează mașina în service, fără telefoane.",
-	intro: "Alegi ce are nevoie mașina, vezi orele libere și trimiți cererea. Te confirmăm cât mai repede.",
+	headline: "Service auto. Fără bătăi de cap.",
+	intro: "Alege serviciile și ora potrivită pentru tine. Îți confirmăm programarea direct în cont.",
 	about: "",
 	highlights: [],
 	showPrices: true,

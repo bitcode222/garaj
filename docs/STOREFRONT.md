@@ -34,7 +34,15 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. The booking flow is switched off in the preview. Another device without a Worker shows the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. The booking flow is switched off in the preview. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+
+### Photos and services
+
+The gallery and service cards use [illustrative photos](STOREFRONT-IMAGES.md) served from the same origin. The homepage features up to four different kinds of work from the published catalog. The full catalog and booking picker support category filters and searches with or without Romanian diacritics. Opening status uses the shop's published weekly schedule in Europe/Bucharest.
+
+The dashboard's window under Azi is the same page with `?embed=1`: no live socket and no minute timer, no preview banner, and it is mounted only while it is on screen and the tab is showing (`src/features/dashboard/storefront-hero.jsx`).
+
+When the Worker reports that phone login is unavailable, visitors can still inspect free times and call the shop if it has a published number. No booking is sent in this flow.
 
 ## Live updates
 

@@ -1,3 +1,4 @@
+import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
 import { storefrontContent } from "../../src/domain/storefront.js";
 import { formatPlate, normalizePlate } from "../../src/domain/vehicle.js";
@@ -18,20 +19,6 @@ const SHOP_TAG = "shop";
 const customerTag = (id) => `customer:${id}`;
 const LIVE_LIMIT = { shop: 20, customer: 5 };
 const DEV_SHOP_ORIGIN = "http://localhost:3000";
-
-const DEMO_PROFILE = {
-	shop: { name: "Garaj Auto Pro", phone: "+40722000111", address: "Str. Atelierului 12", city: "Cluj-Napoca" },
-	hours: { open: "08:00", close: "18:00", days: [1, 2, 3, 4, 5, 6] },
-	capacity: 3,
-	services: [
-		{ id: "demo-oil", name: "Schimb ulei și filtre", category: "Întreținere", minutes: 60, priceFrom: 18000 },
-		{ id: "demo-brakes", name: "Plăcuțe de frână", category: "Frâne", minutes: 90, priceFrom: 22000 },
-		{ id: "demo-check", name: "Diagnoză computerizată", category: "Diagnoză", minutes: 30, priceFrom: 12000 },
-		{ id: "demo-itp", name: "Verificare înainte de ITP", category: "Întreținere", minutes: 60, priceFrom: 15000 },
-		{ id: "demo-ac", name: "Încărcare climă", category: "Climatizare", minutes: 60, priceFrom: 25000 },
-		{ id: "demo-tires", name: "Schimb anvelope", category: "Roți", minutes: 60, priceFrom: 16000 },
-	],
-};
 
 class HttpError extends Error {
 	constructor(status, code, message) {
@@ -159,8 +146,11 @@ async function account(env, customer) {
 
 // ── public API ───────────────────────────────────────────────────────────────
 
+// Only the local demo can log in until a real SMS provider is configured.
+const loginAvailable = (env, url) => demoAllowed(env, url);
+
 async function startLogin(request, env, url) {
-	if (!demoAllowed(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
+	if (!loginAvailable(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
 	const phone = customerPhone((await body(request)).phone);
 	if (!phone) throw new HttpError(400, "phone", "Scrie un număr de mobil din România.");
 	await hit(env, `start:ip:${clientIp(request)}`, 20, 900);
@@ -173,7 +163,7 @@ async function startLogin(request, env, url) {
 }
 
 async function verifyLogin(request, env, url) {
-	if (!demoAllowed(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
+	if (!loginAvailable(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
 	const input = await body(request);
 	const phone = customerPhone(input.phone);
 	if (!phone) throw new HttpError(400, "phone", "Scrie un număr de mobil din România.");
@@ -362,7 +352,7 @@ async function publicApi(request, env, url, path) {
 		// The storefront asks for the profile once per page load: that is the view count (a number per day, nothing else).
 		if (url.searchParams.get("view") === "1") await countView(env);
 		const shop = await profile(env, url);
-		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, content: storefrontContent(shop.content), demoLogin: demoAllowed(env, url) });
+		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, content: storefrontContent(shop.content), demoLogin: demoAllowed(env, url), loginAvailable: loginAvailable(env, url) });
 	}
 	if (path === "/api/slots" && method === "GET") {
 		await hit(env, `slots:${clientIp(request)}`, 240, 60);

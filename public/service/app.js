@@ -1,14 +1,19 @@
 // The public storefront (docs/STOREFRONT.md): a small hash-routed page over the Worker's API.
 
+import { DAY_NAMES, daysText, featured, normalize, photo } from "./catalog.js";
+
 const ZONE = "Europe/Bucharest";
 const DRAFT_KEY = "garaj.service.draft";
 // The shop's app writes what it would publish here (src/lib/storefront-preview.js): the page shows it when the Worker
 // does not answer, and always with ?preview=1 (the editor's frame).
 const PREVIEW_KEY = "garaj.storefront.preview";
 const FORCE_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
+// embed=1: the dashboard's window. Same page, but no live socket and no minute timer, so it costs little while it is shown.
+const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+if (EMBED) document.documentElement.classList.add("embed");
 const CONTENT = {
-	headline: "Programează mașina în service, fără telefoane.",
-	intro: "Alegi ce are nevoie mașina, vezi orele libere și trimiți cererea. Te confirmăm cât mai repede.",
+	headline: "Service auto. Fără bătăi de cap.",
+	intro: "Alege serviciile și ora potrivită pentru tine. Îți confirmăm programarea direct în cont.",
 	about: "",
 	highlights: [],
 	showPrices: true,
@@ -16,8 +21,6 @@ const CONTENT = {
 const DEMO_PHONE = "0722 000 111";
 const STATUS = { requested: "Așteaptă confirmarea", confirmed: "Confirmată", in_shop: "În service", done: "Finalizată", declined: "Refuzată", cancelled: "Anulată", no_show: "Neprezentare", expired: "Expirată" };
 const VISIT_STATUS = { estimate: "Deviz", approved: "Aprobată", in_progress: "În lucru", waiting_parts: "Așteaptă piese", ready: "Gata", delivered: "Predată", cancelled: "Anulată", declined: "Refuzată" };
-const DAY_NAMES = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
-
 const app = document.getElementById("app");
 const state = { preview: false, profile: null, me: null, draft: readDraft(), tab: "bookings", slots: [], days: [] };
 
@@ -83,50 +86,196 @@ const chosen = () => state.draft.serviceIds.map(serviceById).filter(Boolean);
 const totalMinutes = () => Math.max(30, Math.ceil(chosen().reduce((sum, service) => sum + service.minutes, 0) / 30) * 30);
 const priceFrom = () => chosen().reduce((sum, service) => sum + service.priceFrom, 0);
 
-function hoursText(hours) {
-	const days = [1, 2, 3, 4, 5, 6, 0].filter((day) => hours.days.includes(day));
-	if (!days.length) return "Închis";
-	const first = DAY_NAMES[days[0]];
-	const last = DAY_NAMES[days.at(-1)];
-	const label = days.length === 1 ? first : `${first} – ${last}`;
-	return `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${hours.open}–${hours.close}`;
-}
+const paths = {
+	pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+	clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2",
+	phone: "M6 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3a2 2 0 0 0-1.6-2l-3.6-.9a2 2 0 0 0-1.9.5L12 16a16 16 0 0 1-5-5l1.5-1.8A2 2 0 0 0 9 7.4l-1-3A2 2 0 0 0 6 3Z",
+	calendar: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4",
+	right: "M3 12h18m-7-7 7 7-7 7",
+	left: "M21 12H3m7-7-7 7 7 7",
+	out: "M5 19 19 5M6 5h13v13",
+	down: "M12 3v18m-7-7 7 7 7-7",
+	search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6",
+};
+const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const imagePath = (name) => `/service/images/${name}.webp`;
+const hoursText = (hours) => daysText(hours.days) + (hours.days.length ? `, ${hours.open}–${hours.close}` : "");
 
-function serviceCards(linked) {
-	const body = (service) => `<b>${esc(service.name)}</b><span>${esc(service.category)} · ${span(service.minutes)}${service.priceFrom ? ` · de la ${lei(service.priceFrom)}` : ""}</span>`;
-	return state.profile.services.map((service) => (linked ? `<a class="service" href="#/programare" data-pick="${esc(service.id)}">${body(service)}</a>` : `<button type="button" class="service" data-service="${esc(service.id)}" aria-pressed="${state.draft.serviceIds.includes(service.id)}">${body(service)}</button>`)).join("");
+function updateHours() {
+	const status = document.getElementById("open-now");
+	if (!status) return;
+	const { hours } = state.profile;
+	const now = new Date();
+	const day = DAY_NAMES.indexOf(fmt(now, { weekday: "long" }));
+	const clock = time(now);
+	const open = hours.days.includes(day) && clock >= hours.open && clock < hours.close;
+	status.classList.toggle("open", open);
+	status.textContent = open ? "Deschis acum" : "Închis acum";
 }
+if (!EMBED) setInterval(updateHours, 60000);
 
-function renderHome() {
+function contactStrip() {
 	const { shop, hours } = state.profile;
-	const content = contentOf(state.profile);
-	const next = state.me?.bookings?.find((booking) => ["requested", "confirmed"].includes(booking.status));
-	app.innerHTML = `
-		<section class="hero">
-			<div>
-				<h1>${esc(content.headline)}</h1>
-				<p>${esc(content.intro)}</p>
-				${content.highlights.length ? `<ul class="highlights">${content.highlights.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
-				<div class="row"><a class="btn" href="#/programare">Programează acum</a>${shop.phone ? `<a class="btn quiet" href="tel:${esc(shop.phone)}">Sună: ${esc(phoneText(shop.phone))}</a>` : ""}</div>
-			</div>
-			<div class="stack" aria-hidden="true">
-				<div><span>Program</span><b>${esc(hours.open)}–${esc(hours.close)}</b></div>
-				<div><span>Servicii disponibile</span><b>${state.profile.services.length}</b></div>
-				<div><span>${next ? "Următoarea ta programare" : "Cerere de programare"}</span><b>${next ? esc(`${fmt(next.start, { day: "numeric", month: "short" })}, ${time(next.start)}`) : "În 2 minute"}</b></div>
-			</div>
-		</section>
-		<section class="section" id="servicii"><h2>Servicii</h2>${content.showPrices ? `<p class="muted">Prețurile sunt orientative. Costul final depinde de mașină și de piese.</p>` : ""}<div class="services">${state.profile.services.length ? serviceCards(true) : `<p class="muted">Lista de servicii urmează.</p>`}</div></section>
-		${content.about ? `<section class="section"><h2>Despre noi</h2><p class="about">${esc(content.about)}</p></section>` : ""}
-		<section class="section"><h2>Ne găsești aici</h2><div class="info">
-			<p><b>Adresă</b>${esc([shop.address, shop.city].filter(Boolean).join(", ") || "Sună-ne pentru adresă")}</p>
-			<p><b>Program</b>${esc(hoursText(hours))}</p>
-			<p><b>Telefon</b>${shop.phone ? `<a href="tel:${esc(shop.phone)}">${esc(phoneText(shop.phone))}</a>` : "—"}</p>
-		</div></section>`;
-	app.querySelectorAll("[data-pick]").forEach((link) => link.addEventListener("click", () => {
-		if (!state.draft.serviceIds.includes(link.dataset.pick)) state.draft.serviceIds.push(link.dataset.pick);
+	const address = [shop.address, shop.city].filter(Boolean).join(", ");
+	const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
+	return `<section class="contact-strip" id="contact" aria-label="Contact">
+		<div class="wrap info">
+			<div>${icon("clock")}<div><b>Program <small id="open-now"></small></b><span>${esc(hoursText(hours))}</span></div></div>
+			${address ? `<a href="${maps}" target="_blank" rel="noopener noreferrer">${icon("pin")}<div><b>Locație ${icon("out")}</b><span>${esc(address)}</span></div></a>` : ""}
+			${shop.phone ? `<a href="tel:${esc(shop.phone)}">${icon("phone")}<div><b>Telefon</b><span>${esc(phoneText(shop.phone))}</span></div></a>` : ""}
+		</div>
+	</section>`;
+}
+
+const gallery = [
+	["atelier", "Mecanic la lucru sub capotă"],
+	["elevator", "Mașină pe elevator"],
+	["motor", "Detaliu al sistemului de distribuție"],
+];
+
+function setupGallery() {
+	let current = 0;
+	const picture = app.querySelector(".hero > img");
+	app.querySelectorAll("[data-slide]").forEach((button) => button.addEventListener("click", () => {
+		current = (current + Number(button.dataset.slide) + gallery.length) % gallery.length;
+		const [image, alt] = gallery[current];
+		picture.src = imagePath(image);
+		picture.alt = alt;
+		document.getElementById("current").textContent = "0" + (current + 1);
+		document.getElementById("progress").style.width = (current + 1) / gallery.length * 100 + "%";
+	}));
+}
+
+function serviceCard(service, linked) {
+	const body = `<img loading="lazy" src="${imagePath(photo(service))}" alt="">
+		<div><b>${esc(service.name)}</b><span>${icon("clock")}${span(service.minutes)}${service.priceFrom ? `<strong>de la ${lei(service.priceFrom)}</strong>` : ""}</span></div>`;
+	return linked
+		? `<a class="service" href="#/programare" data-pick="${esc(service.id)}">${body}${icon("out")}</a>`
+		: `<button type="button" class="service" data-service="${esc(service.id)}" aria-pressed="${state.draft.serviceIds.includes(service.id)}">${body}</button>`;
+}
+
+function filters() {
+	const categories = [...new Set(state.profile.services.map((service) => service.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
+	return `<div class="filters">
+		<label>${icon("search")}<input type="search" id="search" placeholder="Caută un serviciu" aria-label="Caută un serviciu"></label>
+		${categories.length > 1 ? `<select id="category" aria-label="Categorie"><option value="">Toate categoriile</option>${categories.map((category) => `<option>${esc(category)}</option>`).join("")}</select>` : ""}
+	</div><p class="muted" id="no-results" role="status" hidden>Nu am găsit servicii. Încearcă alt nume sau altă categorie.</p>`;
+}
+
+function setupFilters() {
+	const search = document.getElementById("search");
+	if (!search) return;
+	const category = document.getElementById("category");
+	const cards = app.querySelectorAll(".services .service");
+	const filter = () => {
+		let found = false;
+		cards.forEach((card, i) => {
+			const service = state.profile.services[i];
+			card.hidden = Boolean(category?.value && category.value !== service.category) ||
+				!normalize(service.name + " " + service.category).includes(normalize(search.value));
+			if (!card.hidden) found = true;
+		});
+		document.getElementById("no-results").hidden = found;
+	};
+	search.addEventListener("input", filter);
+	category?.addEventListener("change", filter);
+}
+
+function showCatalog(all) {
+	const { services } = state.profile;
+	const toggle = document.getElementById("all");
+	toggle.setAttribute("aria-expanded", String(all));
+	toggle.innerHTML = all ? "Restrânge lista −" : `Toate serviciile (${services.length}) ${icon("right")}`;
+	const list = document.getElementById("catalog");
+	list.innerHTML = `${all ? filters() : ""}
+		<div class="services">${(all ? services : featured(services)).map((service) => serviceCard(service, true)).join("")}</div>
+		${!services.length ? '<p class="muted">Momentan nu sunt servicii disponibile pentru programări online.</p>' : ""}
+		${services.some((service) => service.priceFrom) ? '<p class="muted pricing">Prețurile sunt orientative. Costul final depinde de mașină și de piesele necesare.</p>' : ""}`;
+	setupFilters();
+	list.querySelectorAll("[data-pick]").forEach((link) => link.addEventListener("click", (event) => {
+		if (state.preview || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		const { serviceIds } = state.draft;
+		if (!serviceIds.includes(link.dataset.pick)) {
+			if (serviceIds.length >= 6) {
+				event.preventDefault();
+				return toast("Poți alege cel mult 6 servicii. Modifică selecția din programare.");
+			}
+			serviceIds.push(link.dataset.pick);
+		}
 		state.draft.start = null;
 		saveDraft();
 	}));
+}
+
+function updateNextBooking() {
+	const box = document.getElementById("upcoming");
+	if (!box) return;
+	const next = state.me?.bookings?.filter((booking) => ["requested", "confirmed"].includes(booking.status)).sort((a, b) => a.start.localeCompare(b.start))[0];
+	box.hidden = !next;
+	if (next) box.textContent = `${STATUS[next.status]} · ${longDay(next.start)}, ${time(next.start)} →`;
+}
+
+const loginOffline = () => !state.preview && !state.me?.customer && state.profile.loginAvailable === false;
+const callLink = (phone) => `<a class="btn" href="tel:${esc(phone)}">${icon("phone")}Sună la ${esc(phoneText(phone))}</a>`;
+
+function renderHome() {
+	const { shop, services } = state.profile;
+	const content = contentOf(state.profile);
+	const offline = loginOffline();
+	const intro = offline && content.intro === CONTENT.intro
+		? "Alege serviciile și vezi orele libere." + (shop.phone ? " Sună-ne pentru a confirma ora potrivită pentru tine." : " Programările online nu sunt disponibile momentan.")
+		: content.intro;
+	const headline = content.headline === CONTENT.headline ? "Service auto. <em>Fără bătăi de cap.</em>" : esc(content.headline);
+	app.innerHTML = `
+		<section class="hero">
+			<img src="${imagePath(gallery[0][0])}" alt="${gallery[0][1]}" fetchpriority="high">
+			<div class="wrap hero-inner">
+				<div class="copy">
+					<div class="eyebrow">${shop.city ? icon("pin") + esc(shop.city) : "Programări online"}</div>
+					<h1>${headline}</h1>
+					<p>${esc(intro)}</p>
+					${content.highlights.length ? `<ul class="highlights">${content.highlights.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
+					<div class="row"><a class="btn" href="#/programare">${icon("calendar")}${offline ? "Vezi orele libere" : "Programează acum"}</a><a class="btn outline" href="#servicii">Vezi serviciile ${icon("down")}</a></div>
+					<a id="upcoming" href="#/cont" hidden></a>
+				</div>
+				<div class="gallery" role="group" aria-label="Fotografii">
+					<span id="current" aria-live="polite">01</span><span class="track"><span id="progress"></span></span>03
+					<button type="button" data-slide="-1" aria-label="Fotografia anterioară">${icon("left")}</button>
+					<button type="button" data-slide="1" aria-label="Fotografia următoare">${icon("right")}</button>
+				</div>
+			</div>
+		</section>
+		${contactStrip()}
+		<section class="wrap section" id="servicii">
+			<div class="row between"><h2>Serviciile noastre</h2><button id="all" type="button" aria-controls="catalog" ${services.length <= 4 ? "hidden" : ""}></button></div>
+			<div id="catalog"></div>
+		</section>
+		<section id="programari">
+			<div class="wrap split">
+				<img loading="lazy" src="${imagePath("elevator")}" alt="Mașină ridicată pentru verificare">
+				<div><h2>Cum funcționează</h2>
+					<ol>
+						<li><h3>Alegi serviciile</h3><p>Poți grupa până la 6 servicii într-o vizită. Vezi durata estimată înainte să alegi ora.</p></li>
+						<li><h3>Alegi ziua și ora</h3><p>Vezi intervalele libere pentru lucrările alese. Pentru o vizită azi, alege o oră cu cel puțin două ore în avans.</p></li>
+						${offline ? `<li><h3>${shop.phone ? "Ne suni pentru confirmare" : "Confirmarea vizitei"}</h3><p>${shop.phone ? "Spune-ne ce servicii ai ales și ce oră preferi. Alegerea orei pe site nu rezervă intervalul." : "Rezervările online sunt indisponibile. Alegerea orei nu rezervă intervalul."}</p></li>` :
+						`<li><h3>Trimiți cererea</h3><p>Intri în cont cu numărul de telefon și adaugi mașina. Programarea e valabilă după confirmarea service-ului.</p></li>`}
+					</ol>
+					${offline && shop.phone ? callLink(shop.phone) : `<a class="btn" href="#/programare">${offline ? "Vezi orele libere" : "Programează acum"} ${icon("right")}</a>`}
+				</div>
+			</div>
+		</section>
+		${content.about ? `<section class="wrap section"><h2>Despre noi</h2><p class="about">${esc(content.about)}</p></section>` : ""}`;
+	setupGallery();
+	updateHours();
+	updateNextBooking();
+	showCatalog(false);
+	const toggle = document.getElementById("all");
+	toggle.addEventListener("click", () => {
+		const expand = toggle.getAttribute("aria-expanded") !== "true";
+		showCatalog(expand);
+		document.getElementById("servicii").scrollIntoView();
+		if (expand) document.getElementById("search").focus({ preventScroll: true });
+	});
 }
 
 /** In the preview nothing reaches the shop: the booking flow says so instead of failing on the first request. */
@@ -146,8 +295,11 @@ function renderBook() {
 }
 
 function renderServices() {
-	app.innerHTML = `<div class="flow">${stepper(1)}<h1>Ce are nevoie mașina?</h1><div class="services">${serviceCards(false)}</div>
+	app.innerHTML = `<div class="flow">${stepper(1)}<h1>De ce are nevoie mașina?</h1>
+		${state.profile.services.length > 4 ? filters() : ""}
+		<div class="services">${state.profile.services.map((service) => serviceCard(service, false)).join("") || '<p class="muted">Nu sunt servicii disponibile momentan.</p>'}</div>
 		<div class="bar"><p id="pick-note"></p><button class="btn" id="next" type="button">Alege ora</button></div></div>`;
+	setupFilters();
 	const update = () => {
 		const count = chosen().length;
 		document.getElementById("next").disabled = !count;
@@ -174,7 +326,7 @@ function nextDays() {
 	const result = [];
 	const today = fmt(new Date().toISOString(), { year: "numeric", month: "2-digit", day: "2-digit" }).split(".").reverse().join("-");
 	const [year, month, date] = today.split("-").map(Number);
-	for (let i = 0; i <= 45; i++) {
+	for (let i = 0; i <= 60; i++) {
 		const at = new Date(Date.UTC(year, month - 1, date + i, 12));
 		result.push({ day: at.toISOString().slice(0, 10), weekday: new Intl.DateTimeFormat("ro-RO", { weekday: "short", timeZone: "UTC" }).format(at).replace(".", ""), date: at.getUTCDate(), month: new Intl.DateTimeFormat("ro-RO", { month: "short", timeZone: "UTC" }).format(at), open: open.includes(at.getUTCDay()) });
 	}
@@ -187,7 +339,9 @@ async function renderTime(message = "") {
 	if (!draft.day || !days.some((day) => day.day === draft.day && day.open)) draft.day = days.find((day) => day.open)?.day ?? null;
 	app.innerHTML = `<div class="flow">${stepper(2)}<h1>Când vii?</h1>${message ? `<p class="error" role="alert">${esc(message)}</p>` : ""}
 		<p class="muted">${esc(chosen().map((service) => service.name).join(", "))} · aproximativ ${span(totalMinutes())}</p>
+		<div class="dates"><button type="button" data-shift="-1" aria-label="Zilele anterioare">${icon("left")}</button>
 		<div class="days" role="group" aria-label="Alege ziua">${days.map((day) => `<button type="button" class="day" data-day="${day.day}" aria-pressed="${day.day === draft.day}" ${day.open ? "" : "disabled"} aria-label="${esc(`${day.weekday} ${day.date} ${day.month}`)}"><small>${esc(day.weekday)}</small><b>${day.date}</b><small>${esc(day.month)}</small></button>`).join("")}</div>
+		<button type="button" data-shift="1" aria-label="Zilele următoare">${icon("right")}</button></div>
 		<div id="slots" aria-live="polite"></div>
 		<div class="bar"><button class="btn quiet small" id="back" type="button">Înapoi</button><button class="btn" id="next" type="button" disabled>Continuă</button></div></div>`;
 	document.getElementById("back").addEventListener("click", renderServices);
@@ -205,6 +359,17 @@ async function renderTime(message = "") {
 		app.querySelectorAll("[data-day]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
 		loadSlots();
 	}));
+	const strip = app.querySelector(".days");
+	const arrows = app.querySelectorAll("[data-shift]");
+	const updateArrows = () => {
+		arrows[0].disabled = strip.scrollLeft <= 1;
+		arrows[1].disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+	};
+	arrows.forEach((arrow) => arrow.addEventListener("click", () => {
+		strip.scrollBy({ left: Number(arrow.dataset.shift) * (strip.clientWidth - 70) });
+	}));
+	strip.addEventListener("scroll", updateArrows);
+	updateArrows();
 	app.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
 	loadSlots();
 }
@@ -216,10 +381,14 @@ async function loadSlots() {
 	const next = document.getElementById("next");
 	state.pending = null;
 	next.disabled = true;
+	if (!state.draft.day) {
+		box.innerHTML = '<p class="empty">Nu sunt zile disponibile pentru programări.</p>';
+		return;
+	}
 	box.innerHTML = `<p class="muted">Caut orele libere…</p>`;
 	try {
 		const { slots } = await api(`/slots?day=${state.draft.day}&services=${encodeURIComponent(state.draft.serviceIds.join(","))}`);
-		if (run !== slotsRun) return;
+		if (run !== slotsRun || !box.isConnected) return;
 		state.slots = slots;
 		if (!slots.length) {
 			box.innerHTML = `<div class="empty">Nicio oră liberă în această zi. Încearcă altă zi.</div>`;
@@ -232,7 +401,7 @@ async function loadSlots() {
 			next.disabled = false;
 		}));
 	} catch (error) {
-		if (run !== slotsRun) return;
+		if (run !== slotsRun || !box.isConnected) return;
 		if (error.code === "services_changed") {
 			clearDraft();
 			await loadProfile();
@@ -244,6 +413,23 @@ async function loadSlots() {
 }
 
 function loginForm(afterLogin, step = null) {
+	if (loginOffline()) {
+		const { phone } = state.profile.shop;
+		const { start } = state.draft;
+		app.innerHTML = `<div class="flow">
+			<h1>${step && phone ? "Programează prin telefon" : "Autentificarea nu este disponibilă"}</h1>
+			${step ? `<p>${esc(chosen().map((service) => service.name).join(", "))} · ${longDay(start)}, ${time(start)}</p>
+				<p class="muted">Ora aleasă nu este rezervată. ${phone ? "Sună-ne pentru a confirma programarea." : "Programările online sunt indisponibile momentan."}</p>
+				<button class="btn quiet" type="button" id="back">Schimbă ora</button>` : ""}
+			${phone ? callLink(phone) : '<a class="btn" href="#contact">Contact</a>'}
+		</div>`;
+		document.getElementById("back")?.addEventListener("click", () => {
+			state.draft.start = null;
+			saveDraft();
+			renderTime();
+		});
+		return;
+	}
 	const demo = state.profile.demoLogin;
 	app.innerHTML = `<div class="flow">${step ? stepper(step) : ""}<h1>Intră cu telefonul</h1><p class="muted">Îți trimitem un cod prin SMS. Dacă e prima dată, îți facem automat un cont.</p>
 		<p id="login-error" class="error" role="alert" hidden></p>
@@ -329,11 +515,15 @@ function renderConfirm(message = "") {
 	}));
 	document.getElementById("add-car").addEventListener("click", async () => {
 		try {
+			const name = document.getElementById("name")?.value;
+			const agreed = document.getElementById("terms")?.checked;
 			const car = await api("/me/vehicles", { method: "POST", data: readCar() });
 			state.me = await api("/me");
 			state.draft.vehicleId = car.id;
 			saveDraft();
 			renderConfirm();
+			if (name && document.getElementById("name")) document.getElementById("name").value = name;
+			if (agreed && document.getElementById("terms")) document.getElementById("terms").checked = true;
 		} catch (error) {
 			toast(error.message);
 		}
@@ -347,7 +537,7 @@ const readCar = () => ({ plate: document.getElementById("plate").value, make: do
 async function submitBooking(event) {
 	event.preventDefault();
 	const { draft } = state;
-	if (!draft.vehicleId) return renderConfirm("Alege sau adaugă mașina.");
+	if (!draft.vehicleId) return toast("Alege sau adaugă mașina.");
 	const name = document.getElementById("name")?.value;
 	const termsBox = document.getElementById("terms");
 	if (termsBox && !termsBox.checked) return toast("Bifează acordul ca să trimiți cererea.");
@@ -474,7 +664,7 @@ function renderAccount() {
 }
 
 function paintNav() {
-	document.getElementById("nav-account").textContent = state.me?.customer ? "Contul meu" : "Intră";
+	document.getElementById("nav-account").hidden = state.preview || loginOffline();
 	syncLive();
 }
 
@@ -497,7 +687,7 @@ function changeNotice(before, after) {
 function repaintLive() {
 	const hash = location.hash || "#/";
 	const isHome = !hash.startsWith("#/programare") && !hash.startsWith("#/cont");
-	if (isHome) renderHome();
+	if (isHome) updateNextBooking();
 	else if (hash.startsWith("#/cont") && state.tab === "bookings" && !app.querySelector("#yes, #delete-yes")) {
 		const top = scrollY;
 		renderAccount();
@@ -534,7 +724,7 @@ async function refreshLive() {
 }
 
 function connectLive() {
-	if (live.socket || live.retry || !state.me?.customer) return;
+	if (EMBED || live.socket || live.retry || !state.me?.customer) return;
 	const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/live`);
 	let heardAt = Date.now();
 	live.socket = socket;
@@ -591,10 +781,14 @@ function paintProfile() {
 	const { shop, demoLogin, hours } = state.profile;
 	document.getElementById("brand").textContent = shop.name || "Service auto";
 	document.title = `${shop.name || "Service auto"} · Programare online`;
-	document.getElementById("demo").hidden = !demoLogin && !state.preview;
+	document.getElementById("preview").hidden = !state.preview && !demoLogin;
+	document.getElementById("preview").textContent = state.preview ? "Previzualizare" : "Demo";
 	document.getElementById("demo").textContent = state.preview ? "Previzualizare: așa arată pagina publică. Programările se trimit doar de pe pagina publicată." : "Mod demonstrativ: nu se trimit SMS-uri, iar codul este completat automat.";
-	document.getElementById("nav-account").hidden = state.preview;
+	document.getElementById("nav-account").hidden = state.preview || loginOffline();
 	document.getElementById("foot").textContent = `${shop.name}${shop.city ? ` · ${shop.city}` : ""} · ${hoursText(hours)}`;
+	if (!contentOf(state.profile).showPrices) {
+		state.profile.services = state.profile.services.map((service) => ({ ...service, priceFrom: 0 }));
+	}
 	state.draft.serviceIds = state.draft.serviceIds.filter((id) => serviceById(id));
 }
 
@@ -609,8 +803,7 @@ async function loadProfile({ view = false } = {}) {
 }
 
 /** No Worker here (the dev server, the Mac) or the editor's frame: the shop's own device's copy, kept live. */
-function startPreview() {
-	const profile = readPreview();
+function startPreview(profile = readPreview()) {
 	if (!profile) return false;
 	state.preview = true;
 	state.profile = profile;
@@ -626,13 +819,49 @@ function startPreview() {
 	return true;
 }
 
+const menu = document.getElementById("menu");
+function toggleMenu(open) {
+	menu.setAttribute("aria-expanded", String(open));
+	document.getElementById("links").classList.toggle("visible", open);
+}
+menu.addEventListener("click", () => {
+	const open = menu.getAttribute("aria-expanded") !== "true";
+	toggleMenu(open);
+	if (open) document.querySelector("#links a").focus({ preventScroll: true });
+});
+document.querySelector(".brand").addEventListener("click", () => {
+	if (location.hash === "#/") scrollTo(0, 0);
+});
+document.querySelector(".nav-book").addEventListener("click", () => {
+	if (location.hash === "#/programare" && app.querySelector(".done")) route();
+});
+document.addEventListener("click", (event) => {
+	if (!menu.contains(event.target)) toggleMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+	if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+		toggleMenu(false);
+		menu.focus();
+	}
+});
+
 function route({ keepScroll = false } = {}) {
 	if (!state.profile) return;
 	const hash = location.hash || "#/";
-	if (hash.startsWith("#/programare")) renderBook();
-	else if (hash.startsWith("#/cont") && !state.preview) renderAccount();
-	else renderHome();
-	if (!keepScroll) scrollTo(0, 0);
+	const booking = hash.startsWith("#/programare");
+	const account = hash.startsWith("#/cont") && !state.preview;
+	const home = !booking && !account;
+	const alreadyHome = app.classList.contains("home");
+	app.classList.toggle("home", home);
+	app.classList.toggle("wrap", !home);
+	document.getElementById("demo").hidden = home || (!state.preview && !state.profile.demoLogin);
+	if (booking) renderBook();
+	else if (account) renderAccount();
+	else if (!alreadyHome || keepScroll) renderHome();
+	if (keepScroll) return;
+	const target = home && document.getElementById(hash.slice(1));
+	if (target && app.contains(target)) target.scrollIntoView();
+	else scrollTo(0, 0);
 }
 
 (async function start() {
@@ -640,7 +869,19 @@ function route({ keepScroll = false } = {}) {
 		addEventListener("hashchange", () => route());
 		route();
 	};
-	if (FORCE_PREVIEW && startPreview()) return begin();
+	if (FORCE_PREVIEW) {
+		if (!startPreview()) {
+			app.innerHTML = '<p class="empty">Deschide pagina din editor pentru a vedea previzualizarea.</p>';
+			const waitForProfile = (event) => {
+				if (event.key !== PREVIEW_KEY || !startPreview()) return;
+				removeEventListener("storage", waitForProfile);
+				begin();
+			};
+			addEventListener("storage", waitForProfile);
+			return;
+		}
+		return begin();
+	}
 	try {
 		const [, me] = await Promise.all([loadProfile({ view: true }), api("/me").catch(() => ({ customer: null }))]);
 		state.me = me;
@@ -649,6 +890,12 @@ function route({ keepScroll = false } = {}) {
 	} catch (error) {
 		// Not published, or no Worker on this host: the shop's own copy when this device has one.
 		if (startPreview()) return begin();
+		// A fresh local development tab may not have opened the shop app yet.
+		if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && error.status === 404) {
+			const { DEMO_PROFILE } = await import("./demo.js");
+			startPreview(DEMO_PROFILE);
+			return begin();
+		}
 		app.innerHTML = `<div class="empty"><span>${esc(error.message)}</span><button class="btn quiet small" type="button" id="reload">Încearcă din nou</button></div>`;
 		document.getElementById("reload").addEventListener("click", () => location.reload());
 	}
