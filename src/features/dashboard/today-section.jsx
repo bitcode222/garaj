@@ -847,10 +847,10 @@ function Pager({ label, page, pages, onPage }) {
 
 function AllClear() {
 	return (
-		<div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-6 py-8">
+		<div className={cn(styles.empty, "gap-3 rounded-xl border border-dashed px-6 py-8")}>
 			<p className="text-[15px] font-medium">Totul e la zi</p>
 			<p className="text-sm text-muted-foreground">Programările noi, mesajele și clienții de sunat apar aici pe măsură ce vin.</p>
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap justify-center gap-2">
 				<Button variant="outline" size="sm" onClick={() => openSheet("appointment")}>
 					<CalendarPlus /> Programare nouă
 				</Button>
@@ -985,7 +985,7 @@ export function TodaySection({ today, now }) {
 					{view.open.length || view.done.length ? (
 						<TicketCarousel key={`${selected.id}:${selected.id === "bookings" ? days[page].day : today}`} view={view} ctx={ctx} done={done} onOpen={setOpenKey} label={meta.label} direction={direction} />
 					) : waiting ? (
-						<p key={selected.id} className={cn(styles.swap, "rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground")}>{selected.open ? "Nicio programare azi." : meta.empty}</p>
+						<p key={selected.id} className={cn(styles.swap, styles.empty, "rounded-xl border border-dashed px-4 py-10 text-sm text-muted-foreground")}>{selected.open ? "Nicio programare azi." : meta.empty}</p>
 					) : (
 						<AllClear />
 					)}

@@ -151,6 +151,21 @@ function InShop({ jobs, vehicles, customers, staffId, filter, setFilter, section
 	const keep = JOB_FILTERS.find((f) => f.value === filter)?.keep ?? (() => true);
 	const shown = jobs.filter(keep);
 	const [shelfRef, ends, measure, step] = useShelf(`${filter}:${shown.length}`);
+	// The shelf's last height, kept while a filter has no cars, so the section does not shrink under the empty state.
+	const [shelfHeight, setShelfHeight] = useState(0);
+	const hasCars = shown.length > 0;
+	useEffect(() => {
+		const shelf = shelfRef.current;
+		if (!shelf) return;
+		// A shelf that has just left the page measures 0: keep the height it had.
+		const sync = () => {
+			if (shelf.offsetHeight) setShelfHeight(shelf.offsetHeight);
+		};
+		sync();
+		const observer = new ResizeObserver(sync);
+		observer.observe(shelf);
+		return () => observer.disconnect();
+	}, [hasCars, shelfRef]);
 	const working = jobs.filter((o) => o.status === "in_progress").length;
 	const ready = jobs.filter((o) => o.status === "ready").length;
 	const filters = JOB_FILTERS.map((f) => ({ value: f.value, label: f.label, count: f.value === "all" ? null : jobs.filter(f.keep).length })).filter((f) => f.count !== 0 || f.value === filter);
@@ -178,7 +193,7 @@ function InShop({ jobs, vehicles, customers, staffId, filter, setFilter, section
 					))}
 				</div>
 			) : (
-				<div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-card px-6 py-10 text-center">
+				<div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card px-6 py-10 text-center" style={{ minHeight: shelfHeight || undefined }}>
 					<p className="text-[15px] font-semibold">Nicio mașină aici</p>
 					<p className="text-sm text-muted-foreground">Când primești o mașină, apare aici în culoarea ei.</p>
 					<GlassPill active onClick={() => openSheet("checkin")} className="mt-1 h-8 rounded-[8px] px-3 text-[13px]">
