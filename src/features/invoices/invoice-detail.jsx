@@ -77,6 +77,7 @@ import { InvoiceDocument } from "./invoice-document";
 import { invoiceLook } from "@/lib/record-state";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
+import { invoiceTrail } from "@/lib/trails";
 
 export function InvoiceDetail() {
 	const id = useQueryId();
@@ -89,7 +90,7 @@ export function InvoiceDetail() {
 	if (!invoice) {
 		return (
 			<Page>
-				<PageHeader title="Factură" back={{ href: "/invoices/", label: "Facturi" }} />
+				<PageHeader title="Factură" back={{ href: "/invoices/", label: "Facturi" }} trail={invoiceTrail(null)} />
 				<EmptyState icon={FileSearch} title="Factura nu există" description="A fost ștearsă sau linkul este greșit." />
 			</Page>
 		);
@@ -107,7 +108,7 @@ export function InvoiceEmbedded({ invoice }) {
 export const BANI_LOOK_KEY = "garaj.bani.look";
 export const BANI_LOOKS = ["table", "cards"];
 
-function AmountHeader({ vehicle, customer, amount, eyebrow, currency }) {
+function AmountHeader({ vehicle, customer, amount, eyebrow, currency, trail }) {
 	return (
 		<CarHeader
 			make={vehicle?.make}
@@ -115,6 +116,7 @@ function AmountHeader({ vehicle, customer, amount, eyebrow, currency }) {
 			eyebrow={eyebrow}
 			title={<span className="text-[2.25rem] tabular-nums">{formatMoney(amount, currency)}</span>}
 			facts={[customer?.name, vehicleName(vehicle)].filter(Boolean).join(" · ")}
+			trail={trail}
 			back={
 				<Link href="/invoices/" className="mb-4 inline-flex items-center gap-0.5 text-[13px] opacity-75 hover:opacity-100">
 					<ChevronLeft className="size-4" aria-hidden /> Facturi
@@ -221,10 +223,11 @@ function DraftInvoice({ invoice, embedded = false }) {
 
 	return (
 		<Page width="wide" embedded={embedded}>
-			{amountFirst && <AmountHeader vehicle={vehicle} customer={customer} amount={totals.gross} currency={settings.currency} eyebrow={`Factură · ciornă${order ? ` · din Lucrarea #${order.number}` : ""}`} />}
+			{amountFirst && <AmountHeader trail={invoiceTrail(invoice)} vehicle={vehicle} customer={customer} amount={totals.gross} currency={settings.currency} eyebrow={`Factură · ciornă${order ? ` · din Lucrarea #${order.number}` : ""}`} />}
 			<PageHeader
 				embedded={embedded || amountFirst}
 				back={{ href: "/invoices/", label: "Facturi" }}
+				trail={invoiceTrail(invoice)}
 				title={visitTitle({ vehicle }, "ciornă", customer?.name ?? "Factură nouă")}
 				kind="invoice"
 				state={today ? invoiceLook(invoice, [], { today, currency: settings.currency }) : undefined}
@@ -477,6 +480,7 @@ function IssuedInvoice({ invoice, embedded = false }) {
 		<Page width="wide" embedded={embedded}>
 			{amountFirst && (
 				<AmountHeader
+					trail={invoiceTrail(invoice)}
 					vehicle={vehicle}
 					customer={customer}
 					amount={payable ? balance : invoice.totals.gross}
@@ -487,6 +491,7 @@ function IssuedInvoice({ invoice, embedded = false }) {
 			<PageHeader
 				embedded={embedded || amountFirst}
 				back={{ href: "/invoices/", label: "Facturi" }}
+				trail={invoiceTrail(invoice)}
 				title={visitTitle({ vehicle }, invoice.stornoOf ? `stornare ${number}` : number, customer?.name ?? `Factura ${number}`)}
 				kind="invoice"
 				state={today ? invoiceLook(invoice, list, { today, currency: settings.currency }) : undefined}

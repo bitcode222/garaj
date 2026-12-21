@@ -30,6 +30,8 @@ import { useCollection, useSettings, useToday } from "@/lib/store/hooks";
 import { selectReminders, selectReserved } from "@/lib/store/selectors";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { activeCount, matchesListFilters } from "@/domain/vehicle-filters";
+import { PhoneVehicleFilters, useFilterOptions, useVehicleFilters } from "@/features/vehicles/vehicle-filters";
 
 // Registru's lists on a phone, as the iPhone app's (ios-native/Garaj/Views: CustomersViews, VehiclesViews,
 // RemindersView, InvoicesView, CatalogView): a large title with ⇅ and "+", the search, then inset grouped rows.
@@ -221,12 +223,16 @@ export function PhoneVehicles() {
 	const vehicles = useCollection("vehicles");
 	const customers = useCollection("customers");
 	const [query, setQuery] = useState("");
+	// The same filters as the desktop list, in the address (owner, 15 Dec 2026).
+	const [filters, setFilters] = useVehicleFilters();
+	const options = useFilterOptions(vehicles, customers, filters);
 	const [sort, setSort] = useLocalPreference("garaj.vehicles.sort", "plate", ["plate", "make", "km", "itp"]);
 	const [group, setGroup] = useLocalPreference("garaj.vehicles.group", "none", ["none", "make", "owner"]);
 	const flat = useMemo(() => {
 		const tokens = queryTokens(query);
 		const km = (v) => estimateKm(v, today) ?? lastReading(v)?.km ?? null;
 		const rows = Object.values(vehicles)
+			.filter((v) => matchesListFilters(v, filters))
 			.filter((v) => !tokens.length || matchesTokens(fold([v.plate, normalizePlate(v.plate), vehicleName(v), v.vin, customers[v.customerId]?.name].filter(Boolean).join(" ")), tokens))
 			.map((v) => ({ v, owner: customers[v.customerId]?.name, km: km(v) }))
 			.sort((a, b) => (sort === "make" ? ro(vehicleName(a.v), vehicleName(b.v)) : sort === "km" ? (b.km ?? 0) - (a.km ?? 0) : sort === "itp" ? ro(a.v.itpExpiry ?? "9999", b.v.itpExpiry ?? "9999") : ro(a.v.plate, b.v.plate)));
@@ -237,7 +243,7 @@ export function PhoneVehicles() {
 			map.set(key, [...(map.get(key) ?? []), r]);
 		}
 		return [...map.entries()].sort((a, b) => ro(a[0], b[0])).flatMap(([title, list]) => list.map((r, i) => ({ ...r, head: i === 0 ? title : null, size: list.length, make: group === "make" ? r.v.make : null })));
-	}, [vehicles, customers, today, query, sort, group]);
+	}, [vehicles, customers, today, query, sort, group, filters]);
 	const { visible, hasMore, sentinelRef } = useProgressive(flat, 60);
 	const sections = [];
 	for (const r of visible) {
@@ -260,8 +266,15 @@ export function PhoneVehicles() {
 				}
 			/>
 			<IosSearchField value={query} onChange={setQuery} placeholder="Număr, marcă, VIN, proprietar" />
+			<PhoneVehicleFilters filters={filters} options={options} onChange={setFilters} query={query} onQuery={setQuery} />
 			{!flat.length ? (
-				query ? <IosEmpty title={`Niciun rezultat pentru „${query}”`} className="pt-8">Verifică ce ai scris sau încearcă altceva.</IosEmpty> : <IosEmpty icon={Car} title="Nicio mașină" className="pt-8">Mașinile se adaugă la programare sau la primire. O poți adăuga și de aici.</IosEmpty>
+				query ? <IosEmpty title={`Niciun rezultat pentru „${query}”`} className="pt-8">Verifică ce ai scris sau încearcă altceva.</IosEmpty> : activeCount(filters) ? (
+					<IosEmpty icon={Car} title="Nicio mașină pentru filtrele alese" className="pt-8">
+						Scoate un filtru sau apasă Filtre › Șterge tot.
+					</IosEmpty>
+				) : (
+					<IosEmpty icon={Car} title="Nicio mașină" className="pt-8">Mașinile se adaugă la programare sau la primire. O poți adăuga și de aici.</IosEmpty>
+				)
 			) : (
 				sections.map(([title, size, make, rows]) => (
 					<section key={title || "all"} className="space-y-1.5">

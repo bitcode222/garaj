@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { todayISO } from "@/domain/dates";
 import { lastReading, normalizePlate, vinIssue } from "@/domain/vehicle";
 import { fmtKm } from "@/lib/format";
-import { FUELS } from "@/lib/labels";
+import { BODY_TYPES, FUELS } from "@/lib/labels";
 import { recordMileage, saveVehicle } from "@/lib/store/actions";
 import { useEntity } from "@/lib/store/hooks";
 import { CustomerPicker } from "@/features/pickers/entity-pickers";
@@ -24,6 +24,7 @@ const EMPTY = {
 	vin: "",
 	make: "",
 	model: "",
+	bodyType: "",
 	engine: "",
 	fuel: "",
 	year: null,
@@ -124,6 +125,23 @@ export default function VehicleSheet({ open, onOpenChange, id, customerId, navig
 								<SelectContent>
 									<SelectItem value="none">—</SelectItem>
 									{Object.entries(FUELS).map(([value, label]) => (
+										<SelectItem key={value} value={value}>
+											{label}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						)}
+					</Field>
+					<Field label="Caroserie">
+						{(fid) => (
+							<Select value={form.bodyType || "none"} onValueChange={(bodyType) => set({ bodyType: bodyType === "none" ? "" : bodyType })}>
+								<SelectTrigger id={fid} className="w-full">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="none">—</SelectItem>
+									{Object.entries(BODY_TYPES).map(([value, label]) => (
 										<SelectItem key={value} value={value}>
 											{label}
 										</SelectItem>

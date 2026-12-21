@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/ds/admin-gate";
 import { useState } from "react";
 import { PackagePlus, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -18,6 +19,7 @@ import { useEntity, useSettings } from "@/lib/store/hooks";
 const EMPTY = { code: "", name: "", brand: "", unit: "buc", cost: 0, price: 0, stock: 0, minStock: 0, location: "" };
 
 export default function PartSheet({ open, onOpenChange, id, receive = false }) {
+	const canPrice = useCan("prices");
 	const confirm = useConfirm();
 	const settings = useSettings();
 	const existing = useEntity("parts", id);
@@ -105,16 +107,16 @@ export default function PartSheet({ open, onOpenChange, id, receive = false }) {
 						)}
 					</Field>
 					<Field label="Raft / locație">{(fid) => <Input id={fid} value={form.location} onChange={(e) => set({ location: e.target.value })} placeholder="A1" />}</Field>
-					<Field label="Cost achiziție">{(fid) => <MoneyInput id={fid} value={form.cost} onValueChange={(cost) => set({ cost })} />}</Field>
+					<Field label="Cost achiziție">{(fid) => <MoneyInput id={fid} value={form.cost} disabled={!canPrice} onValueChange={(cost) => set({ cost })} />}</Field>
 					<Field
-						label="Preț vânzare (fără TVA)"
+						label={canPrice ? "Preț vânzare (fără TVA)" : "Preț vânzare (fără TVA) · doar administratorul"}
 						hint={
-							<button type="button" className="underline underline-offset-2" onClick={() => set({ price: priceFromCost(form.cost, settings.partsMarkup) })}>
+							<button type="button" disabled={!canPrice} className="underline underline-offset-2 disabled:no-underline disabled:opacity-60" onClick={() => set({ price: priceFromCost(form.cost, settings.partsMarkup) })}>
 								Calculează cu adaos {settings.partsMarkup}%
 							</button>
 						}
 					>
-						{(fid) => <MoneyInput id={fid} value={form.price} onValueChange={(price) => set({ price })} />}
+						{(fid) => <MoneyInput id={fid} value={form.price} disabled={!canPrice} onValueChange={(price) => set({ price })} />}
 					</Field>
 					{!existing && <Field label="Stoc inițial">{(fid) => <NumberInput id={fid} value={form.stock} onValueChange={(stock) => set({ stock: stock ?? 0 })} />}</Field>}
 					<Field label="Stoc minim" hint="Sub el apare alertă">

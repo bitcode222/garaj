@@ -35,6 +35,11 @@ import {
 } from "lucide-react";
 
 /** What a record is, and its colour everywhere: the card's fill, the title of its page and sheet, the calendar, the day ruler. */
+// The shop's jobs are "Lucrări" everywhere (owner, 16 Dec 2026, in place of "Atelier"): the page, the menu, the
+// breadcrumbs, Azi. A car with an open job is "În lucru". One place, so the words never drift apart.
+export const JOBS_LABEL = "Lucrări";
+export const IN_SHOP_LABEL = "În lucru";
+
 export const RECORD_KIND = {
 	appointment: { label: "Programare", plural: "Programări", tone: "teal", icon: CalendarDays },
 	estimate: { label: "Deviz", plural: "Devize", tone: "purple", icon: FilePen },
@@ -204,6 +209,19 @@ export const FUELS = {
 	hybrid: "Hibrid",
 	electric: "Electric",
 	lpg: "GPL",
+};
+
+/** A car's body style (owner, 15 Dec 2026): a step of the car page's breadcrumb and a filter of the Mașini list. */
+export const BODY_TYPES = {
+	sedan: "Sedan",
+	hatchback: "Hatchback",
+	break: "Break",
+	suv: "SUV",
+	coupe: "Coupé",
+	cabrio: "Cabrio",
+	mpv: "Monovolum",
+	pickup: "Pick-up",
+	van: "Utilitară",
 };
 
 export const FUEL_LEVELS = ["Rezervă", "1/4", "1/2", "3/4", "Plin"];

@@ -17,7 +17,8 @@ import { vehicleName } from "@/domain/vehicle";
 import { isRunning } from "@/domain/work-clock";
 import { OPEN_STATUSES, canTransition } from "@/domain/work-order";
 import { fmtDate, formatMoney, plural } from "@/lib/format";
-import { WORK_ORDER_STATUS } from "@/lib/labels";
+import { JOBS_LABEL, WORK_ORDER_STATUS } from "@/lib/labels";
+import { opensInSheet } from "@/lib/detail-mode";
 import { openSheet } from "@/lib/sheets";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectWorkOrdersSorted } from "@/lib/store/selectors";
@@ -29,7 +30,7 @@ import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
 import { moveWorkOrder } from "./status";
 
-// Atelier (docs/DESIGN.md §4): two looks, switched at the top right and kept on this device.
+// Lucrări (docs/DESIGN.md §4): two looks, switched at the top right and kept on this device.
 // A, "Etape": cards grouped by stage; a job opens as its full page.
 // B, "Tablă": a column per stage, drag a card to move it; a job opens in the panel on the right.
 const LOOKS = [
@@ -97,7 +98,7 @@ export function WorkOrdersPage() {
 	const staffId = member?.id ?? null;
 	// A: the full page. B: the panel on the right (on a phone, the page all the same).
 	const openJob = (order) => {
-		if (look === "board" && window.matchMedia("(min-width: 768px)").matches) openSheet("work-order-view", { id: order.id });
+		if (look === "board" && opensInSheet()) openSheet("work-order-view", { id: order.id });
 		else router.push(`/work-orders/detail/?id=${order.id}`);
 	};
 	const card = (r, small = false) => (
@@ -108,14 +109,14 @@ export function WorkOrdersPage() {
 	const shown = found.filter((r) => !statuses || statuses.includes(r.order.status));
 	const foundOpen = found.filter((r) => OPEN_STATUSES.includes(r.order.status));
 
-	// A phone is the iPhone's Atelier (docs/DESIGN.md "Telefon ca iPhone"); a job opens as its page.
+	// A phone is the iPhone's Lucrări (docs/DESIGN.md "Telefon ca iPhone"); a job opens as its page.
 	if (phone) {
 		return <PhoneWorkOrders rows={found} query={query} setQuery={setQuery} status={phoneStatus} setStatus={setPhoneStatus} staffId={staffId} settings={settings} onOpen={(order) => router.push(`/work-orders/detail/?id=${order.id}`)} />;
 	}
 
 	return (
 		<Page width="wide" className="space-y-6">
-			<PageTitle title="Atelier" subtitle={`${plural(open.length, "lucrare deschisă", "lucrări deschise")} · ${open.filter((r) => r.order.status === "in_progress").length} în lucru${running ? `, ${running} cu cronometrul pornit` : ""}`}>
+			<PageTitle title={JOBS_LABEL} subtitle={`${plural(open.length, "lucrare deschisă", "lucrări deschise")} · ${open.filter((r) => r.order.status === "in_progress").length} în lucru${running ? `, ${running} cu cronometrul pornit` : ""}`}>
 				{lookSwitch}
 				<Button onClick={() => openSheet("checkin", { centered: look === "stages" })}>
 					<Wrench /> Primire mașină

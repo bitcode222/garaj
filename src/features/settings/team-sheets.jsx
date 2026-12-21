@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useCan } from "@/components/ds/admin-gate";
+import { PIN_LENGTH, pinHash, pinProblem } from "@/domain/access";
+import { useAccess } from "@/lib/access";
 import { toast } from "@/lib/toast";
 import { Initials } from "@/components/ds/data";
 import { Field } from "@/components/ds/inputs";
@@ -40,15 +43,62 @@ function RemoveButton({ collection, id, onDone }) {
 	);
 }
 
+/**
+ * Administrator and PIN (domain/access.js), in the member's sheet. Only an administrator (or anyone, while the shop
+ * has none) sees it. A new administrator must choose a PIN; an existing one may change it.
+ */
+function AdminFields({ form, set, pin, setPin }) {
+	const [changing, setChanging] = useState(false);
+	const asking = form.admin && (!form.pinHash || changing);
+	return (
+		<div className="grid gap-3 rounded-lg border p-3">
+			<label className="flex items-center justify-between gap-4">
+				<span>
+					<span className="block text-sm font-medium">Administrator</span>
+					<span className="block text-xs text-muted-foreground">Intră cu PIN în Setări, Pagina publică, prețurile din Catalog, Facturi și Rapoarte.</span>
+				</span>
+				<Switch checked={Boolean(form.admin)} onCheckedChange={(admin) => set({ admin })} aria-label="Administrator" />
+			</label>
+			{asking ? (
+				<div className="grid grid-cols-2 gap-3">
+					<Field label="PIN nou">{(fid) => <Input id={fid} type="password" inputMode="numeric" autoComplete="new-password" maxLength={PIN_LENGTH.max} value={pin.pin} onChange={(e) => setPin({ ...pin, pin: e.target.value.replace(/\D/g, "") })} />}</Field>
+					<Field label="Repetă PIN-ul">{(fid) => <Input id={fid} type="password" inputMode="numeric" autoComplete="new-password" maxLength={PIN_LENGTH.max} value={pin.repeat} onChange={(e) => setPin({ ...pin, repeat: e.target.value.replace(/\D/g, "") })} />}</Field>
+				</div>
+			) : (
+				form.admin && (
+					<button type="button" onClick={() => setChanging(true)} className="justify-self-start text-sm font-medium underline underline-offset-4">
+						Schimbă PIN-ul
+					</button>
+				)
+			)}
+		</div>
+	);
+}
+
 export function StaffSheet({ open, onOpenChange, id }) {
 	const existing = useEntity("staff", id);
-	const [form, setForm] = useState(() => ({ name: "", role: "mechanic", color: "blue", phone: "", active: true, ...existing }));
+	const canAdmin = useCan("settings");
+	const { team, member, admin: adminSession, signIn, signOut } = useAccess();
+	const [form, setForm] = useState(() => ({ id: crypto.randomUUID(), name: "", role: "mechanic", color: "blue", phone: "", active: true, ...existing }));
+	const [pin, setPin] = useState({ pin: "", repeat: "" });
 	const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-	const submit = (event) => {
+	const submit = async (event) => {
 		event.preventDefault();
 		try {
-			saveStaff(form);
-			toast.success("Salvat.");
+			const next = { ...form };
+			if (!next.admin) next.pinHash = null;
+			else if (pin.pin || !next.pinHash) {
+				const problem = pinProblem(pin.pin, pin.repeat);
+				if (problem) return toast.error(problem);
+				next.pinHash = await pinHash(next.id, pin.pin);
+			}
+			const lockingNow = next.admin && next.pinHash && !team.some((s) => s.id !== next.id && s.active !== false && s.admin && s.pinHash) && !existing?.pinHash;
+			saveStaff(next);
+			// Taking away your own administrator ends your admin session on this device.
+			if (adminSession && member?.id === next.id && !next.admin) signOut();
+			// Whoever sets up the first administrator (or a new PIN) on this device is not shut out of Setări by it.
+			if (next.admin && pin.pin && (!adminSession || member?.id === next.id)) await signIn(next, pin.pin);
+			toast.success(lockingNow ? "Salvat. De acum, zonele de administrator cer PIN-ul." : "Salvat.");
 			onOpenChange(false);
 		} catch (error) {
 			toast.error(error.message);
@@ -112,6 +162,7 @@ export function StaffSheet({ open, onOpenChange, id }) {
 					</div>
 				</Field>
 				<ActiveSwitch label="Activ (apare în calendar și la alocare)" checked={form.active !== false} onChange={(active) => set({ active })} />
+				{canAdmin && <AdminFields form={form} set={set} pin={pin} setPin={setPin} />}
 			</form>
 		</Sheet>
 	);

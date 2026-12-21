@@ -8,6 +8,8 @@ import { buildStorno, issueInvoice } from "@/domain/invoice";
 import { priceFromCost } from "@/domain/lines";
 import { defaultInspection } from "@/domain/work-order";
 import { DEFAULT_SETTINGS, SCHEMA_VERSION } from "./defaults";
+import { buildDemoMessages } from "./demo-messages";
+import { MODELS } from "./demo-models";
 
 function mulberry32(seed) {
 	let a = seed;
@@ -118,38 +120,7 @@ const SERVICES = [
 	["dpf", "Curățare filtru de particule (DPF)", "engine", 1.5, [["dpfclean", 1]], 1],
 ];
 
-const MODELS = [
-	["Dacia", "Logan", "1.0 SCe", "petrol", "UU1"],
-	["Dacia", "Sandero", "0.9 TCe", "petrol", "UU1"],
-	["Dacia", "Duster", "1.5 dCi", "diesel", "UU1"],
-	["Dacia", "Spring", "Electric", "electric", "UU1"],
-	["Volkswagen", "Golf", "1.6 TDI", "diesel", "WVW"],
-	["Volkswagen", "Passat", "2.0 TDI", "diesel", "WVW"],
-	["Volkswagen", "Polo", "1.0 TSI", "petrol", "WVW"],
-	["Skoda", "Octavia", "1.6 TDI", "diesel", "TMB"],
-	["Skoda", "Fabia", "1.0 TSI", "petrol", "TMB"],
-	["Skoda", "Superb", "2.0 TDI", "diesel", "TMB"],
-	["Renault", "Megane", "1.5 dCi", "diesel", "VF1"],
-	["Renault", "Clio", "0.9 TCe", "petrol", "VF1"],
-	["Ford", "Focus", "1.0 EcoBoost", "petrol", "WF0"],
-	["Ford", "Kuga", "2.0 TDCi", "diesel", "WF0"],
-	["Opel", "Astra", "1.6 CDTI", "diesel", "W0L"],
-	["Opel", "Corsa", "1.2", "petrol", "W0L"],
-	["Toyota", "Corolla", "1.8 Hybrid", "hybrid", "SB1"],
-	["Toyota", "RAV4", "2.5 Hybrid", "hybrid", "JTM"],
-	["Toyota", "Yaris", "1.5 Hybrid", "hybrid", "VNK"],
-	["BMW", "Seria 3", "320d", "diesel", "WBA"],
-	["BMW", "X3", "xDrive20d", "diesel", "WBA"],
-	["Audi", "A4", "2.0 TDI", "diesel", "WAU"],
-	["Audi", "A6", "3.0 TDI", "diesel", "WAU"],
-	["Mercedes-Benz", "C 220", "2.2 CDI", "diesel", "WDD"],
-	["Mercedes-Benz", "Sprinter", "2.1 CDI", "diesel", "WDB"],
-	["Hyundai", "Tucson", "1.6 T-GDi", "petrol", "TMA"],
-	["Kia", "Sportage", "1.6 CRDi", "diesel", "U5Y"],
-	["Kia", "Ceed", "1.4", "petrol", "U5Y"],
-	["Peugeot", "308", "1.5 BlueHDi", "diesel", "VF3"],
-	["Nissan", "Qashqai", "1.3 DIG-T", "petrol", "SJN"],
-];
+
 
 const FIRST = ["Andrei", "Alexandru", "Mihai", "Ion", "Gheorghe", "Florin", "Marius", "Adrian", "Cristian", "Radu", "Bogdan", "Ștefan", "Vlad", "Dan", "Sorin", "Lucian", "Ionuț", "Cătălin", "Maria", "Elena", "Ioana", "Ana", "Andreea", "Cristina", "Gabriela", "Mihaela", "Alina", "Roxana", "Raluca", "Diana", "Irina", "Simona"];
 const LAST = ["Popescu", "Ionescu", "Popa", "Dumitru", "Stan", "Stoica", "Gheorghe", "Matei", "Ciobanu", "Rusu", "Munteanu", "Marin", "Tudor", "Dinu", "Florea", "Barbu", "Neagu", "Toma", "Nistor", "Moldovan", "Sandu", "Lazăr", "Enache", "Radu", "Vasile", "Mocanu", "Ilie", "Dobre"];
@@ -242,7 +213,7 @@ export function buildDemoData(today) {
 		return `${county}${String(digits).padStart(2, "0")}${pick(LETTERS)}${pick(LETTERS)}${pick(LETTERS)}`;
 	};
 	const addVehicle = (customer) => {
-		const [make, model, engine, fuel, wmi] = pick(MODELS);
+		const [make, model, engine, fuel, wmi, bodyType] = pick(MODELS);
 		let vin = wmi;
 		while (vin.length < 17) vin += pick(VIN_CHARS);
 		const year = int(2009, 2024);
@@ -255,6 +226,7 @@ export function buildDemoData(today) {
 			vin,
 			make,
 			model,
+			bodyType,
 			engine,
 			fuel,
 			year,
@@ -696,6 +668,7 @@ export function buildDemoData(today) {
 			invoices: issued,
 			payments,
 			contacts: [],
+			messages: buildDemoMessages({ customers, vehicles, appointments, workOrders, now: new Date().toISOString() }),
 		},
 		meta: { settings: SETTINGS, counters, demo: true, schema: SCHEMA_VERSION },
 	};
@@ -717,6 +690,7 @@ export function buildEmptyData(settings) {
 			invoices: [],
 			payments: [],
 			contacts: [],
+			messages: [],
 		},
 		meta: {
 			settings: { ...DEFAULT_SETTINGS, ...settings },

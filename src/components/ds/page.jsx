@@ -3,7 +3,9 @@ import { ChevronLeft } from "lucide-react";
 import { Glass } from "@/components/ds/glass";
 import { MakeLogo } from "@/components/ds/make-logo";
 import { KindMark, StateTag, kindText } from "@/components/ds/tone";
+import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
+import { Breadcrumbs } from "./breadcrumbs";
 
 const WIDTHS = {
 	narrow: "max-w-3xl",
@@ -28,7 +30,7 @@ export function Page({ width = "default", embedded = false, className, children 
  * A record of a visit passes its `bar` and its car's `make` instead, as its sheet does: the bar first, then the maker's
  * logo, the title in the text colour and the state as a pill.
  */
-export function PageHeader({ title, description, back, actions, meta, kind, state, bar, make, embedded = false, className }) {
+export function PageHeader({ title, description, back, trail, actions, meta, kind, state, bar, make, embedded = false, className }) {
 	// Embedded: the sheet's own header carries the title and back/close controls.
 	if (embedded) {
 		return (
@@ -40,10 +42,11 @@ export function PageHeader({ title, description, back, actions, meta, kind, stat
 	}
 	return (
 		<header className={cn("mb-5 flex flex-col gap-3 md:mb-6", className)}>
+			{trail && <Breadcrumbs items={trail} className="-ml-1" />}
 			{back && (
 				<Link
 					href={back.href}
-					className="-ml-1 inline-flex w-fit items-center gap-0.5 rounded-md py-0.5 pr-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+					className={cn("-ml-1 inline-flex w-fit items-center gap-0.5 rounded-md py-0.5 pr-2 text-sm text-muted-foreground transition-colors hover:text-foreground", trail && "md:hidden")}
 				>
 					<ChevronLeft className="size-4" aria-hidden />
 					{back.label}
@@ -114,6 +117,39 @@ export function SplitView({ main, aside, stacked = false, className }) {
 		<div className={cn("grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]", className)}>
 			<div className="min-w-0 space-y-6">{main}</div>
 			<aside className="min-w-0 space-y-6 xl:sticky xl:top-8 xl:self-start">{aside}</aside>
+		</div>
+	);
+}
+
+/**
+ * A record page's tabs, under its head (owner's sketch, 12 Dec 2026): underlined, with an optional count. `options`:
+ * [{ value, label, count?, alert? }]; `alert` paints the count orange (something to act on).
+ */
+export function PageTabs({ value, onValueChange, options, label, className }) {
+	return (
+		<div role="tablist" aria-label={label} className={cn("flex gap-1 overflow-x-auto border-b [scrollbar-width:none]", className)}>
+			{options.map((option) => {
+				const active = option.value === value;
+				return (
+					<button
+						key={option.value}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						onClick={() => onValueChange(option.value)}
+						className={cn(
+							"relative flex h-11 shrink-0 items-center gap-2 rounded-t-md px-2.5 text-[15px] font-medium transition-colors md:px-3 md:text-[14px]",
+							active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+						)}
+					>
+						{option.label}
+						{option.count != null && (
+							<span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums", option.alert ? cn("border", tone("orange").chip) : "bg-foreground/[0.07] text-muted-foreground")}>{option.count}</span>
+						)}
+						{active && <span aria-hidden className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
+					</button>
+				);
+			})}
 		</div>
 	);
 }

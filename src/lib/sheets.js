@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { sheetsEnabled } from "@/lib/flags";
 
 // Global sheets, openable from anywhere:
 //   openSheet("customer", { id })   ·   openSheet("appointment-view", { id })
@@ -55,9 +56,32 @@ function retire(entries) {
 	}, EXIT_MS);
 }
 
+// With the `sheets` flag off (src/lib/flags.js), a record that has a page of its own opens it instead of a sheet.
+const VIEW_ROUTES = {
+	"customer-view": "/customers/detail/",
+	"vehicle-view": "/vehicles/detail/",
+	"work-order-view": "/work-orders/detail/",
+	"invoice-view": "/invoices/detail/",
+	"appointment-view": "/appointments/detail/",
+};
+let router = null;
+
+/** The shell hands over Next's router, so a record can open its page from anywhere. */
+export function setSheetRouter(next) {
+	router = next;
+}
+
+function openAsPage(type, props) {
+	if (sheetsEnabled() || !VIEW_ROUTES[type] || !props?.id || !router) return false;
+	const panel = props.panel ? `&panel=${encodeURIComponent(props.panel)}` : "";
+	navigateFromSheet(router, `${VIEW_ROUTES[type]}?id=${props.id}${panel}`);
+	return true;
+}
+
 const makeKey = (type) => `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export function openSheet(type, props = {}) {
+	if (openAsPage(type, props)) return;
 	const entry = { type, props, open: true, key: makeKey(type) };
 	const open = live();
 	if (open.length >= MAX_DEPTH) retire([open[open.length - 1]]);
@@ -72,6 +96,7 @@ export function openSheet(type, props = {}) {
  * the record just left returns along the trail instead of lengthening it.
  */
 export function walkSheet(type, props = {}, direction = "forward", { trail: keepTrail = true } = {}) {
+	if (openAsPage(type, props)) return;
 	const open = live();
 	const top = open[open.length - 1];
 	if (!top) {
@@ -132,11 +157,11 @@ export function closeAllSheets() {
  * Leave the current page from inside a sheet. The sheet's history entry is
  * reused (replace) so Back returns to the page the sheet was opened on.
  */
-export function navigateFromSheet(router, href) {
+export function navigateFromSheet(nav, href) {
 	const reuse = owned;
 	closeAllSheets();
-	if (reuse) router.replace(href);
-	else router.push(href);
+	if (reuse) nav.replace(href);
+	else nav.push(href);
 }
 
 if (typeof window !== "undefined") {
@@ -158,6 +183,18 @@ if (typeof window !== "undefined") {
 		retire([open[open.length - 1]]);
 		if (open.length > 1) claimHistory();
 	});
+}
+
+/** Whether this record is on show in an open sheet, so the card it was opened from can stay marked. */
+export function useIsSheetOpen(type, id) {
+	return useSyncExternalStore(
+		(listener) => {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+		() => live().some((entry) => entry.type === type && entry.props.id === id),
+		() => false,
+	);
 }
 
 export function useSheets() {

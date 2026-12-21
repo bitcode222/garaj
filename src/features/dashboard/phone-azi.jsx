@@ -82,11 +82,11 @@ export function PhoneAzi({ today, now }) {
 		<Page width="narrow" className="space-y-5">
 			<PageTitle title={greeting(new Date(now).getHours())} subtitle={<span className="first-letter:uppercase">{dayLine}</span>} />
 
-			<section id="azi-shop" aria-label="În atelier" className="scroll-mt-16 space-y-3.5">
+			<section id="azi-shop" aria-label="Lucrări" className="scroll-mt-16 space-y-3.5">
 				<div className="flex items-end gap-3 px-1">
 					<Link href="/work-orders/" className="min-w-0 flex-1">
 						<span className="flex items-center gap-1 text-[20px] leading-[25px] font-bold">
-							În atelier <ChevronRight className="size-5 text-muted-foreground" strokeWidth={3} aria-hidden />
+							Lucrări <ChevronRight className="size-5 text-muted-foreground" strokeWidth={3} aria-hidden />
 						</span>
 						{jobs.length > 0 && <span className="block text-[15px] text-muted-foreground">{jobs.length} {jobs.length === 1 ? "mașină" : "mașini"} · {ready > 0 ? `${ready} gata de predare` : "niciuna gata încă"}</span>}
 					</Link>

@@ -15,7 +15,7 @@ import { OPEN_STATUSES } from "@/domain/work-order";
 import { TONE_COLOR, makeColor } from "@/lib/colors";
 import { formatMoney } from "@/lib/format";
 import { useLocalPreference } from "@/lib/hooks";
-import { WORK_ORDER_STATUS } from "@/lib/labels";
+import { JOBS_LABEL, WORK_ORDER_STATUS } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { useCollection } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ import { JobMenu } from "./job-card";
 import { primaryAction } from "./job-action";
 import { jobHeadline, jobSummary } from "./job-text";
 
-// Atelier on a phone, as the iPhone app's (ios-native/Garaj/Views/WorkOrdersView.swift): the title small in the nav
+// Lucrări on a phone, as the iPhone app's (ios-native/Garaj/Views/WorkOrdersView.swift): the title small in the nav
 // row with sort/group and "+", the search, a chip per state with its count, then the jobs grouped (open / closed by
 // default): an open job is a card with its next step, a closed one a row.
 
@@ -107,7 +107,7 @@ export function PhoneWorkOrders({ rows, query, setQuery, status, setStatus, staf
 
 	return (
 		<Page width="narrow" className="space-y-4">
-			<PageTitle title="Atelier" inline actions={actions} />
+			<PageTitle title={JOBS_LABEL} inline actions={actions} />
 			<IosSearchField value={query} onChange={setQuery} placeholder="Caută număr, client, mașină" />
 			<div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Stare">
 				<Chip title="Toate" count={rows.length} on={!status} onClick={() => setStatus(null)} />

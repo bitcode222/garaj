@@ -76,13 +76,13 @@ const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 const carName = (vehicle) => [vehicle?.make, vehicle?.model].filter(Boolean).join(" ");
 
 /**
- * Agendă → Zi on a desktop (owner, 20 Nov 2026; first built as Azi's "Ziua în atelier"): one day by lift or by mechanic.
+ * Agendă → Zi on a desktop (owner, 20 Nov 2026; first built as Azi's "Ziua în atelier", now "Lucrările zilei"): one day by lift or by mechanic.
  * Rows are renamed in place, dragged by their handle into a new order, and added at the bottom; a booking or a job is
  * dragged onto another row to go to that lift or mechanic; a card dragged along the hours or to another day is
  * rescheduled, and a job's card moves its logged work (owner, 21 Nov 2026; src/domain/board-move.js says what can't go where). Either is stretched by its ends to a new start
  * or end (a job: the stretch of work logged). The days are one carousel (owner, 21 Nov 2026): click and drag or a sideways
  * scroll runs freely through them, ‹ › step a day or a week. `ref` takes the page's ‹ Azi › as the other views do (today,
- * step, goTo). With `section`, it is Azi's "Ziua în atelier", with its own ‹ Azi › and a Zi / Săptămână switch.
+ * step, goTo). With `section`, it is Azi's "Lucrările zilei", with its own ‹ Azi › and a Zi / Săptămână switch.
  */
 export function DayBoard({ ref, section = false, initialDay, today, bays, staff, appointments, workOrders, vehicles, settings, onView, onReschedule }) {
 	const [by, setBy] = useLocalPreference("garaj.azi.lanes", "bay", ["bay", "staff"]);
@@ -125,9 +125,9 @@ export function DayBoard({ ref, section = false, initialDay, today, bays, staff,
 	);
 	const Wrap = section ? "section" : "div";
 	return (
-		<Wrap className={section ? "space-y-3" : "flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4"} aria-label={section ? "Ziua în atelier" : undefined}>
+		<Wrap className={section ? "space-y-3" : "flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4"} aria-label={section ? "Lucrările zilei" : undefined}>
 			{section ? (
-				<SectionHeader title="Ziua în atelier" subtitle={inView} href="/calendar/" className="flex-wrap">
+				<SectionHeader title="Lucrările zilei" subtitle={inView} href="/calendar/" className="flex-wrap">
 					{controls}
 				</SectionHeader>
 			) : (
@@ -873,7 +873,7 @@ function Block({ clashing, block, lane, day, compact, vehicle, from, to, total, 
 				height: CARD,
 				left: `calc(${left}% + 2px)`,
 				width: `calc(${width}% - 4px)`,
-				// Planned: one grey dashed outline for every car; on the lift: the car's cover, as the atelier's cards.
+				// Planned: one grey dashed outline for every car; on the lift: the car's cover, as the Lucrări cards.
 				...(block.planned ? {} : { background: makeCover(vehicle?.make), color: makeInk(vehicle?.make) }),
 				...(clashing ? { boxShadow: `inset 0 0 0 2px ${STATE.wait}` } : {}),
 			}}

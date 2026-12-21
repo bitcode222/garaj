@@ -1,4 +1,6 @@
+import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
+import { storefrontContent } from "../../src/domain/storefront.js";
 import { formatPlate, normalizePlate } from "../../src/domain/vehicle.js";
 
 // Garaj on Cloudflare (docs/STOREFRONT.md): the public storefront at /service/, its API, and the shop's app behind a login.
@@ -17,20 +19,6 @@ const SHOP_TAG = "shop";
 const customerTag = (id) => `customer:${id}`;
 const LIVE_LIMIT = { shop: 20, customer: 5 };
 const DEV_SHOP_ORIGIN = "http://localhost:3000";
-
-const DEMO_PROFILE = {
-	shop: { name: "Garaj Auto Pro", phone: "+40722000111", address: "Str. Atelierului 12", city: "Cluj-Napoca" },
-	hours: { open: "08:00", close: "18:00", days: [1, 2, 3, 4, 5, 6] },
-	capacity: 3,
-	services: [
-		{ id: "demo-oil", name: "Schimb ulei și filtre", category: "Întreținere", minutes: 60, priceFrom: 18000 },
-		{ id: "demo-brakes", name: "Plăcuțe de frână", category: "Frâne", minutes: 90, priceFrom: 22000 },
-		{ id: "demo-check", name: "Diagnoză computerizată", category: "Diagnoză", minutes: 30, priceFrom: 12000 },
-		{ id: "demo-itp", name: "Verificare înainte de ITP", category: "Întreținere", minutes: 60, priceFrom: 15000 },
-		{ id: "demo-ac", name: "Încărcare climă", category: "Climatizare", minutes: 60, priceFrom: 25000 },
-		{ id: "demo-tires", name: "Schimb anvelope", category: "Roți", minutes: 60, priceFrom: 16000 },
-	],
-};
 
 class HttpError extends Error {
 	constructor(status, code, message) {
@@ -158,8 +146,11 @@ async function account(env, customer) {
 
 // ── public API ───────────────────────────────────────────────────────────────
 
+// Only the local demo can log in until a real SMS provider is configured.
+const loginAvailable = (env, url) => demoAllowed(env, url);
+
 async function startLogin(request, env, url) {
-	if (!demoAllowed(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
+	if (!loginAvailable(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
 	const phone = customerPhone((await body(request)).phone);
 	if (!phone) throw new HttpError(400, "phone", "Scrie un număr de mobil din România.");
 	await hit(env, `start:ip:${clientIp(request)}`, 20, 900);
@@ -172,7 +163,7 @@ async function startLogin(request, env, url) {
 }
 
 async function verifyLogin(request, env, url) {
-	if (!demoAllowed(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
+	if (!loginAvailable(env, url)) throw new HttpError(503, "sms_off", "Autentificarea prin SMS nu este activă încă.");
 	const input = await body(request);
 	const phone = customerPhone(input.phone);
 	if (!phone) throw new HttpError(400, "phone", "Scrie un număr de mobil din România.");
@@ -358,8 +349,10 @@ async function cancelBooking(env, customer, id) {
 async function publicApi(request, env, url, path) {
 	const method = request.method;
 	if (path === "/api/profile" && method === "GET") {
+		// The storefront asks for the profile once per page load: that is the view count (a number per day, nothing else).
+		if (url.searchParams.get("view") === "1") await countView(env);
 		const shop = await profile(env, url);
-		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, demoLogin: demoAllowed(env, url) });
+		return json({ shop: shop.shop, hours: shop.hours, services: shop.services, content: storefrontContent(shop.content), demoLogin: demoAllowed(env, url), loginAvailable: loginAvailable(env, url) });
 	}
 	if (path === "/api/slots" && method === "GET") {
 		await hit(env, `slots:${clientIp(request)}`, 240, 60);
@@ -426,6 +419,8 @@ async function publish(env, input) {
 		hours: { open: text(next.hours.open, 5), close: text(next.hours.close, 5), days: next.hours.days.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6) },
 		capacity: Math.max(1, Math.min(50, Number(next.capacity) || 1)),
 		services: next.services.map((service) => ({ id: text(service.id, 64), name: text(service.name, 120), category: text(service.category, 60), minutes: Math.max(15, Math.min(1440, Math.round(Number(service.minutes) || 60))), priceFrom: Math.max(0, Math.round(Number(service.priceFrom) || 0)) })).filter((service) => service.id && service.name),
+
+		content: storefrontContent(next.content),
 	};
 	const statements = [
 		env.DB.prepare("INSERT INTO shop_profile (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(JSON.stringify(clean), nowISO()),
@@ -462,11 +457,39 @@ async function shopFeed(env, url) {
 	return json({ changed: changed.results.map(feedItem), open: open.results.map(feedItem), cursor: changed.results.at(-1)?.updated_at ?? since ?? now });
 }
 
+async function countView(env) {
+	try {
+		await env.DB.prepare("INSERT INTO page_views (day, views) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET views = views + 1").bind(shopDay(nowISO())).run();
+	} catch {
+		// Before the migration runs, or D1 busy: a lost view must never cost the customer the page.
+	}
+}
+
+const STATS_DAYS = 30;
+
+/** The storefront's last 30 days for Azi: views per day and the online requests by what became of them. */
+async function shopStats(env) {
+	const from = shopDay(new Date(Date.now() - (STATS_DAYS - 1) * DAY_MS).toISOString());
+	const since = new Date(Date.now() - STATS_DAYS * DAY_MS).toISOString();
+	const [views, bookings, accounts] = await env.DB.batch([
+		env.DB.prepare("SELECT day, views FROM page_views WHERE day >= ? ORDER BY day").bind(from),
+		env.DB.prepare("SELECT status, created_at FROM bookings WHERE created_at >= ? ORDER BY created_at LIMIT 2000").bind(since),
+		env.DB.prepare("SELECT COUNT(*) AS n FROM customers"),
+	]);
+	return json({
+		today: shopDay(nowISO()),
+		views: views.results,
+		requests: bookings.results.map((row) => ({ status: row.status, day: shopDay(row.created_at) })),
+		accounts: accounts.results[0]?.n ?? 0,
+	});
+}
+
 async function shopApi(request, env, url, path) {
 	if (!(await isShop(request, env, url))) throw new HttpError(401, "shop_signed_out", "Intră în contul service-ului.");
 	const method = request.method;
 	if (path === "/api/shop/live" && method === "GET") return openLive(request, env, url, SHOP_TAG);
 	if (path === "/api/shop/feed" && method === "GET") return shopFeed(env, url);
+	if (path === "/api/shop/stats" && method === "GET") return shopStats(env);
 	if (path === "/api/shop/inbox" && method === "GET") {
 		const [changed, open] = await env.DB.batch([
 			env.DB.prepare("SELECT b.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email FROM bookings b JOIN customers c ON c.id = b.customer_id WHERE b.shop_version < b.version ORDER BY b.created_at LIMIT 100"),

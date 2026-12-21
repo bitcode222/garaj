@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/ds/admin-gate";
 import { useState } from "react";
 import { Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -19,6 +20,7 @@ import { selectList } from "@/lib/store/selectors";
 const EMPTY = { name: "", category: "maintenance", hours: 1, price: null, cost: 0, parts: [] };
 
 export default function ServiceSheet({ open, onOpenChange, id }) {
+	const canPrice = useCan("prices");
 	const confirm = useConfirm();
 	const settings = useSettings();
 	const existing = useEntity("services", id);
@@ -95,12 +97,12 @@ export default function ServiceSheet({ open, onOpenChange, id }) {
 					<Field label="Timp normat" hint="Ore de manoperă">
 						{(fid) => <NumberInput id={fid} decimals={2} suffix="h" value={form.hours} onValueChange={(hours) => set({ hours: hours ?? 0 })} />}
 					</Field>
-					<Field label="Preț manoperă (fără TVA)" hint={`Tarif orar: ${(settings.laborRate / 100).toLocaleString("ro-RO")} lei/h`}>
-						{(fid) => <MoneyInput id={fid} value={form.price ?? suggested} onValueChange={(price) => set({ price })} />}
+					<Field label={canPrice ? "Preț manoperă (fără TVA)" : "Preț manoperă · doar administratorul"} hint={`Tarif orar: ${(settings.laborRate / 100).toLocaleString("ro-RO")} lei/h`}>
+						{(fid) => <MoneyInput id={fid} value={form.price ?? suggested} disabled={!canPrice} onValueChange={(price) => set({ price })} />}
 					</Field>
 				</div>
 				<Field label="Cost intern manoperă" hint="Implicit la adăugarea în deviz; calculează marja">
-					{(fid) => <MoneyInput id={fid} value={form.cost ?? 0} onValueChange={(cost) => set({ cost })} />}
+					{(fid) => <MoneyInput id={fid} value={form.cost ?? 0} disabled={!canPrice} onValueChange={(cost) => set({ cost })} />}
 				</Field>
 				<Field label="Piese incluse (pachet)" hint="Se adaugă automat în deviz odată cu operațiunea">
 					<div className="space-y-2">

@@ -2,12 +2,12 @@
 
 import { useCallback } from "react";
 import { liquidGlass } from "@/lib/liquid-glass";
-import { useLocalPreference, useMediaQuery } from "@/lib/hooks";
+import { useMediaQuery } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
-/** The device's choice (Setări › Aspect): liquid glass on the floating surfaces, or the plain ones. */
-export const GLASS_KEY = "garaj.glass";
-export const GLASS_VALUES = ["on", "off"];
+// Liquid glass is switched off (owner, 16 Dec 2026): every button, bar and menu keeps its plain look. The presets
+// and the hooks stay so it can come back by turning this on; the Setări switch is gone.
+const GLASS_ON = false;
 
 // How each kind of surface is glassed (docs/LIQUID-GLASS.md, docs/DESIGN.md §3). The tints are the theme's own colours
 // mixed with transparency, so light and dark follow; "solid" is the pane when the system asks for less transparency.
@@ -42,9 +42,8 @@ function assign(ref, value) {
  * Anything the browser cannot do falls back to the element's own look (src/lib/liquid-glass.js).
  */
 export function useGlass(preset, { media, outer } = {}) {
-	const [pref] = useLocalPreference(GLASS_KEY, "on", GLASS_VALUES);
 	const matches = useMediaQuery(media ?? "all");
-	const on = pref === "on" && matches;
+	const on = GLASS_ON && matches;
 	return useCallback(
 		(el) => {
 			assign(outer, el);

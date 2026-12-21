@@ -5,6 +5,7 @@
 import { todayISO } from "@/domain/dates";
 import * as db from "./db";
 import { COLLECTIONS } from "./db";
+import { MODELS } from "./demo-models";
 import { DEFAULT_SETTINGS, SCHEMA_VERSION, mergeSettings } from "./defaults";
 
 export { COLLECTIONS };
@@ -213,6 +214,18 @@ async function reloadFromDisk(stores, metaKeys) {
 
 // ── lifecycle ────────────────────────────────────────────────────────────────
 
+/** Demo cars made before the body type existed get their model's (15 Dec 2026); your own cars are never guessed. */
+function withDemoBodyTypes(vehicles) {
+	const byModel = new Map(MODELS.map((m) => [`${m[0]}|${m[1]}`, m[5]]));
+	let changed = false;
+	const next = {};
+	for (const [id, v] of Object.entries(vehicles)) {
+		const guess = v.bodyType == null && byModel.get(`${v.make}|${v.model}`);
+		next[id] = guess ? ((changed = true), { ...v, bodyType: guess }) : v;
+	}
+	return changed ? next : vehicles;
+}
+
 function applySnapshot({ collections, meta }, persistence) {
 	state = {
 		...state,
@@ -223,7 +236,16 @@ function applySnapshot({ collections, meta }, persistence) {
 		counters: meta.counters ?? INITIAL_STATE.counters,
 		...Object.fromEntries(COLLECTIONS.map((name) => [name, toMap(collections[name])])),
 	};
+	if (state.demo) state.vehicles = withDemoBodyTypes(state.vehicles);
 	notify(Object.keys(state));
+}
+
+/** A demo shop made before messages existed gets its demo messages once (16 Dec 2026). */
+async function withDemoMessages() {
+	if (!state.demo || Object.keys(state.messages).length) return;
+	const { buildDemoMessages } = await import("./demo-messages");
+	const messages = buildDemoMessages({ customers: Object.values(state.customers), vehicles: Object.values(state.vehicles), appointments: Object.values(state.appointments), workOrders: Object.values(state.workOrders), now: new Date().toISOString() });
+	if (messages.length) commit({ messages: { put: messages } });
 }
 
 async function buildDemo() {
@@ -244,6 +266,7 @@ export function initStore() {
 				await db.replaceAll(snapshot);
 			}
 			applySnapshot(snapshot, "idb");
+			await withDemoMessages();
 			if (typeof BroadcastChannel !== "undefined") {
 				channel = new BroadcastChannel("garaj");
 				channel.onmessage = (event) => {

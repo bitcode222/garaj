@@ -1,0 +1,405 @@
+/* The sky over Azi (owner, 21 Dec 2026): the public page's numbers and its window above a bank of clouds that fades
+   into the page. The sky is artwork, so its colours live here and not in the palette; the dark theme gets dusk. */
+.hero {
+	--navy: #102c50;
+	--sky-dim: #2f5076;
+	--sky-line: #1263df;
+	--go: #102e52;
+	--go-hover: #1d497c;
+	--go-ink: #ffffff;
+	--mark-edge: #ffffff;
+	--rule: #335e9236;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	container: sky / inline-size;
+	color: var(--navy);
+}
+:global(.dark) .hero {
+	--navy: #f5f8ff;
+	--sky-dim: #c6d8f6;
+	--sky-line: #88dcff;
+	--go: #ddecff;
+	--go-hover: #f4f9ff;
+	--go-ink: #122347;
+	--mark-edge: #17335d;
+	--rule: #a4caef52;
+}
+.scene {
+	position: relative;
+	overflow: clip;
+	height: clamp(267px, 31.7cqw, 390px);
+	margin-bottom: clamp(8px, 1.15cqw, 20px);
+}
+.sky,
+.sky::after,
+.clouds,
+.clouds::before,
+.clouds::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.sky::after,
+.clouds::before,
+.clouds::after {
+	content: "";
+}
+.sky {
+	background:
+		radial-gradient(ellipse at 9% 65%, #fff5de99, transparent 58%),
+		radial-gradient(ellipse at 70% 125%, #fce4e2 2%, transparent 55%),
+		linear-gradient(164deg, #a1ccfc 4%, #7ab9fa 50%, #b1daff 84%);
+}
+.sky::after {
+	background: linear-gradient(0deg, var(--background), transparent 33%);
+}
+:global(.dark) .sky {
+	background:
+		radial-gradient(ellipse at 68% 105%, #eea083 0%, #ba739b80 23%, transparent 52%),
+		radial-gradient(ellipse at 10% 112%, #4276bc, transparent 62%),
+		linear-gradient(173deg, #0b1329, #182f5a 48%, #574e89 81%);
+}
+:global(.dark) .sky::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: url("./stars.svg") center top repeat;
+	mask-image: linear-gradient(black, #0003 40%, transparent 72%);
+}
+:global(.dark) .sky::after {
+	background: linear-gradient(0deg, var(--background), transparent 25%);
+}
+/* A crescent in the space between the shop and the graph. */
+:global(.dark) .intro::before {
+	content: "";
+	position: absolute;
+	right: 0;
+	top: -3cqw;
+	width: clamp(17px, 2cqw, 26px);
+	aspect-ratio: 1;
+	border-radius: 50%;
+	box-shadow: -0.46em 0.27em 0 #fff6d8;
+	filter: drop-shadow(0 0 9px #ffecab7a);
+	pointer-events: none;
+}
+.clouds {
+	z-index: 2;
+}
+.clouds::before {
+	background: url("./clouds.webp") center bottom / var(--cloud-size, 100% 70%) no-repeat;
+}
+:global(.dark) .clouds::before {
+	background-image: linear-gradient(155deg, #748eca 22%, #ac92ba 63%, #596ca9 95%), url("./clouds.webp");
+	background-blend-mode: multiply;
+	filter: contrast(1.6) brightness(.89);
+	mask: url("./clouds.webp") center bottom / var(--cloud-size, 100% 70%) no-repeat;
+}
+.clouds::after {
+	background: linear-gradient(0deg, var(--background) 1%, color-mix(in srgb, var(--background) 90%, transparent) 6%, transparent 26%);
+}
+:global(.dark) .clouds::after {
+	background: linear-gradient(0deg, var(--background) 1%, color-mix(in srgb, var(--background) 92%, transparent) 8%, #111a3155 23%, transparent 38%);
+}
+.row {
+	display: grid;
+	grid-template-columns: 27% 26% 38%;
+	grid-template-rows: minmax(0, 1fr);
+	justify-content: space-between;
+	align-items: center;
+	height: 100%;
+}
+/* The words and the chart stand in front of the clouds; the window sinks into them. */
+.intro,
+.chart {
+	position: relative;
+	z-index: 3;
+	min-width: 0;
+	margin-bottom: clamp(44px, 110px - 5.4cqw, 68px);
+}
+.eyebrow {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--sky-dim);
+	font-size: clamp(12px, 1.22cqw, 15px);
+	font-weight: 570;
+}
+.hero .row .name {
+	margin: 7px 0 5px;
+	font-size: clamp(24px, 3.25cqw, 40px);
+	line-height: 1.16;
+	letter-spacing: -0.035em;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.requests {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	letter-spacing: -0.015em;
+	border-radius: 4px;
+	color: var(--sky-dim);
+	font-size: clamp(11.5px, 1.25cqw, 14px);
+	text-align: left;
+}
+.requests b {
+	font-weight: 600;
+}
+.links {
+	display: flex;
+	align-items: center;
+	gap: clamp(12px, 1.8cqw, 22px);
+	margin-top: clamp(14px, 2.1cqw, 25px);
+	font-size: clamp(12px, 1.2cqw, 14px);
+	font-weight: 600;
+}
+.go {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	height: 39px;
+	padding: 0 17px;
+	box-shadow: 0 2px 4px #0e366a15;
+	border-radius: 10px;
+	background: var(--go);
+	color: var(--go-ink);
+	transition: background 150ms;
+}
+.go:hover {
+	background: var(--go-hover);
+}
+.edit {
+	display: inline-flex;
+	align-items: center;
+	height: 39px;
+	border-radius: 6px;
+}
+@media (pointer: coarse) {
+	.go,
+	.edit {
+		height: 44px;
+	}
+	.requests {
+		min-height: 44px;
+	}
+	.links {
+		margin-top: 2px;
+	}
+}
+.edit:hover,
+.requests:hover span {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.hero :is(a, button, [role=slider]):focus-visible {
+	outline: 2px solid var(--navy);
+	outline-offset: 2px;
+}
+.caption {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	font-size: clamp(13px, 1.3cqw, 16px);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.trend {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--sky-dim);
+	font-size: 0.86em;
+	font-weight: 600;
+}
+.trend svg {
+	width: 1.15em;
+	height: 1.15em;
+}
+.plot {
+	position: relative;
+	height: clamp(76px, 8.15cqw, 100px);
+	margin-top: 16px;
+	border-bottom: 1px solid var(--rule);
+	color: var(--sky-line);
+	touch-action: pan-y;
+}
+.plot > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+.mark,
+.guide,
+.value,
+.tip {
+	position: absolute;
+	pointer-events: none;
+}
+.mark {
+	top: var(--y);
+	left: var(--x);
+	width: 11px;
+	height: 11px;
+	border: 2px solid var(--mark-edge);
+	border-radius: 50%;
+	background: var(--sky-line);
+	box-shadow: 0 0 0 4px #316acb25;
+	transform: translate(-50%, -50%);
+}
+:global(.dark) .mark {
+	box-shadow: 0 0 0 4px #80ccff33, 0 0 15px #8cd8ff99;
+}
+.guide {
+	top: var(--y);
+	bottom: 0;
+	left: var(--x);
+	border-left: 1px dashed currentColor;
+}
+.value {
+	right: -0.4em;
+	top: calc(var(--top) - 10px);
+	transform: translateY(-100%);
+	color: var(--navy);
+	font-size: clamp(24px, 2.76cqw, 34px);
+	font-weight: 640;
+	line-height: 1;
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
+}
+.tip {
+	top: var(--y);
+	left: clamp(48px, var(--x), 100% - 48px);
+	transform: translate(-50%, calc(-100% - 11px));
+	border-radius: 6px;
+	padding: 6px 10px;
+	background: var(--foreground);
+	color: var(--background);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.25;
+	white-space: nowrap;
+}
+.axis {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 8px;
+	color: var(--sky-dim);
+	font-size: clamp(10px, 1.1cqw, 12px);
+	font-weight: 600;
+}
+.unknown {
+	margin-top: 6px;
+	color: var(--sky-dim);
+	font-size: clamp(12px, 1.2cqw, 14px);
+	line-height: 1.45;
+}
+.dash {
+	display: block;
+	margin-top: 6px;
+	font-size: clamp(24px, 2.76cqw, 34px);
+	font-weight: 640;
+	line-height: 1;
+}
+.vista {
+	align-self: start;
+	min-width: 0;
+	margin-top: clamp(29px, 4.2cqw, 52px);
+	perspective: 1100px;
+}
+.window {
+	display: block;
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	container-type: inline-size;
+	border-radius: 13px;
+	background: #fff;
+	box-shadow: 0 14px 40px #1e427a38, 0 1px 5px #5274aa55;
+	transform: rotateY(-7deg) rotateZ(-2.8deg);
+	transform-origin: 50% 40%;
+}
+/* The public page itself, drawn at a desktop width and scaled to the window. It never takes clicks: the window is a picture. */
+.window iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 1280px;
+	height: 800px;
+	border: 0;
+	transform-origin: 0 0;
+	transform: scale(var(--scale, 0.3));
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.window {
+		transition: transform 320ms ease;
+	}
+}
+@media (hover: hover) {
+	.window:hover {
+		transform: translateY(-5px) rotateY(-5deg) rotateZ(-1.6deg);
+	}
+}
+
+/* The window's frame at night; the live page inside follows the system's colour scheme. */
+:global(.dark) .window {
+	background: #18181b;
+	box-shadow: 0 0 0 1px #dae4ff42, 0 18px 42px #05091f70;
+}
+
+@container sky (width <= 900px) {
+	.row { grid-template-columns: 29% 24% 38%; }
+	.hero .row .name { font-size: clamp(20px, 3.2cqw, 26px); }
+	.requests { font-size: 11px; gap: 1px; }
+	.go { height: 33px; padding: 0 11px; gap: 6px; border-radius: 8px; }
+	.go svg { width: 12px; height: 12px; }
+	.links { gap: 10px; }
+	.window { border-radius: 9px; }
+}
+/* On phones the window sits below the figures and the clouds cover only its lower edge. */
+@container sky (width <= 646px) {
+	.scene { height: clamp(400px, 88cqw, 481px); --cloud-size: 104% 48%; }
+	.row {
+		width: 92cqw;
+		margin: auto;
+		grid-template-columns: 51% 42%;
+		grid-template-rows: 165px 1fr;
+	}
+	.intro, .chart { margin: 0; }
+	.hero .row .name { font-size: clamp(18px, 5.38cqw, 26px); }
+	.eyebrow, .caption { font-size: 11px; gap: 5px; }
+	.eyebrow svg { width: 14px; }
+	.requests { min-height: 0; font-size: 10.5px; }
+	.links { margin-top: 11px; font-size: 11px; }
+	.go { padding: 0 9px; }
+	.edit { height: 33px; }
+	.plot { height: 60px; margin-top: 15px; }
+	.trend { font-size: 10px; }
+	.trend svg { display: none; }
+	.value { font-size: 21px; }
+	.vista { grid-column: 1 / -1; width: min(87%, 350px); justify-self: center; margin-top: 6px; }
+	.clouds::after { background: linear-gradient(0deg, var(--background) 1%, transparent 14%); }
+	:global(.dark) .intro::before {
+		width: 15px;
+		right: 1cqw;
+		top: -7px;
+		box-shadow: -4px 3px 0 #fff6d8;
+	}
+	:global(.dark) .scene { --cloud-size: 154% 49%; }
+	:global(.dark) .clouds::after {
+		background: linear-gradient(0deg, var(--background) 1%, #101726ab 9%, transparent 22%);
+	}
+}
+@container sky (width <= 360px) {
+	.links { gap: 7px; }
+	.go { padding: 0 7px; }
+	.caption { font-size: 10px; }
+	.requests svg { display: none; }
+	.value { font-size: 18px; }
+}

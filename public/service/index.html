@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ro">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+	<title>Programare online · Service auto</title>
+	<meta name="description" content="Alege serviciul, vezi orele libere și trimite cererea de programare în câteva minute.">
+	<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+	<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191a1d">
+	<link rel="icon" href="/service/mark.svg" type="image/svg+xml">
+	<link rel="preload" href="/service/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="/service/images/atelier.webp" as="image">
+	<link rel="stylesheet" href="/service/style.css">
+</head>
+<body>
+	<a class="skip" href="#app">Sari la conținut</a>
+	<header class="top">
+		<div class="wrap top-row">
+			<a class="brand" href="#/">
+				<svg width="48" height="32" viewBox="0 0 48 32" aria-hidden="true">
+					<path fill="currentColor" d="M0 30 14 2h9L9 30zm13 0L27 2h9L22 30z"/>
+					<path fill="#ffc400" d="M26 30 40 2h8L34 30z"/>
+				</svg>
+				<span id="brand">Service auto</span>
+			</a>
+			<nav id="links" aria-label="Principal">
+				<a href="#servicii">Servicii</a>
+				<a href="#programari">Cum funcționează</a>
+				<a href="#contact">Contact</a>
+			</nav>
+			<div class="actions">
+				<span id="preview" hidden>Previzualizare</span>
+				<a href="#/cont" id="nav-account" aria-label="Contul meu" hidden>
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+					<span>Contul meu</span>
+				</a>
+				<a href="#/programare" class="btn nav-book">Programează
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+				</a>
+				<button type="button" id="menu" aria-label="Meniu" aria-controls="links" aria-expanded="false">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h20M2 18h20"/></svg>
+				</button>
+			</div>
+		</div>
+	</header>
+	<div id="demo" class="demo" hidden></div>
+	<main id="app" class="wrap" tabindex="-1"><p class="muted loading">Se încarcă…</p></main>
+	<footer class="wrap foot" id="foot"></footer>
+	<div id="toast" class="toast" role="status" hidden></div>
+	<script type="module" src="/service/app.js"></script>
+</body>
+</html>

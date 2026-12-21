@@ -14,11 +14,13 @@ export const COLLECTIONS = [
 	"payments",
 	"contacts",
 	"reviews",
+	"messages",
 ];
 
 const DB_NAME = "garaj";
-// 2: "reviews" (docs/VISIT-FLOW.md §6.4). Opening creates the stores that are missing; nothing else changes.
-const DB_VERSION = 2;
+// 2: "reviews" (docs/VISIT-FLOW.md §6.4). 3: "messages" (docs/INBOX.md). Opening creates the stores that are missing;
+// nothing else changes.
+const DB_VERSION = 3;
 
 let dbPromise = null;
 

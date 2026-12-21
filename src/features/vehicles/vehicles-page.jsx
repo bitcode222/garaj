@@ -22,7 +22,9 @@ import { fold, matchesTokens, queryTokens } from "@/domain/search";
 import { deadline, lastReading, normalizePlate, serviceDue, vehicleName } from "@/domain/vehicle";
 import { OPEN_STATUSES } from "@/domain/work-order";
 import { fmtKm, plural } from "@/lib/format";
-import { DEADLINE_STATUS, FUELS } from "@/lib/labels";
+import { BODY_TYPES, DEADLINE_STATUS, FUELS, IN_SHOP_LABEL } from "@/lib/labels";
+import { activeCount, emptyFilters, matchesListFilters } from "@/domain/vehicle-filters";
+import { SmartSearch, VehicleFilterBar, filtersSummary, useFilterOptions, useVehicleFilters } from "./vehicle-filters";
 import { useOpenDetail } from "@/lib/detail-mode";
 import { openSheet } from "@/lib/sheets";
 import { useCollection, useIsReady, useToday } from "@/lib/store/hooks";
@@ -60,6 +62,12 @@ export function VehiclesPage() {
 	const [look, lookSwitch] = useViewSwitch(PEOPLE_LOOK_KEY, PEOPLE_LOOKS);
 	const [query, setQuery] = useState("");
 	const deferred = useDeferredValue(query);
+	// Body types › makes › models, then fuel, year and owner, in the address (owner, 15 Dec 2026). A car page's
+	// breadcrumb links here with its steps picked.
+	const [filters, setFilters] = useVehicleFilters();
+	const options = useFilterOptions(vehicles, customers, filters);
+	const summary = filtersSummary(filters, options);
+	const filtered = activeCount(filters) > 0;
 
 	useEffect(() => {
 		router.prefetch("/vehicles/detail/");
@@ -69,6 +77,7 @@ export function VehiclesPage() {
 		if (!today) return [];
 		const inShop = new Set(Object.values(workOrders).filter((o) => OPEN_STATUSES.includes(o.status)).map((o) => o.vehicleId));
 		return Object.values(vehicles)
+			.filter((vehicle) => matchesListFilters(vehicle, filters))
 			.map((vehicle) => {
 				const owner = customers[vehicle.customerId];
 				return {
@@ -79,11 +88,11 @@ export function VehiclesPage() {
 					rca: deadline(vehicle.rcaExpiry, today),
 					service: serviceDue(vehicle, today),
 					km: lastReading(vehicle)?.km ?? null,
-					hay: fold(`${vehicle.plate} ${normalizePlate(vehicle.plate)} ${vehicle.vin} ${vehicleName(vehicle)} ${owner?.name ?? ""}`),
+					hay: fold(`${vehicle.plate} ${normalizePlate(vehicle.plate)} ${vehicle.vin} ${vehicleName(vehicle)} ${owner?.name ?? ""} ${FUELS[vehicle.fuel] ?? ""} ${BODY_TYPES[vehicle.bodyType] ?? ""}`),
 				};
 			})
 			.sort((a, b) => normalizePlate(a.vehicle.plate).localeCompare(normalizePlate(b.vehicle.plate)));
-	}, [vehicles, customers, workOrders, today]);
+	}, [vehicles, customers, workOrders, today, filters]);
 
 	const matchers = {
 		all: () => true,
@@ -99,16 +108,25 @@ export function VehiclesPage() {
 	if (!ready || !today) return <ListPageSkeleton />;
 	if (phone) return <PhoneVehicles />;
 
+	const emptyState = deferred.trim() ? (
+		<EmptyState icon={CarFront} title={`Nimic pentru „${deferred.trim()}”`} description={filtered ? `Caut doar în ${summary}.` : "Verifică ce ai scris sau încearcă altceva."} action={filtered ? <Button variant="outline" onClick={() => setFilters(emptyFilters())}>Caută în toate mașinile</Button> : undefined} />
+	) : filtered ? (
+		<EmptyState icon={CarFront} title={`Nicio mașină ${summary}`} description="Nicio mașină nu se potrivește cu filtrele alese." action={<Button variant="outline" onClick={() => setFilters(emptyFilters())}>Șterge filtrele</Button>} />
+	) : (
+		<EmptyState icon={CarFront} title="Nicio mașină pentru filtrul ales" action={<Button onClick={() => openSheet("vehicle")}>Adaugă mașină</Button>} />
+	);
+
 	return (
 		<Page>
-			<PageTitle title="Mașini" subtitle={`${plural(rows.length, "mașină", "mașini")} · ${counts.shop} în atelier`} className="mb-6">
+			<PageTitle title="Mașini" subtitle={[plural(rows.length, "mașină", "mașini"), summary, `${counts.shop} ${IN_SHOP_LABEL.toLowerCase()}`].filter(Boolean).join(" · ")} className="mb-4">
 				{lookSwitch}
 				<Button onClick={() => openSheet("vehicle")} className="max-md:hidden">
 					<Plus /> Mașină nouă
 				</Button>
 			</PageTitle>
+			<VehicleFilterBar filters={filters} options={options} onChange={setFilters} className="mb-3" />
 			<Toolbar className="flex-col items-stretch md:flex-row md:items-center">
-				<SearchInput value={query} onChange={setQuery} placeholder="Nr. înmatriculare, VIN, marcă, proprietar…" className="md:w-80" autoCapitalize="characters" />
+				<SmartSearch query={query} onQuery={setQuery} filters={filters} options={options} onChange={setFilters} summary={summary} className="md:w-80" />
 				<FilterChips value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ ...f, count: counts[f.value] }))} />
 			</Toolbar>
 			{look === "gallery" ? (
@@ -123,7 +141,7 @@ export function VehiclesPage() {
 									make={r.vehicle.make}
 									car={vehicleName(r.vehicle) || "Mașină"}
 									plate={r.vehicle.plate}
-									status={r.inShop ? "În atelier" : late ? "Acte expirate" : soon ? "Acte expiră curând" : null}
+									status={r.inShop ? IN_SHOP_LABEL : late ? "Acte expirate" : soon ? "Acte expiră curând" : null}
 									eyebrow={[r.vehicle.year, FUELS[r.vehicle.fuel]].filter(Boolean).join(" · ") || "Mașină"}
 									title={r.owner?.name || "Fără proprietar"}
 									detail={r.km != null ? fmtKm(r.km) : null}
@@ -136,13 +154,13 @@ export function VehiclesPage() {
 						{visible.length > 120 && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3 xl:col-span-4">Primele 120 din {visible.length}. Caută ca să le găsești pe celelalte.</p>}
 					</div>
 				) : (
-					<EmptyState icon={CarFront} title="Nicio mașină pentru filtrul ales" action={<Button onClick={() => openSheet("vehicle")}>Adaugă mașină</Button>} />
+					emptyState
 				)
 			) : (
 			<DataList
 				items={visible}
 				getKey={(r) => r.vehicle.id}
-				empty={<EmptyState icon={CarFront} title="Nicio mașină pentru filtrul ales" action={<Button onClick={() => openSheet("vehicle")}>Adaugă mașină</Button>} />}
+				empty={emptyState}
 				header={
 					<ListHeader cols="md:grid-cols-[minmax(0,1.2fr)_120px_minmax(0,1fr)_110px_minmax(0,1fr)]">
 						<span>Mașină</span>

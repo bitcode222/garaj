@@ -2,8 +2,9 @@ import { useGlass } from "@/components/ds/glass";
 import { MakeLogo } from "@/components/ds/make-logo";
 import { Plate } from "@/components/ds/plate";
 import { formatPlate } from "@/domain/vehicle";
-import { makeColor, makeCover, makeInk } from "@/lib/colors";
+import { makeColor, makeCover, makeInk, makeSolid } from "@/lib/colors";
 import { cn } from "@/lib/utils";
+import { Breadcrumbs } from "./breadcrumbs";
 
 // The car's colour (docs/DESIGN.md §1, rule 1): a job, a car and their pages take the make's colour, the way a
 // podcast takes its artwork's. These are the pieces that carry it.
@@ -14,16 +15,16 @@ export function makeArt(make) {
 }
 
 /** A square of the make's colour with its logo, for list rows and cards. `reverse` turns the gradient round (dark
- * corner first), so the tile still stands out when it sits on the car's own cover. */
-export function MakeTile({ make, size = 40, reverse = false, className }) {
+ * corner first), so the tile still stands out when it sits on the car's own cover. `solid`: one flat colour. */
+export function MakeTile({ make, size = 40, reverse = false, solid = false, className }) {
 	const [a, b] = reverse ? [makeCover(make), makeColor(make)] : [makeColor(make), makeCover(make)];
 	return (
 		<span
 			aria-hidden
 			className={cn("inline-flex shrink-0 items-center justify-center", className)}
-			style={{ width: size, height: size, borderRadius: size * 0.26, background: `linear-gradient(135deg, ${a}, ${b})`, color: makeInk(make) }}
+			style={{ width: size, height: size, borderRadius: size * 0.26, background: solid ? makeSolid(make) : `linear-gradient(135deg, ${a}, ${b})`, color: makeInk(make) }}
 		>
-			<MakeLogo make={make} className="text-current" style={{ width: size * 0.56, height: size * 0.56 }} />
+			<MakeLogo make={make} className="text-current" style={{ width: size * (solid ? 0.68 : 0.56), height: size * (solid ? 0.68 : 0.56) }} />
 		</span>
 	);
 }
@@ -46,22 +47,21 @@ export function MakeArt({ make, size = 120, className }) {
  * next step (white on the colour). `menu` is the round "…" beside it.
  */
 /** `statusColor` paints the status label in a state's colour (a booking still to accept: STATE.wait); grey glass otherwise. */
-/** The dashboard carousels' covers: 280 wide, a third taller than wide (4:3). */
-export const COVER_WIDTH = 280;
-export const COVER_HEIGHT = Math.round((COVER_WIDTH * 4) / 3);
-
-export function CarCover({ make, car, plate, code, status, statusColor, eyebrow, title, detail, action, menu, onOpen, outline = false, width = 238, height = 280, className }) {
+/** `solid`: flat colours, the art in the make's own shade on its deeper one, as wide as its place and a third taller (Azi's Lucrări). */
+export function CarCover({ make, car, plate, code, status, statusColor, eyebrow, title, detail, action, menu, onOpen, outline = false, selected = false, solid = false, width = 238, height = 280, className }) {
 	const ink = makeInk(make);
 	const art = Math.round(height * 0.5);
+	const box = solid ? undefined : { width, height };
 	return (
 		<article
 			data-card
-			className={cn("relative flex shrink-0 flex-col gap-0.5 rounded-[14px] p-3", outline && "bg-card text-foreground [outline:1.5px_dashed_color-mix(in_srgb,var(--foreground)_25%,transparent)] [outline-offset:-1.5px]", className)}
-			style={outline ? { width, height } : { width, height, background: makeCover(make), color: ink }}
+			data-selected={selected || undefined}
+			className={cn("relative flex shrink-0 flex-col gap-0.5 rounded-[14px] p-3", solid && "aspect-[3/4] min-w-0", outline && "cover-outline bg-card text-foreground", selected && "cover-selected", className)}
+			style={outline ? box : { ...box, background: makeCover(make), color: ink }}
 		>
 			<button type="button" onClick={onOpen} className={cn("flex min-h-0 flex-1 flex-col gap-0.5 text-left outline-none focus-visible:ring-2 rounded-[10px]", outline ? "focus-visible:ring-ring" : "focus-visible:ring-white/70")}>
-				<span className="relative mb-2 flex shrink-0 items-center justify-center rounded-[9px]" style={{ height: art, background: makeArt(make), color: ink }}>
-					<MakeLogo make={make} className="-translate-y-2 text-current" style={{ width: art * 0.46, height: art * 0.46 }} />
+				<span className={cn("relative flex shrink-0 items-center justify-center rounded-[9px]", solid ? "mb-3.5 aspect-[4/3] max-h-[62%] w-full" : "mb-2")} style={solid ? { background: makeSolid(make) } : { height: art, background: makeArt(make), color: ink }}>
+					<MakeLogo make={make} className={cn("text-current", solid ? "aspect-square h-auto w-[34%]" : "-translate-y-2")} style={solid ? undefined : { width: art * 0.46, height: art * 0.46 }} />
 					{code && (
 						<span translate="no" className="absolute top-2.5 left-2.5 rounded-[5px] bg-black/30 px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] whitespace-nowrap text-white tabular-nums">
 							{code}
@@ -75,11 +75,11 @@ export function CarCover({ make, car, plate, code, status, statusColor, eyebrow,
 					<CarLine car={car} plate={plate} className="absolute right-2.5 bottom-2.5 left-2.5 text-[12.5px]" />
 				</span>
 				{eyebrow && <span className="truncate text-[11px] font-semibold tracking-[0.05em] uppercase opacity-70">{eyebrow}</span>}
-				<span className="cover-title line-clamp-2 text-[15px] leading-tight font-semibold">{title}</span>
-				{detail && <span className="truncate text-[12.5px] opacity-70">{detail}</span>}
+				<span className={cn("cover-title line-clamp-2 leading-tight font-semibold", solid ? "px-1.5 text-[17px]" : "text-[15px]")}>{title}</span>
+				{detail && <span className={cn("truncate text-[12.5px]", solid ? "mt-1 px-1.5 font-medium opacity-80" : "opacity-70")}>{detail}</span>}
 			</button>
 			{(action || menu) && (
-				<div className="flex items-center gap-2 pt-2.5">
+				<div className={cn("flex items-center gap-2 pt-2.5", solid && "justify-between px-1.5 pb-1")}>
 					{action}
 					{menu}
 				</div>
@@ -133,17 +133,23 @@ export function CoverIconButton({ icon: Icon, label, light, large, href, ref, ..
 
 /**
  * The head of a car's page (a job, an estimate, the car itself): the cover colour fading into the page, the logo on
- * its art, then the plate and status, an eyebrow, the title, a line of facts and the actions.
+ * its art, then the plate and status, an eyebrow, the title, a line of facts and the actions. `solid`: one flat colour
+ * with a clean bottom edge instead of the fade. `trail`: the page's breadcrumb (ds/breadcrumbs.jsx), on the page
+ * above the colour (owner, 16 Dec 2026); the colour then starts below it instead of at the top edge.
  */
-export function CarHeader({ make, plate, status, eyebrow, title, facts, actions, footer, back, className }) {
-	return (
+export function CarHeader({ make, plate, status, eyebrow, title, facts, actions, footer, back, className, contentClassName, rowClassName, logoSize = 104, solid = false, trail }) {
+	const header = (
 		<header
-			className={cn("-mx-4 -mt-4 px-4 pt-5 pb-10 md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8", className)}
-			style={{ background: `linear-gradient(to bottom, ${makeCover(make)} 0, ${makeCover(make)} 72%, var(--background) 100%)`, color: makeInk(make) }}
+			className={cn("-mx-4 -mt-4 px-4 pt-[calc(1.25rem+var(--safe-top))] md:pt-5", solid ? "pb-7" : "pb-10", "md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8", trail && "md:mt-0 lg:mt-0", className)}
+			style={{ background: solid ? makeCover(make) : `linear-gradient(to bottom, ${makeCover(make)} 0, ${makeCover(make)} 72%, var(--background) 100%)`, color: makeInk(make) }}
 		>
-			{back}
-			<div className="flex flex-col gap-5 md:flex-row md:items-center md:gap-6">
-				<MakeArt make={make} size={104} className="hidden md:inline-flex" />
+			{/* `contentClassName` narrows the content to the page's column while the colour stays full width. */}
+			<div className={contentClassName}>
+			{back && <div className={trail ? "md:hidden" : undefined}>{back}</div>}
+			{/* `rowClassName` replaces the logo-beside-text row, e.g. with the page's column grid. */}
+			<div className={rowClassName ?? "flex flex-col gap-5 md:flex-row md:items-center md:gap-6"}>
+				<MakeArt make={make} size={64} className="md:hidden" />
+				<MakeArt make={make} size={logoSize} className="hidden md:inline-flex" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1.5">
 					<div className="flex flex-wrap items-center gap-2">
 						{plate && <Plate value={plate} size="sm" />}
@@ -156,6 +162,17 @@ export function CarHeader({ make, plate, status, eyebrow, title, facts, actions,
 					{footer}
 				</div>
 			</div>
+			</div>
 		</header>
+	);
+	if (!trail) return header;
+	// The trail sits on the page above the colour on a tablet or desktop; the phone keeps its "‹ Back".
+	return (
+		<div>
+			<div className={cn("md:-mt-2 md:mb-3", contentClassName)}>
+				<Breadcrumbs items={trail} className="-ml-1" />
+			</div>
+			{header}
+		</div>
 	);
 }

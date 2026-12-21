@@ -17,7 +17,12 @@ const nextConfig = {
 const devConfig = {
   ...nextConfig,
   output: undefined,
-  rewrites: async () => [{ source: "/api/shop/:path*/", destination: "http://localhost:8787/api/shop/:path*" }],
+  rewrites: async () => [
+    { source: "/api/shop/:path*/", destination: "http://localhost:8787/api/shop/:path*" },
+    // The storefront is plain files in public/service/; nginx and the Worker serve its index.html for /service/, the dev
+    // server needs telling.
+    { source: "/service/", destination: "/service/index.html" },
+  ],
 };
 
 const configFor = (phase) => (phase === PHASE_DEVELOPMENT_SERVER ? devConfig : nextConfig);

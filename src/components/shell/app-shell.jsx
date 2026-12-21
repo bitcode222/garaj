@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { ChevronRight, ChevronsUpDown, Database, Palette, PanelLeftClose, PanelLeftOpen, Plus, Search, Store } from "lucide-react";
+import { ChevronsUpDown, Database, LockKeyhole, Palette, PanelLeftClose, PanelLeftOpen, Plus, Search, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -32,6 +32,8 @@ import { QuickCreate } from "./quick-create";
 import { NavGlide } from "./nav-glide";
 import { openCommandMenu } from "./command-state";
 import { AccountMenu } from "./account-menu";
+import { AdminPinDialog } from "./admin-pin";
+import { useAccess } from "@/lib/access";
 import { ThemeToggle } from "./theme-toggle";
 import { KeyHint } from "@/components/ds/blocks";
 import { Glass } from "@/components/ds/glass";
@@ -168,22 +170,17 @@ function useGlideTarget(pathname) {
 const glyphColor = (item, selected) => (selected && item.area !== AREA.azi ? { color: item.area } : undefined);
 
 /**
- * The desktop side nav: the shop, search, one compact list with its groups set apart by a gap, and one pane of liquid
+ * The desktop side nav: the shop, one compact list with its groups set apart by a gap, and one pane of liquid
  * glass that glides to the route you pick.
  */
 function Sidebar({ pathname, badges, shopName, demo }) {
 	const groups = [...new Set(NAV.map((item) => item.group))];
-	const openSearch = useOpenSearch();
 	const [target, pick] = useGlideTarget(pathname);
+	const { can } = useAccess();
 	return (
 		<aside data-shell="sidebar" className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r bg-[color-mix(in_srgb,var(--background)_60%,var(--card))] lg:flex">
 			<div className="space-y-1.5 px-2 pt-2 pb-2">
 				<ShopMenu shopName={shopName} demo={demo} />
-				<button type="button" onClick={openSearch} className="flex h-[30px] w-full min-w-0 items-center gap-2 rounded-[8px] bg-foreground/[0.05] px-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground">
-					<Search className="size-4 shrink-0" aria-hidden />
-					<span className="flex-1 truncate text-left">Caută</span>
-					<KeyHint>⌘K</KeyHint>
-				</button>
 			</div>
 			<nav className="flex-1 overflow-y-auto px-2 pb-2" aria-label="Navigare principală">
 				<div className="relative space-y-2.5">
@@ -203,6 +200,7 @@ function Sidebar({ pathname, badges, shopName, demo }) {
 										>
 											<item.glyph weight={selected ? "fill" : "regular"} className={cn("size-[17px] shrink-0", !selected && "text-muted-foreground")} style={glyphColor(item, selected)} aria-hidden />
 											<span className="flex-1 truncate">{item.label}</span>
+											{item.admin && !can(item.admin) && <LockKeyhole className="size-3 text-muted-foreground" aria-label="doar pentru administrator" />}
 											{countPill(count, item.urgent)}
 										</Link>
 									</li>
@@ -236,9 +234,6 @@ function Rail({ pathname, badges }) {
 				<LogoMark />
 			</Link>
 			<div className="mb-3 flex flex-col gap-1.5">
-				<Button variant="ghost" size="icon" onClick={openCommandMenu} aria-label="Caută">
-					<Search />
-				</Button>
 				<QuickCreate side="right">
 					<Button size="icon" aria-label="Nou">
 						<Plus />
@@ -289,7 +284,7 @@ const tabClass = (active) =>
 		active ? "bg-foreground/[0.07] text-brand" : "text-foreground",
 	);
 
-/** The phone's tab bar, as the iPhone app's: a floating glass capsule, Azi · Atelier · Agendă · Registru · Căutare. */
+/** The phone's tab bar, as the iPhone app's: a floating glass capsule, Azi · Lucrări · Agendă · Registru · Căutare. */
 function TabBar({ pathname, badges }) {
 	// Agendă opens where it was left; the first time on the Listă, as the iPhone's.
 	const [programari] = useLocalPreference(PROGRAMARI_KEY, "/appointments/", PROGRAMARI_PAGES);
@@ -351,27 +346,31 @@ function TabBar({ pathname, badges }) {
 	);
 }
 
-/** Desktop and tablet: a thin bar over the page, with where you are, the black "Nou" and the account. It scrolls with the page. */
-function Toolbar({ pathname }) {
-	const item = NAV.find((entry) => isActive(entry, pathname));
-	const group = item && item.group !== NAV[0].group ? item.group : null;
+/**
+ * Desktop and tablet: a thin bar over the page: the search on the left (⌘K), "Nou" and the account on the right
+ * (owner, 15 Dec 2026). Where you are is the page's own breadcrumb, at the top of its header. It scrolls with the page.
+ */
+function Toolbar() {
+	const openSearch = useOpenSearch();
 	return (
-		<div data-print="hide" className="hidden h-12 items-center gap-2 border-b bg-card px-4 md:flex lg:px-6">
-			<p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[13px] text-muted-foreground">
-				{group && (
-					<>
-						<span>{group}</span>
-						<ChevronRight className="size-3.5" aria-hidden />
-					</>
-				)}
-				<span className="font-medium text-foreground">{item?.label ?? "Garaj"}</span>
-			</p>
-			<QuickCreate>
-				<Button size="sm" aria-label="Nou">
-					<Plus /> Nou
-				</Button>
-			</QuickCreate>
-			<AccountMenu className="size-8 border bg-card hover:bg-accent" />
+		<div data-print="hide" className="hidden h-12 items-center gap-3 border-b bg-card px-4 md:flex lg:px-6">
+			<button
+				type="button"
+				onClick={openSearch}
+				className="flex h-8 w-full max-w-sm min-w-0 items-center gap-2 rounded-[8px] border bg-background px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+			>
+				<Search className="size-4 shrink-0" aria-hidden />
+				<span className="flex-1 truncate text-left">Caută clienți, mașini, lucrări…</span>
+				<KeyHint>⌘K</KeyHint>
+			</button>
+			<div className="ml-auto flex items-center gap-2">
+				<QuickCreate>
+					<Button size="sm" aria-label="Nou">
+						<Plus /> Nou
+					</Button>
+				</QuickCreate>
+				<AccountMenu className="size-8 border bg-card hover:bg-accent" />
+			</div>
 		</div>
 	);
 }
@@ -390,7 +389,7 @@ export function AppShell({ children }) {
 	useLayoutEffect(() => {
 		applySidebar(readSidebar());
 	}, [pathname]);
-	// ⌘K (Ctrl+K elsewhere) opens the search from anywhere, as the sidebar's field says.
+	// ⌘K (Ctrl+K elsewhere) opens the search from anywhere, as the top bar's field says.
 	useEffect(() => {
 		const onKey = (event) => {
 			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -409,13 +408,14 @@ export function AppShell({ children }) {
 				id="main"
 				className="min-h-dvh pt-[var(--safe-top)] pb-[calc(var(--tabbar-h)+var(--safe-bottom))] md:pt-0 md:pb-0 md:pl-16 lg:pl-52"
 			>
-				<Toolbar pathname={pathname} />
+				<Toolbar />
 				<PageTransition>{children}</PageTransition>
 				<RunningJobBar />
 			</main>
 			<TabBar pathname={pathname} badges={badges} />
 			<CommandMenu />
 			<GlobalSheets />
+			<AdminPinDialog />
 		</>
 	);
 }

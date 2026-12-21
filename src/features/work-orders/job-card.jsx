@@ -61,7 +61,7 @@ export function JobMenu({ order, customer, onOpen, children }) {
 }
 
 /**
- * A job as a card (Atelier): the car's tile, the job and car, its status and plate, one line of what is going on,
+ * A job as a card (Lucrări): the car's tile, the job and car, its status and plate, one line of what is going on,
  * then the next step and the round buttons. `small` keeps the head only (the board's columns).
  */
 export function JobCard({ order, vehicle, customer, staffId, onOpen, small = false, selected = false, className, ...props }) {

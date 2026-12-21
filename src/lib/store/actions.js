@@ -122,6 +122,7 @@ export function saveVehicle(input) {
 		vin: "",
 		make: "",
 		model: "",
+		bodyType: "",
 		engine: "",
 		fuel: "",
 		year: null,
@@ -179,7 +180,7 @@ function saveSimple(collection, input, label, defaults = {}) {
 		...existing,
 		...input,
 		name,
-		id: existing?.id ?? uid(),
+		id: existing?.id ?? input.id ?? uid(),
 		createdAt: existing?.createdAt ?? t,
 		updatedAt: t,
 	};
@@ -223,6 +224,12 @@ export function assignToLane({ appointmentId, workOrderId }, field, laneId) {
 		} else changes.workOrders = { put: [logged(order, { ...order, [field]: laneId, updatedAt: t })] };
 	}
 	commit(changes);
+}
+
+/** A service shown on the storefront or kept off it (Pagina publică). */
+export function setServicePublic(id, shown) {
+	const service = mustGet("services", id, "Serviciul");
+	commit({ services: { put: [{ ...service, public: Boolean(shown), updatedAt: now() }] } });
 }
 
 export function deleteCatalogItem(collection, id) {
@@ -910,6 +917,24 @@ export function recordPayment(invoiceId, { amount, method = "cash", date = today
 
 export function deletePayment(id) {
 	commit({ payments: { del: [id] } });
+}
+
+// ── messages ─────────────────────────────────────────────────────────────────
+// What customers write (docs/INBOX.md): { id, channel: sms · whatsapp · email · review, direction: in · out,
+// customerId, vehicleId, appointmentId, workOrderId, from, subject, text, rating, receivedAt, readAt, handledAt }.
+// Nothing receives them yet; the demo shop has a few so Azi shows how they will look.
+
+/** A customer's message was seen (opened in Azi). */
+export function markMessageRead(id) {
+	const message = getState().messages[id];
+	if (!message || message.readAt) return;
+	commit({ messages: { put: [{ ...message, readAt: now() }] } });
+}
+
+/** A message was dealt with (answered, or nothing to do); `handled: false` brings it back. */
+export function markMessageHandled(id, handled = true) {
+	const message = mustGet("messages", id, "Mesajul");
+	commit({ messages: { put: [{ ...message, readAt: message.readAt ?? now(), handledAt: handled ? now() : null }] } });
 }
 
 // ── reminders ────────────────────────────────────────────────────────────────

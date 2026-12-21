@@ -3,7 +3,7 @@
 import { PhoneCustomers } from "@/features/phone/registry-lists";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { UserPlus, Users } from "lucide-react";
 import { EmptyState, Initials, Money } from "@/components/ds/data";
@@ -47,7 +47,15 @@ export function CustomersPage() {
 	const workOrders = useCollection("workOrders");
 	const invoices = useCollection("invoices");
 	const payments = useCollection("payments");
-	const [filter, setFilter] = useState("all");
+	// `?tip=person|company`: a customer's breadcrumb opens the list on that kind (owner, 15 Dec 2026).
+	const tip = useSearchParams().get("tip");
+	const kind = tip === "person" || tip === "company" ? tip : null;
+	const [filter, setFilter] = useState(kind ?? "all");
+	const [seenKind, setSeenKind] = useState(kind);
+	if (kind !== seenKind) {
+		setSeenKind(kind);
+		if (kind) setFilter(kind);
+	}
 	const [look, lookSwitch] = useViewSwitch(PEOPLE_LOOK_KEY, PEOPLE_LOOKS);
 	const [query, setQuery] = useState("");
 	const deferred = useDeferredValue(query);

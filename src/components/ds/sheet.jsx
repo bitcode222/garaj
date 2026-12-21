@@ -2,7 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowLeftIcon, ChevronLeftIcon, Maximize2, XIcon } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MakeTile } from "@/components/ds/car";
 import { Glass } from "@/components/ds/glass";
 import { MakeLogo } from "@/components/ds/make-logo";
@@ -15,6 +15,12 @@ import { cn } from "@/lib/utils";
 
 /** Position in the global sheet stack. A sheet above another reuses the scrim below it. */
 export const SheetDepth = createContext(0);
+
+/**
+ * True on a record's own route (the `sheets` flag off, src/lib/flags.js): its sheet renders in the page, in a centred
+ * column under the app's bar, instead of as a dialog over it. Back and ✕ call `onOpenChange(false)`, which leaves the route.
+ */
+export const SheetAsPage = createContext(false);
 
 /**
  * A sheet reached by walking a visit's records (docs/VISIT-FLOW.md D4): the side it comes in
@@ -144,6 +150,95 @@ function bounceThroughScrollLock(el) {
  * pop up before the user chooses a field. A record's sheet passes its `kind` (the title in its colour, after its
  * KindMark) and its `state` (a StateTag beside the title), docs/RECORD-COLORS.md.
  */
+const SHEET_WIDTH_KEY = "garaj.sheet-width";
+const SHEET_WIDTH_MIN = 448;
+const SHEET_WIDTH_STEP = 24;
+const sheetWidthMax = () => Math.max(SHEET_WIDTH_MIN, Math.min(window.innerWidth - 96, 1200));
+const clampSheetWidth = (px) => Math.round(Math.min(sheetWidthMax(), Math.max(SHEET_WIDTH_MIN, px)));
+
+function applySheetWidth(px) {
+	if (px == null) document.documentElement.style.removeProperty("--sheet-w");
+	else document.documentElement.style.setProperty("--sheet-w", `${px}px`);
+}
+
+function saveSheetWidth(px) {
+	try {
+		if (px == null) localStorage.removeItem(SHEET_WIDTH_KEY);
+		else localStorage.setItem(SHEET_WIDTH_KEY, String(px));
+	} catch {
+		// the width simply lasts until the page reloads
+	}
+}
+
+/** The grip on a side sheet's left edge: drag or use the arrow keys to resize, double-click for the default. Remembered on this device. */
+function SheetResizeHandle() {
+	const panelWidth = useRef(null);
+	const [value, setValue] = useState(null);
+
+	useLayoutEffect(() => {
+		let saved = null;
+		try {
+			saved = Number(localStorage.getItem(SHEET_WIDTH_KEY)) || null;
+		} catch {
+			// no saved width
+		}
+		if (saved) applySheetWidth(clampSheetWidth(saved));
+	}, []);
+
+	const current = (element) => element.parentElement.getBoundingClientRect().width;
+	const set = (px) => {
+		const next = clampSheetWidth(px);
+		panelWidth.current = next;
+		applySheetWidth(next);
+		setValue(next);
+		return next;
+	};
+	const finish = (event) => {
+		if (panelWidth.current == null || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+		event.currentTarget.releasePointerCapture(event.pointerId);
+		saveSheetWidth(panelWidth.current);
+		document.body.style.removeProperty("user-select");
+	};
+	return (
+		<div
+			role="separator"
+			aria-orientation="vertical"
+			aria-label="Lățimea panoului"
+			aria-valuemin={SHEET_WIDTH_MIN}
+			aria-valuenow={value ?? undefined}
+			tabIndex={0}
+			title="Trage ca să schimbi lățimea"
+			className="sheet-handle absolute inset-y-0 left-0 z-20 hidden w-6 cursor-ew-resize touch-none items-center justify-center outline-none md:flex"
+			onPointerDown={(event) => {
+				if (event.button !== 0) return;
+				event.preventDefault();
+				event.currentTarget.setPointerCapture(event.pointerId);
+				panelWidth.current = current(event.currentTarget);
+				document.body.style.userSelect = "none";
+			}}
+			onPointerMove={(event) => {
+				if (event.currentTarget.hasPointerCapture(event.pointerId)) set(window.innerWidth - event.clientX);
+			}}
+			onPointerUp={finish}
+			onPointerCancel={finish}
+			onDoubleClick={() => {
+				panelWidth.current = null;
+				applySheetWidth(null);
+				saveSheetWidth(null);
+				setValue(null);
+			}}
+			onKeyDown={(event) => {
+				if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+				event.preventDefault();
+				const width = current(event.currentTarget);
+				saveSheetWidth(set(width + (event.key === "ArrowLeft" ? SHEET_WIDTH_STEP : -SHEET_WIDTH_STEP)));
+			}}
+		>
+			<span aria-hidden className="sheet-handle-pill" />
+		</div>
+	);
+}
+
 /**
  * A side panel (a full screen on a phone). A record of a visit passes its `bar` (the visit bar, docs/VISIT-BAR.md) and
  * its car's `make`: the bar opens the header, the title is the car with the record's number, after the maker's logo,
@@ -165,6 +260,8 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 	const swipe = useSwipeDismiss(open, onOpenChange);
 	// From tablet up a car's top bar sits above its colour, on the sheet; on a phone it stays on the colour and takes its ink.
 	const wide = useMediaQuery("(min-width: 48rem)");
+	// Shown as a record's own page (SheetAsPage), not over one: no dialog, the page scrolls, Back leaves the route.
+	const page = useContext(SheetAsPage);
 	const barOnColor = Boolean(carClass) && !wide;
 	const glassPreset = barOnColor ? "clear" : "pill";
 	// The head: back, the sheet's controls and close, then the title (a car's: CarHead).
@@ -183,6 +280,7 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 								onClick={() => (motion.back ? motion.back() : onOpenChange(false))}
 								className={cn(
 									"flex h-11 items-center gap-0.5 rounded-md pr-3 pl-1.5 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:bg-accent md:h-9 md:pl-2 md:text-sm md:gap-1",
+									// On its own route the breadcrumb above is the way back on a tablet or desktop (owner, 15 Dec 2026).
 									depth === 0 && !motion.back && "md:hidden",
 								)}
 								aria-label="Înapoi"
@@ -199,7 +297,7 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 										Toate detaliile
 									</Glass>
 								)}
-								<Glass as={DialogPrimitive.Close} preset={glassPreset} className={cn(SHEET_GLASS, "size-10 max-md:hidden")} aria-label="Închide">
+								<Glass as={DialogPrimitive.Close} preset={glassPreset} className={cn(SHEET_GLASS, "size-10 max-md:hidden", page && "hidden")} aria-label="Închide">
 									<XIcon className="size-4" />
 								</Glass>
 							</div>
@@ -233,12 +331,29 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 						)}
 					</div>
 	);
+	if (page)
+		return (
+			// The Root only gives Title, Description and Close their context; nothing is portalled or locked.
+			<DialogPrimitive.Root open modal={false} onOpenChange={onOpenChange}>
+				<div className={cn("sheet-panel mx-auto w-full max-w-[52rem] text-card-foreground", car && "sheet-a", className)}>
+					{head}
+					<div className={car ? "sheet-a-body px-(--sheet-gutter) pt-2 pb-10 md:pb-[76px]" : "px-10 pb-10"}>
+						<SheetDepth.Provider value={depth + 1}>{children}</SheetDepth.Provider>
+					</div>
+					{footer && !car && (
+						<div className={cn("sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:px-10 md:pb-5 [&>*]:max-md:flex-1", footerClassName)}>
+							{footer}
+						</div>
+					)}
+				</div>
+			</DialogPrimitive.Root>
+		);
 	return (
 		<DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
 			<DialogPrimitive.Portal>
-				{/* Radix mounts its scroll lock in the Overlay, so stacked sheets need one too (unblurred) or they cannot scroll. */}
+				{/* Radix mounts its scroll lock in the Overlay, so stacked sheets need one too (untinted) or they cannot scroll. */}
 					{/* Walking keeps one scrim: the arriving record's shows at once, the leaving one's goes at once. */}
-					<DialogPrimitive.Overlay className={cn("scrim", depth === 0 && "sheet-blur", motion.enter && "data-[state=open]:animate-none", motion.leave && "data-[state=closed]:hidden")} />
+					<DialogPrimitive.Overlay className={cn("scrim", depth === 0 && "sheet-tint", motion.enter && "data-[state=open]:animate-none", motion.leave && "data-[state=closed]:hidden")} />
 				<DialogPrimitive.Content
 					ref={contentRef}
 					tabIndex={-1}
@@ -254,8 +369,9 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 					onPointerDownOutside={(event) => event.target?.closest?.("[data-sonner-toaster]") && event.preventDefault()}
 					onInteractOutside={(event) => event.target?.closest?.("[data-sonner-toaster]") && event.preventDefault()}
 					className={cn(
+						"sheet-panel",
 						car && "sheet-a",
-						"fixed z-50 flex flex-col bg-card text-card-foreground shadow-[0_0_48px_0_oklch(0_0_0/0.06)] outline-none dark:shadow-[0_0_48px_0_rgb(0_0_0/0.35)]",
+						"fixed z-50 flex flex-col bg-background text-card-foreground shadow-[0_0_56px_0_rgb(0_0_0/0.22)] outline-none dark:shadow-[0_0_56px_0_rgb(0_0_0/0.6)]",
 						// Phone: a full-height screen that pushes in from the right, lifted above the keyboard.
 						"inset-x-0 bottom-(--kb) h-(--vvh) max-h-dvh duration-300",
 						walked
@@ -264,14 +380,16 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 						// md and up: a side panel.
 						"md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:max-h-none md:w-full md:border-l dark:border-white/[0.06]",
 						// A car's sheet is 40 rem (640 px) wide (owner, 21 Nov 2026); other sheets 42 rem.
-						car ? "md:max-w-[40rem]" : "md:max-w-2xl",
-						// Centred (Recepție in Atelier "Etape", docs/DESIGN.md §4): a card in the middle of the window, md and up.
+						// Side sheets follow the width dragged on their handle (`--sheet-w`).
+						centered ? (car ? "md:max-w-[40rem]" : "md:max-w-2xl") : car ? "md:max-w-[min(var(--sheet-w,40rem),calc(100vw-6rem))]" : "md:max-w-[min(var(--sheet-w,42rem),calc(100vw-6rem))]",
+						// Centred (Recepție in Lucrări "Etape", docs/DESIGN.md §4): a card in the middle of the window, md and up.
 						centered &&
 							"md:inset-auto md:top-[5vh] md:left-1/2 md:h-auto md:max-h-[90dvh] md:-translate-x-1/2 md:overflow-hidden md:rounded-2xl md:border md:[--tw-enter-translate-x:0] md:[--tw-exit-translate-x:0] md:data-[state=closed]:zoom-out-95 md:data-[state=open]:zoom-in-95",
 						depth > 0 && "shadow-[0_0_0_1px_var(--border),-16px_0_40px_-12px_oklch(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06),-16px_0_40px_-12px_oklch(0_0_0/0.15)]",
 						className,
 					)}
 				>
+					{!centered && <SheetResizeHandle />}
 					{!car && head}
 					<div ref={bounceThroughScrollLock} className="min-h-0 flex-1 overflow-y-scroll overscroll-contain">
 						{/* A car's head scrolls away with its body (owner, 20 Nov 2026); other sheets keep theirs fixed. */}
@@ -282,7 +400,7 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 						</div>
 					</div>
 					{footer && !car && (
-						<div className={cn("flex shrink-0 flex-wrap justify-end gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:px-6 md:pb-5 [&>*]:max-md:flex-1", footerClassName)}>
+						<div className={cn("flex shrink-0 flex-wrap justify-end gap-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] md:px-6 md:pb-5 [&>*]:max-md:flex-1", footerClassName)}>
 							{footer}
 						</div>
 					)}
