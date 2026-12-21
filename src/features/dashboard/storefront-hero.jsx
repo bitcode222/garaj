@@ -18,7 +18,7 @@ import styles from "./storefront-hero.module.css";
 // numbers are domain/storefront-stats.js; the requests' line opens the rest of them.
 
 const STOREFRONT = "/service/";
-// The same page, embed=1: no live socket, no minute timer, so the window costs one page load while it is on screen.
+// The same page, embed=1: no live socket, no minute timer, so the window costs one page load.
 const EMBED = "/service/?embed=1";
 const EDIT = "/storefront/";
 const FRAME_WIDTH = 1280;
@@ -194,31 +194,25 @@ function RequestsDialog({ open, onOpenChange, stats, demo }) {
 	);
 }
 
-/** The public page itself, scaled into the window. It mounts only while the card is on screen and the tab is showing. */
+/** The public page itself, scaled into the window. It loads the first time the card is on screen, then stays:
+ *  embed=1 keeps nothing running, and unloading it made the page reload on every scroll back. */
 function LivePage() {
 	const ref = useRef(null);
 	const [on, setOn] = useState(false);
 	const [scale, setScale] = useState(0.3);
 	useEffect(() => {
 		const el = ref.current;
-		const seen = { inView: false, showing: !document.hidden };
-		const update = () => setOn(seen.inView && seen.showing);
 		const observer = new IntersectionObserver(([entry]) => {
-			seen.inView = entry.isIntersecting;
-			update();
+			if (!entry.isIntersecting) return;
+			setOn(true);
+			observer.disconnect();
 		});
 		const sizer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / FRAME_WIDTH));
-		const onVisibility = () => {
-			seen.showing = !document.hidden;
-			update();
-		};
 		observer.observe(el);
 		sizer.observe(el);
-		document.addEventListener("visibilitychange", onVisibility);
 		return () => {
 			observer.disconnect();
 			sizer.disconnect();
-			document.removeEventListener("visibilitychange", onVisibility);
 		};
 	}, []);
 	return (
