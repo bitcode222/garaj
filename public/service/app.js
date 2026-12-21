@@ -797,7 +797,8 @@ async function loadProfile({ view = false } = {}) {
 		state.profile = readPreview() ?? state.profile;
 		return paintProfile();
 	}
-	// ?view=1 only on the page's first load: that is the storefront's view count (docs/STOREFRONT.md).
+	// ?view=1 only on the page's first load: that is the storefront's view count (docs/STOREFRONT.md). The shop's own
+	// window on Azi (embed=1) is not a visit.
 	state.profile = await api(view ? "/profile?view=1" : "/profile");
 	paintProfile();
 }
@@ -883,7 +884,7 @@ function route({ keepScroll = false } = {}) {
 		return begin();
 	}
 	try {
-		const [, me] = await Promise.all([loadProfile({ view: true }), api("/me").catch(() => ({ customer: null }))]);
+		const [, me] = await Promise.all([loadProfile({ view: !EMBED }), api("/me").catch(() => ({ customer: null }))]);
 		state.me = me;
 		paintNav();
 		begin();
