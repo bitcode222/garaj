@@ -68,6 +68,7 @@ export const MAKE_COLORS = {
 const NEUTRAL = "#5c616b";
 // Yellow makes stay light, with black text on them.
 const LIGHT = new Set(["renault", "opel"]);
+const DEEP = new Set(["audi", "hyundai", "kia", "volvo", "mazda"]);
 
 /** The make's own colour; a neutral grey for makes without one. */
 export function makeColor(make) {
@@ -77,6 +78,14 @@ export function makeColor(make) {
 /** The cover: the make's colour deepened so white text reads on it (yellow makes barely). */
 export function makeCover(make) {
 	return `color-mix(in srgb, ${makeColor(make)} ${LIGHT.has(logoKey(make)) ? 92 : 68}%, #000)`;
+}
+
+/** The flat art of a solid cover (Azi's Lucrări, owner, 21 Dec 2026): the make's own colour, brighter than the card around it. */
+export function makeSolid(make) {
+	const key = logoKey(make);
+	if (LIGHT.has(key)) return `color-mix(in srgb, ${makeColor(make)} 78%, #ffe45c)`;
+	// Near-black makes are lifted a little, or the art would melt into its card.
+	return DEEP.has(key) ? `color-mix(in srgb, ${makeColor(make)} 86%, #ffffff)` : makeColor(make);
 }
 
 /** Text and icons on the cover. */

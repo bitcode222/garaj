@@ -5,9 +5,9 @@
 
 ## What is built
 
-- Azi's first section ([today-section.jsx](../src/features/dashboard/today-section.jsx)): the list of what waits, one row per
-  person, the most urgent first ([today-feed.js](../src/domain/today-feed.js)), the chosen row as a card with its actions,
-  the day's numbers at the bottom.
+- Azi's second section ([today-section.jsx](../src/features/dashboard/today-section.jsx)): categories on the left, the chosen
+  one's tickets on the right, the most urgent first ([today-feed.js](../src/domain/today-feed.js)). Mesaje is one ticket per
+  person; "Citește" opens the message whole, with the reply and every action.
 - A `messages` collection (IndexedDB v3): `{ id, channel: sms · whatsapp · email · review, direction: in · out, customerId,
   vehicleId, appointmentId, workOrderId, from, subject, text, rating, receivedAt, readAt, handledAt }`.
 - The demo shop gets five messages tied to its customers, a booking and a job, plus one from an unknown sender.

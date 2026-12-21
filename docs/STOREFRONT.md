@@ -52,9 +52,10 @@ A missed message is harmless: each client catches up when it reconnects or retur
 
 The storefront counts how many times its page is opened, one number per day (`page_views`, migration 0002), on the page's first
 profile load. It keeps no IP, cookie or visitor. The shop's app reads `/api/shop/stats` (views for 30 days, the requests and
-what became of them, how many accounts) every 5 minutes and shows them under Azi's list (`storefront-row.jsx`). Where the
-Worker does not answer, the requests come from the imported bookings and the views show as unknown. The demo shop shows
-made-up numbers.
+what became of them, how many accounts) every 5 minutes and shows them at the top of Azi (`storefront-hero.jsx`): today's
+visits and the last 14 days as a line, the month's requests, and the rest of the numbers behind that line. Beside them is
+a small drawing of the page with the shop's own texts, hours and services. Where the Worker does not answer, the requests
+come from the imported bookings and the views show as unknown. The demo shop shows made-up numbers.
 
 ## Edge cases
 

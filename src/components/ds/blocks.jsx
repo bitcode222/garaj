@@ -45,16 +45,17 @@ export function PageTitle({ title, subtitle, children, className, actions, inlin
 }
 
 /** A section's title; with `href` it reads "Title ›" and opens the whole list. */
-export function SectionHeader({ title, subtitle, href, children, className }) {
+/** `large`: a home section's title (Azi), 23 px with its grey line beside it. */
+export function SectionHeader({ title, subtitle, href, large = false, children, className }) {
 	const heading = (
-		<h2 className="flex items-center gap-0.5 text-[15.5px] font-semibold tracking-tight">
+		<h2 className={cn("flex items-center gap-0.5 font-semibold tracking-tight", large ? "text-[23px] leading-tight" : "text-[15.5px]")}>
 			{title}
 			{href && <ChevronRight className="size-4 text-muted-foreground" aria-hidden />}
 		</h2>
 	);
 	return (
-		<div className={cn("flex items-end justify-between gap-3", className)}>
-			<div className="min-w-0">
+		<div className={cn("flex justify-between gap-3", large ? "flex-wrap items-center gap-y-1" : "items-end", className)}>
+			<div className={cn("min-w-0", large && "flex flex-wrap items-baseline gap-x-3.5")}>
 				{href ? (
 					<Link href={href} className="rounded-sm outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring">
 						{heading}
@@ -62,9 +63,33 @@ export function SectionHeader({ title, subtitle, href, children, className }) {
 				) : (
 					heading
 				)}
-				{subtitle && <p className="mt-px text-[12.5px] text-muted-foreground">{subtitle}</p>}
+				{subtitle && <p className={cn("text-muted-foreground", large ? "text-[14px]" : "mt-px text-[12.5px]")}>{subtitle}</p>}
 			</div>
 			{children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+		</div>
+	);
+}
+
+/** Filters as plain words over a section, the chosen one underlined: [{ value, label, count }]. */
+export function TextFilters({ value, onChange, options, label, className }) {
+	return (
+		<div role="group" aria-label={label} className={cn("flex items-center gap-5", className)}>
+			{options.map((option) => (
+				<button
+					key={option.value}
+					type="button"
+					aria-pressed={value === option.value}
+					onClick={() => onChange(option.value)}
+					className={cn(
+						"relative inline-flex h-8 items-center gap-1.5 rounded-sm text-[14px] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11",
+						"after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-current after:opacity-0",
+						value === option.value && "font-semibold text-foreground after:opacity-100",
+					)}
+				>
+					{option.label}
+					{option.count != null && <span className="text-[13px] font-normal tabular-nums opacity-80">{option.count}</span>}
+				</button>
+			))}
 		</div>
 	);
 }

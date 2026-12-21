@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { buildTodayCategories, buildTodayFeed, feedParts } from "./today-feed.js";
+import { bookingDays, buildTodayCategories, buildTodayFeed, feedParts } from "./today-feed.js";
 
 // 16 Dec 2026, 12:00 in Bucharest.
 const now = "2026-12-16T10:00:00.000Z";
@@ -129,5 +129,27 @@ describe("buildTodayCategories", () => {
 				["reviews", ["customer:c5", "customer:c2"], 1, 0],
 			],
 		);
+	});
+});
+
+describe("bookingDays", () => {
+	const list = [booking("late", at("2026-12-15", "09:00"), "confirmed"), booking("noon", at("2026-12-16", "15:00")), booking("fri", at("2026-12-18", "10:00")), booking("ok", at("2026-12-18", "12:00"), "confirmed")];
+	const appointments = Object.fromEntries(list.map((a) => [a.id, a]));
+	const rows = (done = []) => buildTodayCategories({ now, appointments: list, done }).find((c) => c.id === "bookings").rows;
+
+	test("a page per day, late ones on today's, by time", () => {
+		const days = bookingDays({ rows: rows(), appointments, today: "2026-12-16" });
+		assert.deepEqual(days.map((d) => [d.day, d.open.map((p) => p.appointmentId)]), [["2026-12-16", ["late", "noon"]], ["2026-12-18", ["fri"]]]);
+	});
+
+	test("a confirmed booking stays on its own day, to be undone there", () => {
+		const done = [{ key: "booking:ok", kind: "booking", category: "bookings", customerId: "c-ok", label: "Confirmată", at: now }];
+		const days = bookingDays({ rows: rows(done), appointments, today: "2026-12-16" });
+		assert.deepEqual(days[1].done.map((p) => p.key), ["booking:ok"]);
+		assert.deepEqual(days[0].done, []);
+	});
+
+	test("today is there even with nothing in it", () => {
+		assert.deepEqual(bookingDays({ rows: [], today: "2026-12-16" }), [{ day: "2026-12-16", done: [], open: [] }]);
 	});
 });

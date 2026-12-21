@@ -129,3 +129,21 @@ export function buildTodayCategories({ done = [], ...sources }) {
 		return { id, rows, open: open.length, urgent: open.filter((r) => r.rank === 0 || r.rank === 4).length };
 	});
 }
+
+/**
+ * Azi's bookings day by day, for the ‹ Azi › pager: [{ day, done, open }], today first even when it is empty, then each
+ * later day that has something. `open`: a part per booking, by its time; what is late sits on today's page. `done`: the
+ * ones handled today, on their booking's own day (a confirmed booking for Friday is undone on Friday's page).
+ */
+export function bookingDays({ rows, appointments = {}, today }) {
+	const days = new Map([[today, { day: today, done: [], open: [] }]]);
+	for (const part of rows.flatMap((row) => row.parts)) {
+		const id = part.appointmentId ?? part.key.slice(part.key.indexOf(":") + 1);
+		const start = appointments[id]?.start;
+		const own = start ? dayOfInstant(start) : today;
+		const day = own < today ? today : own;
+		if (!days.has(day)) days.set(day, { day, done: [], open: [] });
+		days.get(day)[part.done ? "done" : "open"].push(part);
+	}
+	return [...days.values()].map((d) => ({ ...d, open: d.open.sort(byAt), done: d.done.sort(byAt) })).sort((a, b) => (a.day < b.day ? -1 : 1));
+}

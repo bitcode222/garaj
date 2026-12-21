@@ -11,6 +11,8 @@ import {
 	CalendarPlus,
 	CarFront,
 	Check,
+	ChevronLeft,
+	ChevronRight,
 	CircleCheck,
 	Clock3,
 	Mail,
@@ -25,17 +27,21 @@ import {
 import { MakeTile } from "@/components/ds/car";
 import { Initials } from "@/components/ds/data";
 import { PlateTag } from "@/components/ds/make-logo";
+import { StatusDot } from "@/components/ds/blocks";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatPhone, smsHref, telHref, whatsappHref } from "@/domain/customer";
 import { addDaysISO, dayOfInstant } from "@/domain/dates";
 import { confirmationMessage, reminderMessage } from "@/domain/reminders";
 import { reviewMessage } from "@/domain/review";
-import { buildTodayCategories } from "@/domain/today-feed";
+import { bookingDays, buildTodayCategories } from "@/domain/today-feed";
 import { useCan } from "@/components/ds/admin-gate";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { reminderDetail } from "@/features/reminders/reminders-page";
-import { fmtDate, fmtTime, plural } from "@/lib/format";
+import { formatInvoiceNumber } from "@/domain/invoice";
+import { TONE_COLOR } from "@/lib/colors";
+import { fmtDate, fmtTime, formatMoney } from "@/lib/format";
 import { IN_SHOP_LABEL, REMINDER_TYPES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { clearContact, dropLastReviewRequest, logContact, logReviewRequest, markMessageHandled, markMessageRead, setAppointmentStatus } from "@/lib/store/actions";
@@ -45,13 +51,14 @@ import { toast } from "@/lib/toast";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
-// Azi's first section (owner, 16 Dec 2026, laid out as the "Today" inbox he sent, then split by category): on the left the
-// page's title and the categories (Programări, Mesaje, De contactat, Bani, Recenzii) with how many wait in each; on the
-// right the chosen category's cards, one per person, the most urgent first (domain/today-feed.js), in a panel of fixed
-// height that scrolls on its own. The storefront's numbers close the section (storefront-row.jsx). What was handled today stays at the top
-// of its category as a one-line strip until the day ends, and can be taken back.
+// Azi's second section, under the public page's sky (owner, 21 Dec 2026, from his mockup): on the left the date and the
+// categories (Programări, Mesaje, De contactat, Bani, Recenzii) with how many wait in each; on the right the chosen
+// category's tickets (domain/today-feed.js), bookings a day at a time and the others four at a time, in a panel of fixed
+// height. A ticket carries its one obvious button; a tap anywhere else opens it whole (FeedCard), with every action.
+// What was handled today stays at the top of its page as a one-line strip until the day ends, and can be taken back.
 
 const DONE_KEY = "garaj.azi.done";
+const PER_PAGE = 4;
 const NEEDS_CONSENT = new Set(["itp", "rca", "service"]);
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -166,11 +173,35 @@ const CATEGORY = {
 	reviews: { label: "Recenzii", icon: Star, tone: "yellow", empty: "Nicio recenzie nouă și nicio mașină predată fără cerere." },
 };
 
+/** The most urgent thing of a category in a few words, for its line on the left: "13:30 · Media Vision SRL". */
+function brief(part, row, ctx) {
+	const { name } = whoOf(row, ctx);
+	switch (part.kind) {
+		case "late":
+		case "booking":
+		case "coming": {
+			const start = ctx.appointments[part.appointmentId].start;
+			const day = dayOfInstant(start);
+			return `${day === ctx.today ? "" : `${dayLabel(day, ctx.today)} `}${fmtTime(start)} · ${name}`;
+		}
+		case "reminder": {
+			const invoice = ctx.invoices[part.reminder.invoiceId];
+			return invoice ? `${formatInvoiceNumber(invoice.series, invoice.number)} · ${formatMoney(part.reminder.amount, ctx.settings.currency)}` : `${REMINDER_TYPES[part.reminder.type].label} · ${name}`;
+		}
+		case "message": {
+			const m = ctx.messages[part.messageId];
+			return `${m.channel === "review" ? `${m.rating ?? 0} din 5` : (CHANNEL[m.channel] ?? CHANNEL.sms).label} · ${name}`;
+		}
+		default:
+			return `De cerut · ${name}`;
+	}
+}
+
 /** A category on the left: its icon, name, the most urgent thing in it and how many wait. */
 function CategoryTab({ category, ctx, selected, onSelect }) {
 	const meta = CATEGORY[category.id];
 	const lead = category.rows.find((row) => !row.done);
-	const line = lead ? `${look(lead.parts[0], ctx).text} · ${whoOf(lead, ctx).name}` : category.rows.length ? "Rezolvat azi" : "Nimic";
+	const line = lead ? brief(lead.parts[0], lead, ctx) : category.rows.length ? "Rezolvat azi" : "Totul e la zi";
 	return (
 		<button
 			type="button"
@@ -181,22 +212,18 @@ function CategoryTab({ category, ctx, selected, onSelect }) {
 			tabIndex={selected ? 0 : -1}
 			onClick={() => onSelect(category.id)}
 			className={cn(
-				"flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
-				selected && "bg-muted hover:bg-muted",
+				"flex min-h-[62px] w-full min-w-0 items-center gap-2.5 rounded-[10px] px-3.5 py-2.5 text-left transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring",
+				selected && "bg-foreground/[0.07] hover:bg-foreground/[0.07]",
 			)}
 		>
-			<span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", category.open ? tone(meta.tone).soft : "bg-muted")} aria-hidden>
-				<meta.icon className={cn("size-4", category.open ? tone(meta.tone).text : "text-muted-foreground")} />
+			<span className={cn("flex size-8 shrink-0 items-center justify-center rounded-[9px]", tone(meta.tone).lane, tone(meta.tone).text)} aria-hidden>
+				<meta.icon className="size-[17px]" />
 			</span>
 			<span className="min-w-0 flex-1">
-				<span className={cn("block text-[14px] font-medium", !category.open && "text-muted-foreground")}>{meta.label}</span>
-				<span className="block truncate text-[12.5px] text-muted-foreground">{line}</span>
+				<span className="block text-[15px] font-bold">{meta.label}</span>
+				<span className="block truncate text-[13px] text-muted-foreground">{line}</span>
 			</span>
-			{category.open > 0 && (
-				<span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", category.urgent ? tone("red").soft : "bg-muted text-muted-foreground", category.urgent && tone("red").text)}>
-					{category.open}
-				</span>
-			)}
+			{category.open > 0 && <span className={cn("min-w-6 shrink-0 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums", selected ? "bg-card" : "bg-foreground/[0.06] text-muted-foreground")}>{category.open}</span>}
 		</button>
 	);
 }
@@ -276,6 +303,19 @@ function ReachOut({ phone, message, onContact, callOnly = false }) {
 const staffName = (staff, id) => staff[id]?.name ?? null;
 const carLine = (vehicle) => (vehicle ? `${vehicleName(vehicle)}${vehicle.plate ? ` · ${formatPlate(vehicle.plate)}` : ""}` : null);
 
+/** Accepts a booking; the toast and its strip both take it back. */
+function confirmBooking(part, row, ctx, done) {
+	const a = ctx.appointments[part.appointmentId];
+	const undo = { type: "booking", id: a.id };
+	try {
+		setAppointmentStatus(a.id, "confirmed");
+		done.add({ key: part.key, kind: part.kind, category: part.category, customerId: part.customerId ?? row.customerId, name: whoOf(row, ctx).name, label: `Programare confirmată · ${dayLabel(dayOfInstant(a.start), ctx.today)}, ${fmtTime(a.start)}`, undo });
+		toast.success("Programare confirmată", { action: { label: "Anulează", onClick: () => undoEntry({ key: part.key, undo }, done) } });
+	} catch (error) {
+		toast.error(error.message);
+	}
+}
+
 /** One thing of the card, with its own actions. `car`: named when it is another of the customer's cars. */
 function PartBody({ part, row, ctx, done, headVehicleId }) {
 	const { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff } = ctx;
@@ -307,15 +347,6 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 		const a = appointments[part.appointmentId];
 		const when = `${capital(dayLabel(dayOfInstant(a.start), today))}, ${fmtTime(a.start)}`;
 		const message = confirmationMessage({ appointment: a, customer, vehicle, settings, today });
-		const confirm = () => {
-			try {
-				setAppointmentStatus(a.id, "confirmed");
-				finish({ label: `Programare confirmată · ${when.toLowerCase()}`, undo: { type: "booking", id: a.id } });
-				toast.success("Programare confirmată", { action: { label: "Anulează", onClick: () => undoEntry({ key: part.key, undo: { type: "booking", id: a.id } }, done) } });
-			} catch (error) {
-				toast.error(error.message);
-			}
-		};
 		return (
 			<>
 				{sub}
@@ -334,16 +365,16 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 				{part.kind === "late" && <Note label="Nimic înregistrat încă">A venit, întârzie sau nu mai vine? Sună-l sau deschide programarea.</Note>}
 				<Actions>
 					{part.kind === "booking" ? (
-						<Button variant="outline" size="sm" onClick={confirm}>
+						<Button variant="outline" size="sm" onClick={() => confirmBooking(part, row, ctx, done)}>
 							Confirmă
 						</Button>
 					) : (
-						<Button variant="outline" size="sm" onClick={() => openSheet("checkin", { appointmentId: a.id })}>
+						<Button variant="outline" size="sm" onClick={() => ctx.leave("checkin", { appointmentId: a.id })}>
 							A sosit
 						</Button>
 					)}
 					<ReachOut phone={phone} message={message} callOnly={part.kind === "late"} />
-					<IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => openSheet("appointment-view", { id: a.id })} />
+					<IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => ctx.leave("appointment-view", { id: a.id })} />
 				</Actions>
 			</>
 		);
@@ -403,7 +434,7 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 	}
 
 	if (part.kind === "message") {
-		return <MessagePart message={messages[part.messageId]} customer={customer} car={car} sub={sub} finish={finish} settings={settings} />;
+		return <MessagePart message={messages[part.messageId]} customer={customer} car={car} sub={sub} finish={finish} settings={settings} leave={ctx.leave} />;
 	}
 
 	if (part.kind === "review") {
@@ -435,7 +466,7 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 						</Button>
 					)}
 					<ReachOut phone={phone} message={message} onContact={asked} />
-					<IconAction icon={ArrowUpRight} label="Deschide lucrarea" onClick={() => openSheet("work-order-view", { id: o.id })} />
+					<IconAction icon={ArrowUpRight} label="Deschide lucrarea" onClick={() => ctx.leave("work-order-view", { id: o.id })} />
 				</Actions>
 			</>
 		);
@@ -444,7 +475,7 @@ function PartBody({ part, row, ctx, done, headVehicleId }) {
 }
 
 /** A customer's message: what they wrote, quoted under who wrote it, and a reply that opens on its channel. */
-function MessagePart({ message: m, customer, car, sub, finish, settings }) {
+function MessagePart({ message: m, customer, car, sub, finish, settings, leave }) {
 	const [reply, setReply] = useState("");
 	const phone = customer?.phone;
 	const channel = CHANNEL[m.channel] ?? CHANNEL.sms;
@@ -510,13 +541,13 @@ function MessagePart({ message: m, customer, car, sub, finish, settings }) {
 						</Button>
 					))}
 				{!customer && (
-					<Button variant="outline" size="sm" onClick={() => openSheet("customer")}>
+					<Button variant="outline" size="sm" onClick={() => leave("customer")}>
 						<UserPlus /> Adaugă client
 					</Button>
 				)}
 				{phone && <IconAction icon={Phone} label={`Sună ${formatPhone(phone)}`} href={telHref(phone)} />}
-				{m.workOrderId && <IconAction icon={Wrench} label="Deschide lucrarea" onClick={() => openSheet("work-order-view", { id: m.workOrderId })} />}
-				{m.appointmentId && <IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => openSheet("appointment-view", { id: m.appointmentId })} />}
+				{m.workOrderId && <IconAction icon={Wrench} label="Deschide lucrarea" onClick={() => leave("work-order-view", { id: m.workOrderId })} />}
+				{m.appointmentId && <IconAction icon={ArrowUpRight} label="Deschide programarea" onClick={() => leave("appointment-view", { id: m.appointmentId })} />}
 				<IconAction icon={Check} label={m.channel === "review" ? "Am citit" : "Rezolvat"} onClick={() => handle(m.channel === "review" ? "Recenzie citită" : "Mesaj rezolvat")} />
 			</Actions>
 		</>
@@ -525,42 +556,24 @@ function MessagePart({ message: m, customer, car, sub, finish, settings }) {
 
 /**
  * A row as a card, as in the reference: a tinted bar with what it is, a line with who and which car, then each of its
- * things with their actions. `active`: the one the list points at (its messages are marked read after a moment).
+ * things with their actions. It fills the ticket's window; a message counts as read once it has been open for a moment.
  */
-function FeedCard({ row, ctx, done, className }) {
+function FeedCard({ row, ctx, done }) {
 	const { customer, vehicle, name } = whoOf(row, ctx);
 	const lead = row.parts.find((p) => !p.done) ?? row.parts[0];
 	const { icon: Icon, tone: toneName, text } = look(lead, ctx);
-	const ref = useRef(null);
 	const unread = row.parts.filter((p) => p.messageId && !p.done && !ctx.messages[p.messageId]?.readAt).map((p) => p.messageId).join(",");
-	// A message counts as read once its card has been in view for a moment (inside the panel's own scroll).
 	useEffect(() => {
-		if (!unread || !ref.current) return;
-		let timer;
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				clearTimeout(timer);
-				if (entry.isIntersecting) timer = setTimeout(() => unread.split(",").forEach(markMessageRead), 1200);
-			},
-			{ threshold: 0.6 },
-		);
-		observer.observe(ref.current);
-		return () => {
-			clearTimeout(timer);
-			observer.disconnect();
-		};
+		if (!unread) return;
+		const timer = setTimeout(() => unread.split(",").forEach(markMessageRead), 1200);
+		return () => clearTimeout(timer);
 	}, [unread]);
 	const open = customer ? `/customers/detail/?id=${customer.id}` : null;
 	return (
-		<article
-			ref={ref}
-			data-card={row.key}
-			aria-label={`${text} · ${name}`}
-			className={cn("overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]", className)}
-		>
-			<header className={cn("flex items-center gap-2.5 px-4 py-2.5", tone(toneName).soft)}>
+		<article>
+			<header className={cn("flex items-center gap-2.5 py-3 pr-12 pl-4", tone(toneName).soft)}>
 				<Icon className={cn("size-4 shrink-0", tone(toneName).text)} aria-hidden />
-				<h2 className="min-w-0 flex-1 truncate text-[14px] font-medium">{text}</h2>
+				<DialogTitle className="min-w-0 flex-1 text-[14px] leading-snug tracking-normal">{text}</DialogTitle>
 				{open && (
 					<Link href={open} aria-label={`Deschide ${name}`} title="Deschide clientul" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
 						<ArrowUpRight className="size-4" aria-hidden />
@@ -593,7 +606,7 @@ function DoneStrip({ row, ctx, done }) {
 	const entry = [...done.items].reverse().find((item) => row.parts.some((p) => p.key === item.key));
 	const { name } = whoOf(row, ctx);
 	return (
-		<div className="flex items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" data-card={row.key}>
+		<div className="flex items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground">
 			<CircleCheck className="size-4 shrink-0" aria-hidden />
 			<span className="min-w-0 flex-1 truncate">
 				{entry?.label ?? "Rezolvat"} · {name}
@@ -603,6 +616,153 @@ function DoneStrip({ row, ctx, done }) {
 					Anulează
 				</button>
 			)}
+		</div>
+	);
+}
+
+/** Who and which car, beside the make's tile. */
+function Identity({ name, vehicle }) {
+	return (
+		<span className="flex min-w-0 flex-1 items-center gap-4">
+			{vehicle && <MakeTile make={vehicle.make} size={42} solid />}
+			<span className="min-w-0">
+				<span className="block truncate text-[15px] font-bold">{name}</span>
+				{vehicle && (
+					<span className="block truncate text-[13px] text-muted-foreground">
+						{vehicleName(vehicle)}
+						{vehicle.plate && <span className="font-medium text-foreground/80"> · {formatPlate(vehicle.plate)}</span>}
+					</span>
+				)}
+			</span>
+		</span>
+	);
+}
+
+/** A second pair of lines in a ticket (the mechanic and the lift, what is left to pay), dropped where it is narrow. */
+function Aside({ title, detail }) {
+	if (!title && !detail) return null;
+	return (
+		<span className="hidden w-[30%] shrink-0 @min-[30rem]:block">
+			<span className="block truncate text-[14px] font-semibold">{title}</span>
+			<span className="block truncate text-[13px] text-muted-foreground">{detail}</span>
+		</span>
+	);
+}
+
+const BOOKING_STATE = { late: "Întârziată", booking: "De confirmat", coming: "Confirmată" };
+
+/** What a ticket shows for its first thing: the head's left and right, the body, and the one button. */
+function ticketOf(part, row, ctx, done, open) {
+	const { appointments, messages, invoices, workOrders, settings, today, staff, bays } = ctx;
+	const { name, vehicle } = whoOf({ ...row, parts: [part, ...row.parts] }, ctx);
+	const person = <Identity name={name} vehicle={vehicle} />;
+	if (part.appointmentId) {
+		const a = appointments[part.appointmentId];
+		const day = dayOfInstant(a.start);
+		return {
+			tone: part.kind === "late" ? "red" : part.kind === "booking" ? "blue" : "teal",
+			time: fmtTime(a.start),
+			title: a.title || "Programare",
+			state: part.kind === "late" && day !== today ? `Nu a venit ${dayLabel(day, today)}` : BOOKING_STATE[part.kind],
+			body: (
+				<>
+					{person}
+					<Aside title={staffName(staff, a.staffId) ?? "Fără mecanic"} detail={bays[a.bayId]?.name} />
+				</>
+			),
+			action: part.kind === "booking" ? { label: "Confirmă", run: () => confirmBooking(part, row, ctx, done) } : { label: "A sosit", primary: true, run: () => ctx.leave("checkin", { appointmentId: a.id }) },
+		};
+	}
+	if (part.kind === "reminder") {
+		const r = part.reminder;
+		const meta = REMINDER_TYPES[r.type];
+		const invoice = invoices[r.invoiceId];
+		if (invoice) {
+			return {
+				tone: "red",
+				title: `Factura ${formatInvoiceNumber(invoice.series, invoice.number)}`,
+				note: `Scadentă pe ${fmtDate(r.due, "d MMM")}`,
+				body: (
+					<>
+						{person}
+						<Aside title={formatMoney(r.amount, settings.currency)} detail="De încasat" />
+					</>
+				),
+				action: { label: "Vezi factura", run: () => ctx.leave("invoice-view", { id: invoice.id }) },
+			};
+		}
+		return { tone: meta.tone, title: meta.label, note: capital(reminderDetail(r, null, settings)), late: part.rank === 4, body: person, action: { label: "Contact", run: open } };
+	}
+	if (part.kind === "message") {
+		const m = messages[part.messageId];
+		const channel = CHANNEL[m.channel] ?? CHANNEL.sms;
+		const day = dayOfInstant(m.receivedAt);
+		return {
+			tone: channel.tone,
+			title: m.channel === "review" ? `${m.rating ?? 0} din 5` : channel.label,
+			unread: !m.readAt,
+			note: day === today ? fmtTime(m.receivedAt) : `${capital(dayLabel(day, today))}, ${fmtTime(m.receivedAt)}`,
+			body: (
+				<span className="min-w-0 flex-1">
+					<span className="block truncate text-[15px] font-bold">{name}</span>
+					<span className="line-clamp-2 text-[13px] text-muted-foreground">{m.subject || m.text}</span>
+				</span>
+			),
+			action: { label: "Citește", run: open },
+		};
+	}
+	const o = workOrders[part.workOrderId];
+	return { tone: "orange", title: "Cere o recenzie", note: `Predată ${dayLabel(dayOfInstant(o.dates.delivered), today)}`, body: person, action: { label: "Detalii", run: open } };
+}
+
+/** One card on the right: a tinted head (when, what, its state), who and which car, one button; the rest opens it. */
+function Ticket({ item, ctx, done, onOpen }) {
+	const open = () => onOpen(item.key);
+	const waiting = item.row.parts.filter((p) => !p.done);
+	const t = ticketOf(waiting[0], item.row, ctx, done, open);
+	const { name } = whoOf(item.row, ctx);
+	return (
+		<article className="relative overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_2px_6px_rgb(0_0_0/0.06)]">
+			<button type="button" onClick={open} aria-label={`Deschide: ${[t.time, t.title, name].filter(Boolean).join(", ")}`} className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" />
+			<div className={cn("flex items-center px-4.5 py-2 text-[14px] font-semibold", tone(t.tone).soft)}>
+				{t.time && <span className="w-[51px] shrink-0 border-r border-foreground/15 text-[15px] leading-5 font-bold tabular-nums">{t.time}</span>}
+				<span className={cn("min-w-0 truncate leading-5", t.time && "pl-[9px]")}>{t.title}</span>
+				{t.unread && <span className={cn("ml-2 size-2 shrink-0 rounded-full", tone(t.tone).solid)} role="img" aria-label="Necitit" />}
+				{waiting.length > 1 && <span className="ml-2 shrink-0 rounded-full bg-foreground/[0.07] px-1.5 text-xs text-muted-foreground tabular-nums">+{waiting.length - 1}</span>}
+				<span className={cn("ml-auto shrink-0 pl-3 text-[12.5px]", t.late ? tone("red").text : "text-muted-foreground")}>
+					{t.state ? (
+						<StatusDot color={TONE_COLOR[t.tone]} className={cn("font-semibold", tone(t.tone).text)}>
+							{t.state}
+						</StatusDot>
+					) : (
+						t.note
+					)}
+				</span>
+			</div>
+			<div className="flex min-h-[70px] items-center gap-4 px-4.5 py-3">
+				{t.body}
+				<Button variant={t.action.primary ? "default" : "outline"} onClick={t.action.run} className="relative h-9 min-w-24 rounded-[9px] px-4 font-semibold pointer-coarse:h-11">
+					{t.action.label}
+				</Button>
+			</div>
+		</article>
+	);
+}
+
+/** ‹ Azi ›: the panel's page, by day for bookings and by four for the rest. */
+function Pager({ label, page, pages, onPage }) {
+	if (pages < 2) return null;
+	return (
+		<div className="ml-auto flex shrink-0 items-center gap-1">
+			<Button variant="ghost" size="icon" className="rounded-lg" aria-label="Înapoi" disabled={page === 0} onClick={() => onPage(page - 1)}>
+				<ChevronLeft />
+			</Button>
+			<span className="min-w-12 text-center text-[13.5px] font-semibold tabular-nums" aria-live="polite">
+				{label}
+			</span>
+			<Button variant="ghost" size="icon" className="rounded-lg" aria-label="Înainte" disabled={page === pages - 1} onClick={() => onPage(page + 1)}>
+				<ChevronRight />
+			</Button>
 		</div>
 	);
 }
@@ -624,7 +784,21 @@ function AllClear() {
 	);
 }
 
-export function TodaySection({ today, now, stats }) {
+/** The chosen category's pages: [{ label, done: items, open: items }], an item being { key, row }. */
+function pagesOf(category, days, today) {
+	if (category.id === "bookings") {
+		const item = (part) => ({ key: part.key, row: { key: part.key, customerId: part.customerId, parts: [part] } });
+		return days.map((d) => ({ label: d.day > addDaysISO(today, 1) ? fmtDate(d.day, "EEE, d MMM") : capital(dayLabel(d.day, today)), done: d.done.map(item), open: d.open.map(item) }));
+	}
+	const items = category.rows.map((row) => ({ key: row.key, row }));
+	const open = items.filter((i) => !i.row.done);
+	return Array.from({ length: Math.max(1, Math.ceil(open.length / PER_PAGE)) }, (_, n) => {
+		const shown = open.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
+		return { label: `${n * PER_PAGE + 1}–${n * PER_PAGE + shown.length} din ${open.length}`, done: n ? [] : items.filter((i) => i.row.done), open: shown };
+	});
+}
+
+export function TodaySection({ today, now }) {
 	const settings = useSettings();
 	const demo = useStoreValue("demo");
 	const appointments = useCollection("appointments");
@@ -637,14 +811,17 @@ export function TodaySection({ today, now, stats }) {
 	const reviews = useCollection("reviews");
 	const messages = useCollection("messages");
 	const staff = useCollection("staff");
+	const bays = useCollection("bays");
 	const done = useDoneToday(today);
 	const [chosen, setChosen] = useState(null);
+	const [turned, setTurned] = useState(0);
+	const [openKey, setOpenKey] = useState(null);
 	const tabsRef = useRef(null);
 	const panelRef = useRef(null);
 
 	const reminders = selectReminders(today, vehicles, customers, invoices, payments, workOrders, appointments, contacts);
 	const canMoney = useCan("money");
-	const categories = buildTodayCategories({
+	const built = buildTodayCategories({
 		now,
 		appointments: Object.values(appointments),
 		reminders,
@@ -653,15 +830,31 @@ export function TodaySection({ today, now, stats }) {
 		reviews: Object.values(reviews),
 		done: done.items,
 	}).filter((category) => canMoney || category.id !== "money");
-	const ctx = { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff, doneItems: done.items };
+	const days = bookingDays({ rows: built[0].rows, appointments, today });
+	// Bookings are counted one by one, as their tickets are; the other categories one per person.
+	const categories = built.map((c) => (c.id === "bookings" ? { ...c, open: days.reduce((sum, d) => sum + d.open.length, 0) } : c));
+	// Anything opened from a ticket's window takes its place.
+	const leave = (name, params) => {
+		setOpenKey(null);
+		openSheet(name, params);
+	};
+	const ctx = { appointments, customers, vehicles, messages, invoices, workOrders, settings, today, staff, bays, leave };
 	const waiting = categories.reduce((sum, c) => sum + c.open, 0);
 	// The chosen category, or the first where something waits (the most urgent one first if any is late or overdue).
-	const selected = categories.find((c) => c.id === chosen) ?? categories.find((c) => c.urgent) ?? categories.find((c) => c.open) ?? categories[0];
+	const selected = categories.find((c) => c.id === chosen) ?? categories.find((c) => c.open) ?? categories[0];
 	const meta = CATEGORY[selected.id];
+	const pages = pagesOf(selected, days, today);
+	const page = Math.min(turned, pages.length - 1);
+	const view = pages[page];
+	const opened = view.open.find((item) => item.key === openKey);
 
+	const turn = (next) => {
+		setTurned(next);
+		panelRef.current?.scrollTo({ top: 0 });
+	};
 	const pick = (id) => {
 		setChosen(id);
-		panelRef.current?.scrollTo({ top: 0 });
+		turn(0);
 	};
 
 	const move = (event) => {
@@ -674,47 +867,57 @@ export function TodaySection({ today, now, stats }) {
 		tabsRef.current?.querySelector(`#azi-tab-${next.id}`)?.focus();
 	};
 
-	const handled = selected.rows.length - selected.open;
-	const counts = [
-		selected.rows.length ? `${handled} din ${selected.rows.length} rezolvate azi` : null,
-		selected.urgent ? `${selected.urgent} ${selected.urgent === 1 ? "întârziată" : "întârziate"}` : null,
-	].filter(Boolean);
+	const ofKind = (kind) => view.open.filter((item) => item.row.parts[0].kind === kind).length;
+	const late = ofKind("late");
+	const toConfirm = ofKind("booking");
+	const count =
+		selected.id === "bookings"
+			? [late && (late === 1 ? "1 întârziată" : `${late} întârziate`), toConfirm && `${toConfirm} de confirmat`].filter(Boolean).join(" · ") || (view.open.length ? "toate confirmate" : "")
+			: selected.open
+				? `${selected.open} așteaptă`
+				: "";
 
 	return (
-		<section aria-label="Azi" className="mx-auto max-w-[74rem] space-y-10 pt-2 lg:pt-6">
+		<section aria-label="Azi">
 			{/* One fixed height for both columns: the page below stays where it is whatever the category holds. */}
-			<div className="grid gap-6 lg:h-[34rem] lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-10">
-				<div className="flex min-h-0 min-w-0 flex-col">
-					<h1 className="text-[1.375rem] leading-tight font-semibold tracking-tight">
-						Azi <span className="font-normal text-muted-foreground first-letter:uppercase">· {fmtDate(today, "EEEE, d MMMM")}</span>
+			<div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)] xl:gap-x-14">
+				<div className="flex min-w-0 flex-col">
+					<h1 className="flex h-9 items-baseline gap-3 text-[28px] leading-9">
+						Azi <span className="truncate text-[15px] font-medium tracking-normal text-muted-foreground first-letter:uppercase">{capital(fmtDate(today, "EEEE, d MMMM"))}</span>
 					</h1>
-					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="-mx-2.5 mt-5 space-y-0.5">
+					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="mt-4 grid grid-cols-2 gap-1 lg:grid-cols-1">
 						{categories.map((category) => (
 							<CategoryTab key={category.id} category={category} ctx={ctx} selected={category.id === selected.id} onSelect={pick} />
 						))}
 					</div>
-					<p className="mt-auto pt-5 text-xs text-muted-foreground">
-						{demo ? "Mesajele sunt de probă: SMS-ul, WhatsApp-ul și e-mailul se conectează într-un pas următor." : "SMS-ul, WhatsApp-ul și e-mailul nu sunt conectate încă: mesajele clienților vor apărea aici."}
-					</p>
+					{selected.id === "messages" && (
+						<p className="mt-auto px-3.5 pt-5 text-xs text-muted-foreground">
+							{demo ? "Mesajele sunt de probă: SMS-ul, WhatsApp-ul și e-mailul se conectează într-un pas următor." : "SMS-ul, WhatsApp-ul și e-mailul nu sunt conectate încă: mesajele clienților vor apărea aici."}
+						</p>
+					)}
 				</div>
-				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="flex min-h-0 min-w-0 flex-col">
-					<header className="flex items-baseline gap-2 pb-3">
-						<h2 className="text-[15px] font-semibold">{meta.label}</h2>
-						<span className="text-[13px] text-muted-foreground tabular-nums">{selected.open ? `${selected.open} așteaptă` : "nimic de făcut"}</span>
-						{counts.length > 0 && <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">{counts.join(" · ")}</span>}
+				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="@container flex h-[32.75rem] min-w-0 flex-col">
+					<header className="flex h-9 shrink-0 items-center gap-3.5">
+						<h2 className="text-[23px] leading-9">{meta.label}</h2>
+						<span className="truncate pt-1 text-[13px] text-muted-foreground tabular-nums">{count}</span>
+						<Pager label={view.label} page={page} pages={pages.length} onPage={turn} />
 					</header>
-					<div ref={panelRef} className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pb-1 max-lg:max-h-[34rem]">
-						{!waiting && !selected.rows.length ? (
-							<AllClear />
-						) : selected.rows.length ? (
-							selected.rows.map((row) => (row.done ? <DoneStrip key={row.key} row={row} ctx={ctx} done={done} /> : <FeedCard key={row.key} row={row} ctx={ctx} done={done} />))
-						) : (
-							<p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{meta.empty}</p>
-						)}
+					<div ref={panelRef} className="-mx-1 mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-1 pt-1 pb-1">
+						{view.done.map((item) => (
+							<DoneStrip key={item.key} row={item.row} ctx={ctx} done={done} />
+						))}
+						{view.open.map((item) => (
+							<Ticket key={item.key} item={item} ctx={ctx} done={done} onOpen={setOpenKey} />
+						))}
+						{!view.open.length && !view.done.length && (waiting ? <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">{selected.open ? "Nicio programare azi." : meta.empty}</p> : <AllClear />)}
 					</div>
 				</div>
 			</div>
-			{stats}
+			<Dialog open={Boolean(opened)} onOpenChange={(open) => !open && setOpenKey(null)}>
+				<DialogContent aria-describedby={undefined} className="azi-type max-h-[85dvh] gap-0 overflow-y-auto bg-card p-0 [&_[data-slot=dialog-close]]:top-3.5">
+					{opened && <FeedCard row={opened.row} ctx={ctx} done={done} />}
+				</DialogContent>
+			</Dialog>
 		</section>
 	);
 }
