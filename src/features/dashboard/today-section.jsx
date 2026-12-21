@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import useEmblaCarousel from "embla-carousel-react";
+import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { useEffect, useRef, useState } from "react";
 import {
 	AlarmClock,
@@ -18,13 +20,15 @@ import {
 	Mail,
 	MessageCircle,
 	MessageSquareText,
+	MoreHorizontal,
+	Undo2,
 	Phone,
 	Send,
 	Star,
 	UserPlus,
 	Wrench,
 } from "lucide-react";
-import { MakeTile } from "@/components/ds/car";
+import { CoverButton, CoverIconButton, MakeTile } from "@/components/ds/car";
 import { Initials } from "@/components/ds/data";
 import { PlateTag } from "@/components/ds/make-logo";
 import { StatusDot } from "@/components/ds/blocks";
@@ -50,15 +54,14 @@ import { selectReminders } from "@/lib/store/selectors";
 import { toast } from "@/lib/toast";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
+import { useBeat, useCardMotion, useSmoothHeight, useTabMarker } from "./today-motion";
+import styles from "./today-section.module.css";
+import { useMediaQuery } from "@/lib/hooks";
 
-// Azi's second section, under the public page's sky (owner, 21 Dec 2026, from his mockup): on the left the date and the
-// categories (Programări, Mesaje, De contactat, Bani, Recenzii) with how many wait in each; on the right the chosen
-// category's tickets (domain/today-feed.js), bookings a day at a time and the others four at a time, in a panel of fixed
-// height. A ticket carries its one obvious button; a tap anywhere else opens it whole (FeedCard), with every action.
-// What was handled today stays at the top of its page as a one-line strip until the day ends, and can be taken back.
+// Azi keeps the categories on the left. The carousel shows a day of bookings or the full
+// selected category, followed by items handled today with their undo action.
 
 const DONE_KEY = "garaj.azi.done";
-const PER_PAGE = 4;
 const NEEDS_CONSENT = new Set(["itp", "rca", "service"]);
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -97,7 +100,7 @@ function useDoneToday(today) {
 	};
 }
 
-/** Puts a handled thing back the way it was (the strip's and the crossed-out row's "Anulează"). */
+/** Puts a handled thing back the way it was (the completed card's and the crossed-out row's "Anulează"). */
 function undoEntry(entry, done) {
 	try {
 		const { type, id } = entry.undo ?? {};
@@ -166,11 +169,11 @@ function whoOf(row, ctx) {
 }
 
 const CATEGORY = {
-	bookings: { label: "Programări", icon: CalendarClock, tone: "blue", empty: "Nicio programare de confirmat sau de așteptat." },
-	messages: { label: "Mesaje", icon: MessageSquareText, tone: "teal", empty: "Niciun mesaj nou de la clienți." },
-	contact: { label: "De contactat", icon: Phone, tone: "orange", empty: "Nimeni de sunat azi: ITP-urile, RCA-urile și reviziile sunt la zi." },
-	money: { label: "Bani", icon: Banknote, tone: "green", empty: "Nicio factură neîncasată." },
-	reviews: { label: "Recenzii", icon: Star, tone: "yellow", empty: "Nicio recenzie nouă și nicio mașină predată fără cerere." },
+	bookings: { label: "Programări", icon: CalendarClock, empty: "Nicio programare de confirmat sau de așteptat." },
+	messages: { label: "Mesaje", icon: MessageSquareText, empty: "Niciun mesaj nou de la clienți." },
+	contact: { label: "De contactat", icon: Phone, empty: "Nimeni de sunat azi: ITP-urile, RCA-urile și reviziile sunt la zi." },
+	money: { label: "Bani", icon: Banknote, empty: "Nicio factură neîncasată." },
+	reviews: { label: "Recenzii", icon: Star, empty: "Nicio recenzie nouă și nicio mașină predată fără cerere." },
 };
 
 /** The most urgent thing of a category in a few words, for its line on the left: "13:30 · Media Vision SRL". */
@@ -201,6 +204,7 @@ function brief(part, row, ctx) {
 function CategoryTab({ category, ctx, selected, onSelect }) {
 	const meta = CATEGORY[category.id];
 	const lead = category.rows.find((row) => !row.done);
+	const badge = useBeat(category.open);
 	const line = lead ? brief(lead.parts[0], lead, ctx) : category.rows.length ? "Rezolvat azi" : "Totul e la zi";
 	return (
 		<button
@@ -211,19 +215,16 @@ function CategoryTab({ category, ctx, selected, onSelect }) {
 			aria-controls="azi-panel"
 			tabIndex={selected ? 0 : -1}
 			onClick={() => onSelect(category.id)}
-			className={cn(
-				"flex min-h-[62px] w-full min-w-0 items-center gap-2.5 rounded-[10px] px-3.5 py-2.5 text-left transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring",
-				selected && "bg-foreground/[0.07] hover:bg-foreground/[0.07]",
-			)}
+			className={styles.tab}
 		>
-			<span className={cn("flex size-8 shrink-0 items-center justify-center rounded-[9px]", tone(meta.tone).lane, tone(meta.tone).text)} aria-hidden>
-				<meta.icon className="size-[17px]" />
+			<span className={styles.icon} aria-hidden>
+				<meta.icon size={18} strokeWidth={1.8} />
 			</span>
 			<span className="min-w-0 flex-1">
-				<span className="block text-[15px] font-bold">{meta.label}</span>
-				<span className="block truncate text-[13px] text-muted-foreground">{line}</span>
+				<strong className="block">{meta.label}</strong>
+				<small className="block truncate">{line}</small>
 			</span>
-			{category.open > 0 && <span className={cn("min-w-6 shrink-0 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums", selected ? "bg-card" : "bg-foreground/[0.06] text-muted-foreground")}>{category.open}</span>}
+			{category.open > 0 && <span ref={badge} className={styles.badge}>{category.open}</span>}
 		</button>
 	);
 }
@@ -303,7 +304,7 @@ function ReachOut({ phone, message, onContact, callOnly = false }) {
 const staffName = (staff, id) => staff[id]?.name ?? null;
 const carLine = (vehicle) => (vehicle ? `${vehicleName(vehicle)}${vehicle.plate ? ` · ${formatPlate(vehicle.plate)}` : ""}` : null);
 
-/** Accepts a booking; the toast and its strip both take it back. */
+/** Accepts a booking; the toast and its completed card both take it back. */
 function confirmBooking(part, row, ctx, done) {
 	const a = ctx.appointments[part.appointmentId];
 	const undo = { type: "booking", id: a.id };
@@ -601,76 +602,62 @@ function FeedCard({ row, ctx, done }) {
 	);
 }
 
-/** A row handled today, as the reference's "Sent: …  Open": one quiet line, with the way back. */
-function DoneStrip({ row, ctx, done }) {
+function DoneCard({ id, row, ctx, done }) {
 	const entry = [...done.items].reverse().find((item) => row.parts.some((p) => p.key === item.key));
-	const { name } = whoOf(row, ctx);
+	const { name, vehicle } = whoOf(row, ctx);
 	return (
-		<div className="flex items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground">
-			<CircleCheck className="size-4 shrink-0" aria-hidden />
-			<span className="min-w-0 flex-1 truncate">
-				{entry?.label ?? "Rezolvat"} · {name}
-			</span>
-			{entry?.undo && (
-				<button type="button" onClick={() => undoEntry(entry, done)} className="shrink-0 font-medium text-foreground underline underline-offset-2">
-					Anulează
-				</button>
-			)}
-		</div>
+		<article data-key={id} className={styles.ticket} style={{ "--ticket-color": TONE_COLOR.green }}>
+			<div className={styles.strip}>
+				<CircleCheck className="size-5" aria-hidden />
+				<strong>Rezolvat azi</strong>
+			</div>
+			<div className={styles.body}>
+				<Identity name={entry?.name || name} vehicle={vehicle} />
+				<p className={styles.preview}>{entry?.label}</p>
+				{entry?.undo && (
+					<div className={styles.actions}>
+						<CoverButton icon={Undo2} onClick={() => undoEntry(entry, done)}>Anulează</CoverButton>
+					</div>
+				)}
+			</div>
+		</article>
 	);
 }
 
-/** Who and which car, beside the make's tile. */
 function Identity({ name, vehicle }) {
 	return (
-		<span className="flex min-w-0 flex-1 items-center gap-4">
-			{vehicle && <MakeTile make={vehicle.make} size={42} solid />}
-			<span className="min-w-0">
-				<span className="block truncate text-[15px] font-bold">{name}</span>
-				{vehicle && (
-					<span className="block truncate text-[13px] text-muted-foreground">
-						{vehicleName(vehicle)}
-						{vehicle.plate && <span className="font-medium text-foreground/80"> · {formatPlate(vehicle.plate)}</span>}
-					</span>
-				)}
-			</span>
-		</span>
-	);
-}
-
-/** A second pair of lines in a ticket (the mechanic and the lift, what is left to pay), dropped where it is narrow. */
-function Aside({ title, detail }) {
-	if (!title && !detail) return null;
-	return (
-		<span className="hidden w-[30%] shrink-0 @min-[30rem]:block">
-			<span className="block truncate text-[14px] font-semibold">{title}</span>
-			<span className="block truncate text-[13px] text-muted-foreground">{detail}</span>
-		</span>
+		<div className={styles.identity}>
+			{vehicle ? <MakeTile make={vehicle.make} size={42} solid /> : <Initials name={name} className="size-[42px]" />}
+			<div className="min-w-0">
+				<strong className="block truncate">{name}</strong>
+				{vehicle && <span className="block truncate">{carLine(vehicle)}</span>}
+			</div>
+		</div>
 	);
 }
 
 const BOOKING_STATE = { late: "Întârziată", booking: "De confirmat", coming: "Confirmată" };
 
-/** What a ticket shows for its first thing: the head's left and right, the body, and the one button. */
+/** A ticket summarises its first pending item. The full card retains the rest of the customer's actions. */
 function ticketOf(part, row, ctx, done, open) {
 	const { appointments, messages, invoices, workOrders, settings, today, staff, bays } = ctx;
-	const { name, vehicle } = whoOf({ ...row, parts: [part, ...row.parts] }, ctx);
-	const person = <Identity name={name} vehicle={vehicle} />;
+	const customer = ctx.customers[row.customerId];
+	const phone = formatPhone(customer?.phone) || "Fără telefon";
 	if (part.appointmentId) {
 		const a = appointments[part.appointmentId];
 		const day = dayOfInstant(a.start);
 		return {
 			tone: part.kind === "late" ? "red" : part.kind === "booking" ? "blue" : "teal",
 			time: fmtTime(a.start),
+			end: a.end && fmtTime(a.end),
 			title: a.title || "Programare",
 			state: part.kind === "late" && day !== today ? `Nu a venit ${dayLabel(day, today)}` : BOOKING_STATE[part.kind],
-			body: (
-				<>
-					{person}
-					<Aside title={staffName(staff, a.staffId) ?? "Fără mecanic"} detail={bays[a.bayId]?.name} />
-				</>
-			),
-			action: part.kind === "booking" ? { label: "Confirmă", run: () => confirmBooking(part, row, ctx, done) } : { label: "A sosit", primary: true, run: () => ctx.leave("checkin", { appointmentId: a.id }) },
+			fields: [
+				["Telefon", phone],
+				["Mecanic", staffName(staff, a.staffId) ?? "Nealocat"],
+				["Post", bays[a.bayId]?.name ?? "Nealocat"],
+			],
+			action: part.kind === "booking" ? { label: "Confirmă", icon: Check, run: () => confirmBooking(part, row, ctx, done) } : { label: "A sosit", icon: CarFront, run: () => ctx.leave("checkin", { appointmentId: a.id }) },
 		};
 	}
 	if (part.kind === "reminder") {
@@ -680,18 +667,26 @@ function ticketOf(part, row, ctx, done, open) {
 		if (invoice) {
 			return {
 				tone: "red",
-				title: `Factura ${formatInvoiceNumber(invoice.series, invoice.number)}`,
-				note: `Scadentă pe ${fmtDate(r.due, "d MMM")}`,
-				body: (
-					<>
-						{person}
-						<Aside title={formatMoney(r.amount, settings.currency)} detail="De încasat" />
-					</>
-				),
-				action: { label: "Vezi factura", run: () => ctx.leave("invoice-view", { id: invoice.id }) },
+				label: "De încasat",
+				title: formatMoney(r.amount, settings.currency),
+				fields: [
+					["Factura", formatInvoiceNumber(invoice.series, invoice.number)],
+					["Scadență", fmtDate(r.due)],
+					["Telefon", phone],
+				],
+				action: { label: "Vezi factura", icon: ArrowUpRight, run: () => ctx.leave("invoice-view", { id: invoice.id }) },
 			};
 		}
-		return { tone: meta.tone, title: meta.label, note: capital(reminderDetail(r, null, settings)), late: part.rank === 4, body: person, action: { label: "Contact", run: open } };
+		return {
+			tone: part.rank === 4 ? "red" : meta.tone,
+			label: meta.label,
+			title: capital(reminderDetail(r, null, settings)),
+			fields: [
+				["Telefon", phone],
+				["Acord mesaje", NEEDS_CONSENT.has(r.type) ? (customer?.marketingConsent ? "Da" : "Nu · doar apel") : "Mesaj de serviciu"],
+			],
+			action: { label: "Contact", icon: Phone, run: open },
+		};
 	}
 	if (part.kind === "message") {
 		const m = messages[part.messageId];
@@ -699,66 +694,149 @@ function ticketOf(part, row, ctx, done, open) {
 		const day = dayOfInstant(m.receivedAt);
 		return {
 			tone: channel.tone,
-			title: m.channel === "review" ? `${m.rating ?? 0} din 5` : channel.label,
+			label: m.channel === "review" ? `${m.rating ?? 0} din 5` : channel.label,
+			title: m.channel === "review" ? "Recenzie primită" : null,
 			unread: !m.readAt,
 			note: day === today ? fmtTime(m.receivedAt) : `${capital(dayLabel(day, today))}, ${fmtTime(m.receivedAt)}`,
-			body: (
-				<span className="min-w-0 flex-1">
-					<span className="block truncate text-[15px] font-bold">{name}</span>
-					<span className="line-clamp-2 text-[13px] text-muted-foreground">{m.subject || m.text}</span>
-				</span>
-			),
-			action: { label: "Citește", run: open },
+			preview: m.text,
+			subject: m.subject,
+			action: { label: "Citește", icon: channel.icon, run: open },
 		};
 	}
 	const o = workOrders[part.workOrderId];
-	return { tone: "orange", title: "Cere o recenzie", note: `Predată ${dayLabel(dayOfInstant(o.dates.delivered), today)}`, body: person, action: { label: "Detalii", run: open } };
+	return {
+		tone: "orange",
+		label: "De cerut",
+		title: o.title || "Cere o recenzie",
+		fields: [
+			["Lucrare", `#${o.number}`],
+			["Predată", `${capital(dayLabel(dayOfInstant(o.dates.delivered), today))}, ${fmtTime(o.dates.delivered)}`],
+			["Telefon", phone],
+		],
+		action: { label: "Detalii", icon: ArrowRight, run: open },
+	};
 }
 
-/** One card on the right: a tinted head (when, what, its state), who and which car, one button; the rest opens it. */
 function Ticket({ item, ctx, done, onOpen }) {
 	const open = () => onOpen(item.key);
 	const waiting = item.row.parts.filter((p) => !p.done);
 	const t = ticketOf(waiting[0], item.row, ctx, done, open);
-	const { name } = whoOf(item.row, ctx);
+	const { name, vehicle } = whoOf(item.row, ctx);
 	return (
-		<article className="relative overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_2px_6px_rgb(0_0_0/0.06)]">
-			<button type="button" onClick={open} aria-label={`Deschide: ${[t.time, t.title, name].filter(Boolean).join(", ")}`} className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" />
-			<div className={cn("flex items-center px-4.5 py-2 text-[14px] font-semibold", tone(t.tone).soft)}>
-				{t.time && <span className="w-[51px] shrink-0 border-r border-foreground/15 text-[15px] leading-5 font-bold tabular-nums">{t.time}</span>}
-				<span className={cn("min-w-0 truncate leading-5", t.time && "pl-[9px]")}>{t.title}</span>
-				{t.unread && <span className={cn("ml-2 size-2 shrink-0 rounded-full", tone(t.tone).solid)} role="img" aria-label="Necitit" />}
-				{waiting.length > 1 && <span className="ml-2 shrink-0 rounded-full bg-foreground/[0.07] px-1.5 text-xs text-muted-foreground tabular-nums">+{waiting.length - 1}</span>}
-				<span className={cn("ml-auto shrink-0 pl-3 text-[12.5px]", t.late ? tone("red").text : "text-muted-foreground")}>
-					{t.state ? (
-						<StatusDot color={TONE_COLOR[t.tone]} className={cn("font-semibold", tone(t.tone).text)}>
-							{t.state}
-						</StatusDot>
-					) : (
-						t.note
-					)}
-				</span>
+		<article data-key={item.key} className={styles.ticket} style={{ "--ticket-color": TONE_COLOR[t.tone] }}>
+			<button type="button" onClick={open} aria-label={`Deschide: ${[t.time || t.label, t.title || t.subject, name].filter(Boolean).join(", ")}`} className={styles.open} />
+			<div className={styles.strip}>
+				{t.time ? (
+					<span className={styles.hours}>
+						<time>{t.time}</time>
+						{t.end && <span>– <time>{t.end}</time></span>}
+					</span>
+				) : <strong>{t.label}</strong>}
+				{t.unread && <span className={cn("size-2 shrink-0 rounded-full", tone(t.tone).solid)} role="img" aria-label="Necitit" />}
+				{waiting.length > 1 && <span className="shrink-0 rounded-full bg-foreground/[0.07] px-1.5 text-xs">+{waiting.length - 1}</span>}
+				{t.state ? (
+					<StatusDot color={TONE_COLOR[t.tone]} className={styles.dot}>{t.state}</StatusDot>
+				) : (
+					<span className={styles.note}>{t.note}</span>
+				)}
 			</div>
-			<div className="flex min-h-[70px] items-center gap-4 px-4.5 py-3">
-				{t.body}
-				<Button variant={t.action.primary ? "default" : "outline"} onClick={t.action.run} className="relative h-9 min-w-24 rounded-[9px] px-4 font-semibold pointer-coarse:h-11">
-					{t.action.label}
-				</Button>
+			<div className={styles.body}>
+				{t.title && <strong className={styles.subject}>{t.title}</strong>}
+				<Identity name={name} vehicle={vehicle} />
+				{t.fields && (
+					<dl className={styles.fields}>
+						{t.fields.map(([label, value]) => (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+				)}
+				{(t.preview || t.subject) && (
+					<p className={styles.preview}>
+						{t.subject && <strong>{t.subject}</strong>}
+						{t.preview}
+					</p>
+				)}
+				<div className={styles.actions}>
+					<CoverButton icon={t.action.icon} onClick={t.action.run}>{t.action.label}</CoverButton>
+					{t.action.run !== open && <CoverIconButton icon={MoreHorizontal} label={`Mai multe pentru ${name}`} light="outline" onClick={open} />}
+				</div>
 			</div>
 		</article>
 	);
 }
 
-/** ‹ Azi ›: the panel's page, by day for bookings and by four for the rest. */
+/** One snap per ticket, with a shorter final step when the next card peeks in on phones. */
+function TicketCarousel({ view, ctx, done, onOpen, label, direction }) {
+	const track = useCardMotion(direction);
+	const [viewport, api] = useEmblaCarousel(
+		{ align: "start", breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } },
+		[WheelGesturesPlugin()],
+	);
+	const [position, setPosition] = useState({ index: 0, last: 0 });
+	useEffect(() => {
+		if (!api) return;
+		const update = () => setPosition({ index: api.selectedScrollSnap(), last: api.scrollSnapList().length - 1 });
+		update();
+		api.on("select", update).on("reInit", update);
+		return () => {
+			api.off("select", update).off("reInit", update);
+		};
+	}, [api]);
+
+	const total = view.open.length + view.done.length;
+	const { index, last } = position;
+	const visible = Math.max(1, total - last);
+	const move = (event) => {
+		if (!api || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+		event.preventDefault();
+		const slides = api.slideNodes();
+		const at = slides.indexOf(event.target.closest("article"));
+		const next = at + (event.key === "ArrowRight" ? 1 : -1);
+		if (!slides[next]) return;
+		api.scrollTo(next);
+		slides[next].querySelector("button")?.focus({ preventScroll: true });
+	};
+
+	return (
+		<div className={styles.carousel} role="group" aria-roledescription="carusel" aria-label={label}>
+			<div ref={viewport} className={styles.viewport} onKeyDown={move}>
+				<div ref={track} className={styles.track}>
+					{view.open.map((item) => (
+						<Ticket key={item.key} item={item} ctx={ctx} done={done} onOpen={onOpen} />
+					))}
+					{view.done.map((item) => (
+						<DoneCard key={item.key} id={item.key} row={item.row} ctx={ctx} done={done} />
+					))}
+				</div>
+			</div>
+			{last > 0 && (
+				<>
+					<span className="sr-only" aria-live="polite" aria-atomic="true">{index + 1}{visible > 1 && `–${index + visible}`} din {total}</span>
+					<Button variant="ghost" size="icon" className={styles.prev} aria-label="Cardul anterior" disabled={index === 0} onClick={() => api.scrollPrev()}>
+						<ChevronLeft />
+					</Button>
+					<Button variant="ghost" size="icon" className={styles.next} aria-label="Cardul următor" disabled={index === last} onClick={() => api.scrollNext()}>
+						<ChevronRight />
+					</Button>
+				</>
+			)}
+		</div>
+	);
+}
+
+/** Navigation between booking days, independent of the carousel. */
 function Pager({ label, page, pages, onPage }) {
 	if (pages < 2) return null;
 	return (
-		<div className="ml-auto flex shrink-0 items-center gap-1">
+		<div className={styles.pager}>
 			<Button variant="ghost" size="icon" className="rounded-lg" aria-label="Înapoi" disabled={page === 0} onClick={() => onPage(page - 1)}>
 				<ChevronLeft />
 			</Button>
 			<span className="min-w-12 text-center text-[13.5px] font-semibold tabular-nums" aria-live="polite">
-				{label}
+				<span key={label} className={cn("inline-block", styles.swap)}>{label}</span>
 			</span>
 			<Button variant="ghost" size="icon" className="rounded-lg" aria-label="Înainte" disabled={page === pages - 1} onClick={() => onPage(page + 1)}>
 				<ChevronRight />
@@ -784,18 +862,15 @@ function AllClear() {
 	);
 }
 
-/** The chosen category's pages: [{ label, done: items, open: items }], an item being { key, row }. */
-function pagesOf(category, days, today) {
+/** One card per booking on the selected day, or one per customer for the whole category. */
+function ticketsFor(category, day, today) {
 	if (category.id === "bookings") {
 		const item = (part) => ({ key: part.key, row: { key: part.key, customerId: part.customerId, parts: [part] } });
-		return days.map((d) => ({ label: d.day > addDaysISO(today, 1) ? fmtDate(d.day, "EEE, d MMM") : capital(dayLabel(d.day, today)), done: d.done.map(item), open: d.open.map(item) }));
+		const label = day.day > addDaysISO(today, 1) ? fmtDate(day.day, "EEE, d MMM") : capital(dayLabel(day.day, today));
+		return { label, done: day.done.map(item), open: day.open.map(item) };
 	}
 	const items = category.rows.map((row) => ({ key: row.key, row }));
-	const open = items.filter((i) => !i.row.done);
-	return Array.from({ length: Math.max(1, Math.ceil(open.length / PER_PAGE)) }, (_, n) => {
-		const shown = open.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
-		return { label: `${n * PER_PAGE + 1}–${n * PER_PAGE + shown.length} din ${open.length}`, done: n ? [] : items.filter((i) => i.row.done), open: shown };
-	});
+	return { open: items.filter((i) => !i.row.done), done: items.filter((i) => i.row.done) };
 }
 
 export function TodaySection({ today, now }) {
@@ -816,8 +891,10 @@ export function TodaySection({ today, now }) {
 	const [chosen, setChosen] = useState(null);
 	const [turned, setTurned] = useState(0);
 	const [openKey, setOpenKey] = useState(null);
+	const horizontal = useMediaQuery("(max-width: 646px)");
+	const [direction, setDirection] = useState(0); // the side the next cards come from
 	const tabsRef = useRef(null);
-	const panelRef = useRef(null);
+	const smooth = useSmoothHeight();
 
 	const reminders = selectReminders(today, vehicles, customers, invoices, payments, workOrders, appointments, contacts);
 	const canMoney = useCan("money");
@@ -842,19 +919,22 @@ export function TodaySection({ today, now }) {
 	const waiting = categories.reduce((sum, c) => sum + c.open, 0);
 	// The chosen category, or the first where something waits (the most urgent one first if any is late or overdue).
 	const selected = categories.find((c) => c.id === chosen) ?? categories.find((c) => c.open) ?? categories[0];
+	const marker = useTabMarker(selected.id);
 	const meta = CATEGORY[selected.id];
-	const pages = pagesOf(selected, days, today);
-	const page = Math.min(turned, pages.length - 1);
-	const view = pages[page];
+	const page = Math.min(turned, days.length - 1);
+	const view = ticketsFor(selected, days[page], today);
 	const opened = view.open.find((item) => item.key === openKey);
 
 	const turn = (next) => {
+		setDirection(Math.sign(next - page));
 		setTurned(next);
-		panelRef.current?.scrollTo({ top: 0 });
+		setOpenKey(null);
 	};
 	const pick = (id) => {
-		setChosen(id);
+		const at = (key) => categories.findIndex((c) => c.id === key);
 		turn(0);
+		if (id !== selected.id) setDirection(Math.sign(at(id) - at(selected.id)));
+		setChosen(id);
 	};
 
 	const move = (event) => {
@@ -878,14 +958,14 @@ export function TodaySection({ today, now }) {
 				: "";
 
 	return (
-		<section aria-label="Azi">
-			{/* One fixed height for both columns: the page below stays where it is whatever the category holds. */}
-			<div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)] xl:gap-x-14">
+		<section ref={smooth} aria-label="Azi">
+			<div className={styles.today}>
 				<div className="flex min-w-0 flex-col">
-					<h1 className="flex h-9 items-baseline gap-3 text-[28px] leading-9">
+					<h1 className={styles.date}>
 						Azi <span className="truncate text-[15px] font-medium tracking-normal text-muted-foreground first-letter:uppercase">{capital(fmtDate(today, "EEEE, d MMMM"))}</span>
 					</h1>
-					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation="vertical" onKeyDown={move} className="mt-4 grid grid-cols-2 gap-1 lg:grid-cols-1">
+					<div ref={tabsRef} role="tablist" aria-label="Ce te așteaptă" aria-orientation={horizontal ? "horizontal" : "vertical"} onKeyDown={move} className={styles.tabs}>
+						<span ref={marker} role="presentation" className={styles.marker} />
 						{categories.map((category) => (
 							<CategoryTab key={category.id} category={category} ctx={ctx} selected={category.id === selected.id} onSelect={pick} />
 						))}
@@ -896,21 +976,19 @@ export function TodaySection({ today, now }) {
 						</p>
 					)}
 				</div>
-				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className="@container flex h-[32.75rem] min-w-0 flex-col">
-					<header className="flex h-9 shrink-0 items-center gap-3.5">
-						<h2 className="text-[23px] leading-9">{meta.label}</h2>
-						<span className="truncate pt-1 text-[13px] text-muted-foreground tabular-nums">{count}</span>
-						<Pager label={view.label} page={page} pages={pages.length} onPage={turn} />
+				<div id="azi-panel" role="tabpanel" aria-labelledby={`azi-tab-${selected.id}`} className={styles.panel} data-moved={direction ? "" : undefined} style={{ "--from": direction }}>
+					<header className={styles.heading}>
+						<h2 key={selected.id} className={cn("shrink-0", styles.swap)}>{meta.label}</h2>
+						<span key={`${selected.id}-count`} className={cn(styles.count, styles.swap)}>{count}</span>
+						{selected.id === "bookings" && <Pager label={view.label} page={page} pages={days.length} onPage={turn} />}
 					</header>
-					<div ref={panelRef} className="-mx-1 mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-1 pt-1 pb-1">
-						{view.done.map((item) => (
-							<DoneStrip key={item.key} row={item.row} ctx={ctx} done={done} />
-						))}
-						{view.open.map((item) => (
-							<Ticket key={item.key} item={item} ctx={ctx} done={done} onOpen={setOpenKey} />
-						))}
-						{!view.open.length && !view.done.length && (waiting ? <p className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">{selected.open ? "Nicio programare azi." : meta.empty}</p> : <AllClear />)}
-					</div>
+					{view.open.length || view.done.length ? (
+						<TicketCarousel key={`${selected.id}:${selected.id === "bookings" ? days[page].day : today}`} view={view} ctx={ctx} done={done} onOpen={setOpenKey} label={meta.label} direction={direction} />
+					) : waiting ? (
+						<p key={selected.id} className={cn(styles.swap, "rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground")}>{selected.open ? "Nicio programare azi." : meta.empty}</p>
+					) : (
+						<AllClear />
+					)}
 				</div>
 			</div>
 			<Dialog open={Boolean(opened)} onOpenChange={(open) => !open && setOpenKey(null)}>
