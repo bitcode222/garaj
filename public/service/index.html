@@ -3,50 +3,52 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-	<title>Programare online · Service auto</title>
+	<title>Service auto · Programare online</title>
 	<meta name="description" content="Alege serviciul, vezi orele libere și trimite cererea de programare în câteva minute.">
-	<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-	<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191a1d">
+	<meta name="theme-color" content="#050505">
 	<link rel="icon" href="/service/mark.svg" type="image/svg+xml">
-	<link rel="preload" href="/service/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/service/images/atelier.webp" as="image">
+	<link rel="preload" href="/service/fonts/geologica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="/service/images/hero.webp" as="image">
 	<link rel="stylesheet" href="/service/style.css">
 </head>
-<body>
+<body data-layout="home">
 	<a class="skip" href="#app">Sari la conținut</a>
-	<header class="top">
-		<div class="wrap top-row">
-			<a class="brand" href="#/">
-				<svg width="48" height="32" viewBox="0 0 48 32" aria-hidden="true">
-					<path fill="currentColor" d="M0 30 14 2h9L9 30zm13 0L27 2h9L22 30z"/>
-					<path fill="#ffc400" d="M26 30 40 2h8L34 30z"/>
-				</svg>
-				<span id="brand">Service auto</span>
-			</a>
-			<nav id="links" aria-label="Principal">
-				<a href="#servicii">Servicii</a>
-				<a href="#programari">Cum funcționează</a>
-				<a href="#contact">Contact</a>
-			</nav>
-			<div class="actions">
-				<span id="preview" hidden>Previzualizare</span>
-				<a href="#/cont" id="nav-account" aria-label="Contul meu" hidden>
-					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
-					<span>Contul meu</span>
-				</a>
-				<a href="#/programare" class="btn nav-book">Programează
-					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
-				</a>
-				<button type="button" id="menu" aria-label="Meniu" aria-controls="links" aria-expanded="false">
-					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h20M2 18h20"/></svg>
-				</button>
-			</div>
-		</div>
+	<header>
+		<a class="brand" href="#/">
+			<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.4" fill="none" stroke="#e9e7e4" stroke-width="3"/><circle cx="17" cy="17" r="8.6" fill="none" stroke="#e9e7e4" stroke-width="1.6"/><path d="M27.2 6.6a14.6 14.6 0 0 1 4 13" fill="none" stroke="#ff5a1f" stroke-width="5.4"/></svg>
+			<span id="brand">Service auto</span>
+			<span id="badge" class="badge" hidden></span>
+		</a>
+		<button class="all" type="button" id="all" aria-haspopup="dialog">Meniu</button>
+		<nav aria-label="Principal">
+			<a href="#servicii">Servicii</a>
+			<a href="#/preturi" data-prices>Prețuri</a>
+			<a href="#/despre">Despre noi</a>
+			<a href="#/contact">Contact</a>
+			<a class="gap" href="#/cont" data-account hidden>Contul meu</a>
+			<a class="keep" href="#/programare">Programează</a>
+		</nav>
 	</header>
-	<div id="demo" class="demo" hidden></div>
-	<main id="app" class="wrap" tabindex="-1"><p class="muted loading">Se încarcă…</p></main>
-	<footer class="wrap foot" id="foot"></footer>
-	<div id="toast" class="toast" role="status" hidden></div>
+	<main id="app" tabindex="-1">
+		<div id="home"><p class="loading">Se încarcă…</p></div>
+		<div id="page" hidden><div id="main"></div><div id="side" class="pic" aria-hidden="true"></div></div>
+	</main>
+	<footer id="foot" hidden></footer>
+	<div class="legal" id="legal"></div>
+	<div class="tray off" id="tray" role="status"><div><b></b><small></small></div><button type="button" id="when">Alege ora</button></div>
+	<div id="toast" role="status" hidden></div>
+	<dialog id="menu" aria-label="Meniu">
+		<div><span class="dim">Meniu</span><button class="x" type="button" aria-label="Închide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+		<nav>
+			<a href="#/">Acasă</a>
+			<a href="#servicii">Servicii</a>
+			<a href="#/preturi" data-prices>Prețuri</a>
+			<a href="#/despre">Despre noi</a>
+			<a href="#/contact">Contact</a>
+			<a href="#/cont" data-account hidden>Contul meu</a>
+		</nav>
+		<a class="go" href="#/programare"><span>Programează</span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg></span></a>
+	</dialog>
 	<script type="module" src="/service/app.js"></script>
 </body>
 </html>

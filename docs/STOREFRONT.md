@@ -34,11 +34,29 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. The booking flow is switched off in the preview. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview a visitor can pick services, but the booking stops before the hours. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
 
-### Photos and services
+### Pages
 
-The gallery and service cards use [illustrative photos](STOREFRONT-IMAGES.md) served from the same origin. The homepage features up to four different kinds of work from the published catalog. The full catalog and booking picker support category filters and searches with or without Romanian diacritics. Opening status uses the shop's published weekly schedule in Europe/Bucharest.
+One `index.html`, hash-routed by `public/service/app.js`. Near-black, large workshop photos, one orange (owner, Dec 2026, from the mockup). Every address opens directly.
+
+| Address | Page |
+| --- | --- |
+| `#/`, `#servicii`, `#pasi` | Home: the photo that opens as you scroll, up to six kinds of work, how a visit goes |
+| `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
+| `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
+| `#/despre` | The shop's own "Despre noi" text and highlights |
+| `#/contact` | Phone, map link, opening hours, questions |
+| `#/programare`, `/ora`, `/telefon`, `/verifica`, `/trimisa` | Booking. A step opened too early sends to the one before it, so Back always works |
+| `#/cont` | The customer's account |
+
+- **Words about a service** come from its name (`KINDS` in `public/service/catalog.js`): what the work usually includes and when a car needs it. A name it does not know gets no made-up text, only its price, duration and a photo of its category.
+- **Questions on Contact** state only what the booking rules do (`src/domain/online-booking.js`). Change them together.
+- **Not on the site, because the shop has not confirmed them:** package discounts and the team.
+
+### Photos
+
+Free-licence [workshop photos](STOREFRONT-IMAGES.md), served from the same origin and credited in the footer, stand in until the shop has its own. The catalog and the booking picker search with or without Romanian diacritics. Opening status uses the shop's published weekly schedule in Europe/Bucharest.
 
 The dashboard's window under Azi is the same page with `?embed=1`: no live socket and no minute timer, no preview banner, not counted as a visit, and it loads once, the first time it is on screen (`src/features/dashboard/storefront-hero.jsx`).
 
