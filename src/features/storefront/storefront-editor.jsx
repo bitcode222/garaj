@@ -81,7 +81,7 @@ function Editor({ settings }) {
 						<Field label="Descriere" hint={left(store.intro, STOREFRONT_LIMITS.intro)}>
 							{(id) => <Textarea id={id} rows={3} value={store.intro} maxLength={STOREFRONT_LIMITS.intro} onChange={(e) => setStore({ intro: e.target.value })} placeholder={STOREFRONT_DEFAULTS.intro} />}
 						</Field>
-						<Field label="Puncte forte" hint="Până la 4, scurte: apar ca etichete sub descriere.">
+						<Field label="Puncte forte" hint="Până la 4, scurte: apar pe prima pagină și la Despre noi.">
 							<div className="grid gap-2 sm:grid-cols-2">
 								{highlights.map((line, i) => (
 									<Input
