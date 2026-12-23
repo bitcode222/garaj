@@ -1,56 +1,54 @@
 "use client";
 
 import { memo } from "react";
-import { Clock, TriangleAlert } from "lucide-react";
-import { MakeLogo } from "@/components/ds/make-logo";
+import { CarFront, Clock, TriangleAlert } from "lucide-react";
+import { MakeLogo, logoKey } from "@/components/ds/make-logo";
 import { fmtTime } from "@/lib/format";
-import { STATE, TONE_COLOR, makeSolid } from "@/lib/colors";
+import { TONE_COLOR, makeColor, makeCover, makeInk, makeSolid } from "@/lib/colors";
 import { CALENDAR_STATE } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { alertSummary } from "./booking-warnings";
-import { cardFacts, firstName } from "./card-facts";
+import { cardFacts } from "./card-facts";
+import styles from "./calendar.module.css";
 
-// How a booking is drawn on the calendar. Two things only: the colour says who works on it (or, by choice, its state
-// or its car), and the surface says how it stands: outlined and dashed while the customer has not confirmed, filled
-// once confirmed, filled stronger with a wrench while the car is in the shop, grey with a check when finished, struck
-// through when it did not happen. A small sign asks for attention. The words are in the details, one click away.
-
-/** What the colours stand for: the choices of "Culoare după". */
-export const COLOR_BY = [
-	{ value: "mechanic", label: "Mecanic" },
-	{ value: "state", label: "Stare" },
-	{ value: "car", label: "Mașină" },
-];
+// How a booking is drawn on the calendar (owner's pick "Coperți", 23 Dec 2026): as its car's cover. The logo and the
+// colour say which car it is; the surface says how it stands: a dashed outline while the customer has not confirmed, an
+// outline in the car's colour once confirmed, solid colour with its way through the shop while the car is here, grey
+// with a check when finished, struck through when it did not happen. Initials say who works on it.
 
 /** A mechanic's colour (`name` as the team keeps it: "blue", "green"…); grey for nobody. */
 export const staffColor = (name) => TONE_COLOR[name] ?? TONE_COLOR.neutral;
 
-/** A booking's colour, by the choice of the "Afișare" menu. */
-export function eventColor(appointment, state, colorBy, { staff, vehicles }) {
-	if (colorBy === "state") return TONE_COLOR[CALENDAR_STATE[state].tone];
-	if (colorBy === "car") return makeSolid(vehicles[appointment.vehicleId]?.make);
-	return staffColor(staff[appointment.staffId]?.color);
+/** The car's colours for calendar.module.css. */
+export const coverVars = (make) => ({ "--own": makeColor(make), "--cover": makeCover(make), "--solid": makeSolid(make), "--on": makeInk(make) });
+
+const FLAT = ["ford", "audi", "dacia", "hyundai", "kia"]; // flat logos, drawn larger to weigh the same
+export const isFlat = (make) => FLAT.includes(logoKey(make));
+
+/** The logo on the car's own colour. */
+export const CoverTile = ({ make, size }) => (
+	<span aria-hidden className={cn(styles.tile, isFlat(make) && styles.flat)} style={{ "--size": `${size}px` }}>
+		<MakeLogo make={make} />
+	</span>
+);
+
+/** How far a car is along its stay in the shop (0–1). */
+export const Way = ({ at }) => (
+	<span aria-hidden className={styles.way} style={{ "--at": at }}>
+		<CarFront />
+	</span>
+);
+
+/** From when to when, with the car on its way between them while it is in the shop. */
+export function Trip({ from, to, progress }) {
+	return (
+		<span className={styles.trip}>
+			<time>{from}</time>
+			{progress == null ? <i /> : <Way at={progress} />}
+			<time>{to}</time>
+		</span>
+	);
 }
-
-// The surface of each state, over the booking's colour (`--c`).
-const SURFACE = {
-	pending: "border-dashed border-[color-mix(in_srgb,var(--c)_70%,var(--card))] bg-card hover:bg-[color-mix(in_srgb,var(--c)_7%,var(--card))]",
-	confirmed: "border-transparent bg-[color-mix(in_srgb,var(--c)_15%,var(--card))] hover:bg-[color-mix(in_srgb,var(--c)_22%,var(--card))] dark:bg-[color-mix(in_srgb,var(--c)_26%,var(--card))] dark:hover:bg-[color-mix(in_srgb,var(--c)_34%,var(--card))]",
-	shop: "border-transparent bg-[color-mix(in_srgb,var(--c)_30%,var(--card))] hover:bg-[color-mix(in_srgb,var(--c)_37%,var(--card))] dark:bg-[color-mix(in_srgb,var(--c)_44%,var(--card))] dark:hover:bg-[color-mix(in_srgb,var(--c)_52%,var(--card))]",
-	done: "border-transparent bg-[color-mix(in_srgb,var(--foreground)_6%,var(--card))] text-muted-foreground hover:bg-[color-mix(in_srgb,var(--foreground)_10%,var(--card))]",
-	no_show: "border-border bg-card text-muted-foreground line-through hover:bg-accent",
-	cancelled: "border-border bg-card text-muted-foreground line-through hover:bg-accent",
-};
-
-// The strip of colour at the card's left.
-const STRIP = {
-	pending: "bg-(--c)",
-	confirmed: "bg-(--c)",
-	shop: "bg-(--c)",
-	done: "bg-[color-mix(in_srgb,var(--c)_45%,var(--card))]",
-	no_show: "bg-border",
-	cancelled: "bg-border",
-};
 
 /** The warnings worth a sign on the card. "Not confirmed" is not one: the dashed outline already says it. */
 export function cardAlert(alert) {
@@ -58,14 +56,14 @@ export function cardAlert(alert) {
 	return list.length ? { severity: list[0].severity, list } : null;
 }
 
-/** The card's one sign: what needs attention, else the car in the shop, finished, or not come. */
-function Sign({ state, alert, className }) {
+/** The card's one sign: what needs attention, else finished, or not come. A car in the shop needs none: it is solid. */
+function Sign({ state, alert }) {
 	if (alert) {
 		const Icon = alert.list[0].kind === "late" || alert.list[0].kind === "missed" ? Clock : TriangleAlert;
-		return <Icon aria-hidden data-alert={alert.severity} className={cn("size-3 shrink-0", className)} strokeWidth={2.75} style={{ color: alert.severity === "danger" ? STATE.late : STATE.wait }} />;
+		return <Icon aria-hidden data-alert={alert.severity} strokeWidth={2.25} />;
 	}
-	const Icon = CALENDAR_STATE[state].icon;
-	return Icon ? <Icon aria-hidden className={cn("size-3 shrink-0 opacity-70", className)} strokeWidth={2.5} /> : null;
+	const Icon = state === "shop" ? null : CALENDAR_STATE[state].icon;
+	return Icon ? <Icon aria-hidden strokeWidth={2.5} /> : null;
 }
 
 /** A booking in words, for a screen reader and the mouse resting on it. */
@@ -75,146 +73,185 @@ export function eventWords(appointment, facts, look) {
 		.join(" · ");
 }
 
-const LINE_PX = 15;
-// What a card can still say in full as it gets narrower (several bookings at the same time, a small window).
-const NARROW_PX = 104; // the model without the make
-const SLIVER_PX = 84; // the model and the hour, the sign on a line of its own
-const LOGO_PX = 46; // the make's logo
+const initialsOf = (name) =>
+	String(name ?? "")
+		.trim()
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((word) => word[0])
+		.join("")
+		.toUpperCase();
 
-/** What a card says under its name, most important first, as far as its room goes. */
-function underName({ hours, facts, who, width, lines }) {
-	if (lines < 2 || width < LOGO_PX) return [];
-	if (width < SLIVER_PX) return [hours];
-	const together = width >= 176 && facts.plate;
-	return [together ? `${hours} · ${facts.plate}` : hours, !together && facts.plate, facts.owner, facts.subject, who && firstName(facts.mechanic?.name)].filter(Boolean).slice(0, lines - 1);
+/** A name's size in a narrow card: smaller before it is cut (a letter is about 0.6 of its size). */
+const sizeFor = (name, room, size, least) => Math.max(least, Math.min(size, Math.floor((room / (name.length * 0.6)) * 2) / 2));
+
+const SLIM_PX = 118; // the logo, and under it the model alone
+const TINY_PX = 60; // no room beside the logo
+const ONE_LINE_PX = 46; // too short for the logo over the name
+
+/** What a card on the hours says, by its room: `width` × `height`. */
+function HourWords({ facts, look, from, to, time, who, width, height }) {
+	const { state, alert, progress } = look;
+	const initials = who ? initialsOf(facts.mechanic?.name) : "";
+	const sign = <Sign state={state} alert={alert} />;
+	const model = facts.vehicle?.model || facts.name;
+	const fits = (px, line, list) => list.filter(Boolean).slice(0, Math.max(0, Math.floor(px / line)));
+	const lines = (list) =>
+		list.map((text) => (
+			<span key={text} className={styles.line} style={width < TINY_PX ? { fontSize: sizeFor(text, width - 9, 11.5, 9) } : undefined}>
+				{text}
+			</span>
+		));
+	if (height < ONE_LINE_PX) {
+		return (
+			<span className={cn(styles.top, styles.single)}>
+				{height >= 26 && width >= 92 && <CoverTile make={facts.make} size={Math.min(20, height - 10)} />}
+				<b style={{ fontSize: sizeFor(width < SLIM_PX ? model : facts.name, width - (width >= 92 ? 40 : 12), 12, 9.5) }}>{width < SLIM_PX ? model : facts.name}</b>
+				{width >= SLIM_PX && <span>{time ?? from}</span>}
+				{width >= 78 && <span className={styles.end}>{sign}</span>}
+			</span>
+		);
+	}
+	if (width < SLIM_PX) {
+		const tiny = width < TINY_PX;
+		const way = progress != null && height > 108 && !tiny;
+		return (
+			<span className={cn(styles.slim, tiny && styles.tiny)}>
+				<span className={styles.top}>
+					<CoverTile make={facts.make} size={22} />
+					{!tiny && (
+						<span className={styles.end}>
+							{width >= 76 && initials}
+							{sign}
+						</span>
+					)}
+				</span>
+				<b className={styles.model} style={{ fontSize: sizeFor(model, width - (tiny ? 9 : 14), 13, 9) }}>
+					{model}
+				</b>
+				{lines(fits(height - 50 - (way ? 20 : 0), 15, [time ?? from, !tiny && facts.plate]))}
+				{way && (
+					<span className={styles.trip}>
+						<Way at={progress} />
+					</span>
+				)}
+			</span>
+		);
+	}
+	const way = progress != null && height > 78;
+	return (
+		<>
+			<span className={styles.top}>
+				<CoverTile make={facts.make} size={26} />
+				<span className={styles.name}>
+					<b style={{ marginRight: (initials ? 20 : 0) + (alert || state !== "shop" ? 17 : 0) }}>{facts.name}</b>
+					<span>{[(!way || time) && (time ?? from), facts.plate].filter(Boolean).join(" · ")}</span>
+				</span>
+				<span className={cn(styles.end, styles.corner)}>
+					{sign}
+					{initials}
+				</span>
+			</span>
+			{lines(fits(height - 44 - (way ? 20 : 0), 15, [facts.owner, facts.subject]))}
+			{way && <Trip from={from} to={to} progress={progress} />}
+		</>
+	);
+}
+
+/** What a card on a mechanic's row says: the hours are its width, so they close it. */
+function RowWords({ facts, look, from, to, time, width }) {
+	const { state, alert, progress } = look;
+	const sign = <Sign state={state} alert={alert} />;
+	const model = facts.vehicle?.model || facts.name;
+	const [start, end] = time ? time.split("–") : [from, to];
+	if (width < SLIM_PX) {
+		const narrow = width < 84;
+		return (
+			<>
+				<span className={styles.top}>
+					<CoverTile make={facts.make} size={narrow ? 22 : 26} />
+					{width >= 60 && <span className={styles.end}>{sign}</span>}
+				</span>
+				<b className={styles.model} style={{ fontSize: sizeFor(model, width - 20, 14, 9.5) }}>
+					{model}
+				</b>
+				{width >= 72 && <span className={styles.line}>{facts.plate}</span>}
+				<span className={cn(styles.trip, styles.tight)}>
+					<time>{start}</time>
+					{width >= 84 && <time>{end}</time>}
+				</span>
+			</>
+		);
+	}
+	return (
+		<>
+			<span className={styles.top}>
+				<CoverTile make={facts.make} size={32} />
+				<span className={styles.name}>
+					<b>{facts.name}</b>
+					<span>{facts.plate}</span>
+				</span>
+				<span className={styles.end}>{sign}</span>
+			</span>
+			<span className={styles.line}>{facts.subject ?? facts.owner}</span>
+			{facts.subject && facts.owner && <span className={styles.line}>{facts.owner}</span>}
+			<Trip from={start} to={end} progress={progress} />
+		</>
+	);
 }
 
 /**
- * A booking on the hour grid, `width` × `height` px at `left`, `top`. What it says depends on its room, most important
- * first: the car, the hours, the plate, the customer, what it is in for and (`who`) the mechanic. `time` replaces the
- * hours while it is dragged.
+ * A booking where its hours are, `width` × `height` px at `left`, `top`: in a day's column (the hours go down) or, with
+ * `row`, on a mechanic's row (they go to the right). What it says depends on its room, the car first. `who` adds the
+ * mechanic's initials; `time` replaces the hours while it is dragged.
  */
-export const EventCard = memo(function EventCard({ appointment, look, lookups, left, top, width, height, time, who = false, selected = false, dragging = false, lifted = false, movable = false, onOpen }) {
+export const EventCard = memo(function EventCard({ appointment, look, lookups, left, top, width, height, time, row = false, who = false, selected = false, dragging = false, lifted = false, movable = false, onOpen }) {
 	const facts = cardFacts(appointment, lookups);
-	const { state, alert } = look;
-	const lines = Math.max(1, Math.floor((height - 5) / LINE_PX));
-	const narrow = width < NARROW_PX;
-	const from = fmtTime(appointment.start);
-	const rows = underName({ hours: time ?? (narrow ? from : `${from}–${fmtTime(appointment.end)}`), facts, who, width, lines });
-	const spare = lines - 1 - rows.length; // the last line may wrap into the room that is left (a list of operations)
 	const words = eventWords(appointment, facts, look);
-	const sliver = width < SLIVER_PX;
-	const sign = <Sign state={state} alert={alert} className={cn(!sliver && "ml-auto")} />;
-	const model = narrow && facts.vehicle?.model;
+	const Words = row ? RowWords : HourWords;
+	const edge = "absolute pointer-coarse:hidden " + (row ? "inset-y-0 w-1.5 cursor-ew-resize" : "inset-x-0 h-1.5 cursor-ns-resize");
 	return (
 		<button
 			type="button"
 			data-appt={appointment.id}
-			data-state={state}
+			data-state={look.state}
 			title={lifted ? undefined : words}
 			aria-label={words}
 			onClick={onOpen ? (event) => onOpen(appointment, event.currentTarget) : undefined}
 			tabIndex={lifted ? -1 : undefined}
-			className={cn(
-				"absolute flex flex-col overflow-hidden rounded-[6px] border pr-1 pl-[9px] text-left text-[11px] leading-[15px] outline-none select-none [-webkit-touch-callout:none]",
-				"transition-[background-color,box-shadow,opacity] duration-150 focus-visible:z-[7] focus-visible:ring-2 focus-visible:ring-ring",
-				lines === 1 ? "justify-center" : "pt-0.5",
-				SURFACE[state],
-				selected && "z-[6] shadow-md ring-2 ring-foreground",
-				dragging && "opacity-35",
-				lifted && "pointer-events-none z-[9] shadow-lg ring-1 ring-foreground/25",
-			)}
-			style={{ "--c": look.color, left, top, width, height }}
+			className={cn(styles.card, styles.event, row && styles.big, selected && styles.selected, dragging && styles.dragging, lifted && styles.lifted)}
+			style={{ ...coverVars(facts.make), left, top, width, height }}
 		>
-			<span aria-hidden className={cn("absolute inset-y-[3px] left-[3px] w-[3px] rounded-full", STRIP[state])} />
-			{width < LOGO_PX && facts.make ? (
-				<MakeLogo make={facts.make} className="my-px size-3.5 opacity-85" />
-			) : (
-				<span className="flex w-full min-w-0 items-center gap-1">
-					{lines === 1 && !narrow && <span className="shrink-0 tabular-nums">{time ?? from}</span>}
-					{lines > 1 && !sliver && facts.make && <MakeLogo make={facts.make} className="size-3 opacity-75" />}
-					<span className={cn("min-w-0 truncate font-semibold", lines > 1 && !narrow && "text-xs leading-[15px]")}>{model || facts.name}</span>
-					{lines === 1 && !sliver && sign}
-				</span>
-			)}
-			{rows.map((row, i) =>
-				i === 0 ? (
-					<span key={i} className="flex w-full min-w-0 items-center gap-1 tabular-nums">
-						<span className={cn("truncate", state !== "done" && "opacity-80")}>{row}</span>
-						{!sliver && sign}
-					</span>
-				) : (
-					<span
-						key={i}
-						className={cn("w-full", state !== "done" && "opacity-80", i === rows.length - 1 && spare > 0 ? "overflow-hidden [-webkit-box-orient:vertical] [display:-webkit-box]" : "truncate")}
-						style={i === rows.length - 1 && spare > 0 ? { WebkitLineClamp: spare + 1 } : undefined}
-					>
-						{row}
-					</span>
-				),
-			)}
-			{sliver && spare > 0 && <span className="flex h-[15px] items-center">{sign}</span>}
-			{movable && height >= 24 && (
+			<Words facts={facts} look={look} from={fmtTime(appointment.start)} to={fmtTime(appointment.end)} time={time} who={who} width={width} height={height} />
+			{movable && (row ? width : height) >= 24 && (
 				<>
-					<span data-edge="start" aria-hidden className="absolute inset-x-0 top-0 h-1.5 cursor-ns-resize pointer-coarse:hidden" />
-					<span data-edge="end" aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize pointer-coarse:hidden" />
+					<span data-edge="start" aria-hidden className={cn(edge, row ? "left-0" : "top-0")} />
+					<span data-edge="end" aria-hidden className={cn(edge, row ? "right-0" : "bottom-0")} />
 				</>
 			)}
 		</button>
 	);
 });
 
-/** A state in a month's line: hollow until confirmed, filled, faded once finished. */
-function Dot({ state }) {
-	const off = state === "no_show" || state === "cancelled";
-	return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", state === "pending" ? "border-[1.5px] border-(--c)" : off ? "bg-border" : state === "done" ? "bg-[color-mix(in_srgb,var(--c)_45%,var(--card))]" : "bg-(--c)")} />;
-}
-
-/** A booking in a month's day: its dot, the hour and the car, on one line. */
-export const EventChip = memo(function EventChip({ appointment, look, lookups, selected = false, dragging = false, lifted = false, style, onOpen }) {
+/** A booking in a month's day: its car's logo on its colour. The words are in its label and one click away. */
+export const EventStamp = memo(function EventStamp({ appointment, look, lookups, selected = false, dragging = false, lifted = false, style, onOpen }) {
 	const facts = cardFacts(appointment, lookups);
-	const { state, alert } = look;
-	const off = state === "no_show" || state === "cancelled";
+	const words = eventWords(appointment, facts, look);
 	return (
 		<button
 			type="button"
 			data-appt={appointment.id}
-			data-state={state}
-			title={lifted ? undefined : eventWords(appointment, facts, look)}
-			aria-label={eventWords(appointment, facts, look)}
+			data-state={look.state}
+			title={lifted ? undefined : words}
+			aria-label={words}
 			onClick={onOpen ? (event) => onOpen(appointment, event.currentTarget) : undefined}
-			className={cn(
-				"flex h-5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-[5px] px-1.5 text-left text-[11.5px] leading-none transition-colors outline-none select-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-				(off || state === "done") && "text-muted-foreground",
-				off && "line-through",
-				selected && "bg-accent ring-2 ring-foreground",
-				dragging && "opacity-35",
-				lifted && "pointer-events-none fixed z-50 bg-card shadow-lg ring-1 ring-foreground/25",
-			)}
-			style={{ "--c": look.color, ...style }}
+			className={cn(styles.stamp, isFlat(facts.make) && styles.flat, selected && styles.selected, dragging && styles.dragging, lifted && cn(styles.lifted, "fixed"))}
+			style={{ ...coverVars(facts.make), ...style }}
 		>
-			<Dot state={state} />
-			<span className="shrink-0 tabular-nums opacity-75">{fmtTime(appointment.start)}</span>
-			<span className="min-w-0 flex-1 truncate font-medium">{facts.name}</span>
-			{(alert || state !== "done") && <Sign state={state} alert={alert} />}
+			<MakeLogo make={facts.make} />
 		</button>
 	);
 });
 
-/** A state as its cards look, or (`dot`) as a month's lines do, for the legend and the filter. */
-export function StateSwatch({ state, color = "var(--muted-foreground)", dot = false, className }) {
-	if (dot) {
-		return (
-			<span aria-hidden className={cn("inline-flex shrink-0 items-center gap-1", className)} style={{ "--c": color }}>
-				<Dot state={state} />
-				{state !== "done" && <Sign state={state} />}
-			</span>
-		);
-	}
-	return (
-		<span aria-hidden className={cn("relative inline-flex h-3.5 w-5 shrink-0 items-center justify-center rounded-[4px] border pl-1", SURFACE[state], "pointer-events-none", className)} style={{ "--c": color }}>
-			<span className={cn("absolute inset-y-[1.5px] left-[1.5px] w-[2.5px] rounded-full", STRIP[state])} />
-			{state === "cancelled" ? <span className="h-px w-2 bg-current" /> : <Sign state={state} className="size-2.5 opacity-100" />}
-		</span>
-	);
-}
+/** A state as its cards look, for the legend and the filter. */
+export const StateSwatch = ({ state }) => <span aria-hidden data-state={state} className={styles.swatch} />;

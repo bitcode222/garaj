@@ -1372,6 +1372,8 @@ async function checkCalendar(page, url) {
 	const button = (start) => `[...document.querySelectorAll("main button")].find((el) => (el.getAttribute("aria-label") ?? el.textContent).trim().startsWith(${JSON.stringify(start)}))`;
 	/** The column a card stands in. */
 	const columnOf = (id) => page.eval(`(() => { const x = ${card(id)}.getBoundingClientRect().left + 4; return [...document.querySelectorAll("${GRID} [data-col]")].findIndex((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; }); })()`);
+	/** How far a card goes to stand in the next column of the week (today's is wider than the others). */
+	const nextColumn = (col) => page.eval(`(() => { const [a, b] = [${col}, ${col} + 1].map((i) => document.querySelectorAll("${GRID} [data-col]")[i].getBoundingClientRect()); return b.left + b.width / 2 - a.left - a.width / 2; })()`);
 	/** A booking that can still be moved, whole in view (`roomy`: with free time under it): { id, x, y, bottom, col, label }. */
 	const booking = (columns = "true", roomy = true) =>
 		page.eval(`(() => { const grid = document.querySelector("${GRID}").getBoundingClientRect(); for (const el of document.querySelectorAll("${GRID} [data-appt]")) { const r = el.getBoundingClientRect(); const col = [...document.querySelectorAll("${GRID} [data-col]")].findIndex((c) => { const b = c.getBoundingClientRect(); return r.left + 4 >= b.left && r.left + 4 < b.right; }); if (!["pending", "confirmed"].includes(el.dataset.state) || r.width < 70 || r.height < 44 || r.bottom > grid.bottom - 70 || !(${columns})) continue; if (${roomy} && document.elementFromPoint(r.left + r.width / 2, r.bottom + 40)?.dataset.col == null) continue; return { id: el.dataset.appt, x: r.left + r.width / 2, y: r.top + r.height / 2, bottom: r.bottom, col, label: el.getAttribute("aria-label") }; } return null; })()`);
@@ -1437,7 +1439,7 @@ async function checkCalendar(page, url) {
 	await fresh("Agendă: a booking dragged to the next day moves there, stretched by its edge it gets longer; the toast undoes both", "?view=week", async () => {
 		const b = await booking("col < 5");
 		if (!b) skip("no booking in view can be moved");
-		const width = await page.eval(`document.querySelector("${GRID} [data-col]").getBoundingClientRect().width`);
+		const width = await nextColumn(b.col);
 		await page.down(b);
 		await page.move({ x: b.x + width, y: b.y }, { from: b, held: true, steps: 10 });
 		await page.up({ x: b.x + width, y: b.y });
@@ -1494,7 +1496,7 @@ async function checkCalendar(page, url) {
 	});
 
 	await fresh("Agendă, Lună: a booking dragged to another day keeps its hour, and a day's number opens the day", "?view=month", async () => {
-		const chip = await page.eval(`(() => { const el = [...document.querySelectorAll("${MONTH} [data-appt]")].find((c) => ["pending", "confirmed"].includes(c.dataset.state) && c.closest("[data-day]").nextElementSibling); if (!el) return null; const r = el.getBoundingClientRect(); return { id: el.dataset.appt, x: r.left + 40, y: r.top + r.height / 2, day: el.closest("[data-day]").dataset.day, width: el.closest("[data-day]").getBoundingClientRect().width, label: el.getAttribute("aria-label") }; })()`);
+		const chip = await page.eval(`(() => { const el = [...document.querySelectorAll("${MONTH} [data-appt]")].find((c) => ["pending", "confirmed"].includes(c.dataset.state) && c.closest("[data-day]").nextElementSibling); if (!el) return null; const r = el.getBoundingClientRect(); return { id: el.dataset.appt, x: r.left + r.width / 2, y: r.top + r.height / 2, day: el.closest("[data-day]").dataset.day, width: el.closest("[data-day]").getBoundingClientRect().width, label: el.getAttribute("aria-label") }; })()`);
 		if (!chip) skip("nothing in this month can be moved");
 		const side = (await page.eval(`(() => { const all = [...document.querySelectorAll("${MONTH} [data-day]")]; const at = all.findIndex((d) => d.dataset.day === "${chip.day}"); return at + 1 < all.length && all[at + 1].getBoundingClientRect().top === all[at].getBoundingClientRect().top ? 1 : -1; })()`));
 		await page.down(chip);
@@ -1509,22 +1511,28 @@ async function checkCalendar(page, url) {
 		expect((await title()).includes(String(Number(chip.day.slice(8)))), `the day's number opened ${await title()}`);
 	});
 
-	await fresh("Agendă, Zi: a column per mechanic, whose name shows their day, week and jobs; a booking dragged into another column is theirs", "?view=day", async () => {
+	await fresh("Agendă, Zi: a row per mechanic, whose name shows their day, week and jobs; a booking dragged to another row is theirs, to the left it is earlier", "?view=day", async () => {
 		const names = await page.eval(`[...document.querySelectorAll("${GRID} [data-mechanic]")].map((b) => b.getAttribute("aria-label").split(":")[0])`);
 		if (names.length < 2) skip("fewer than two mechanics");
 		await page.click(`document.querySelector("${GRID} [data-mechanic]")`, "a mechanic's name");
 		await page.waitFor(`[...document.querySelectorAll("[role=dialog]")].some((p) => /În săptămâna aceasta/.test(p.innerText) && /Lucrări deschise/.test(p.innerText))`, "their day, week and open jobs");
 		await page.press("Escape", "Escape", 27);
-		const b = await booking(`col < ${names.length - 1}`, false);
+		const b = await page.eval(`(() => { const rows = [...document.querySelectorAll('[data-time-grid="rows"] [data-col]')].map((el) => el.getBoundingClientRect()); for (const el of document.querySelectorAll("${GRID} [data-appt]")) { const r = el.getBoundingClientRect(); const y = r.top + r.height / 2; const col = rows.findIndex((row) => y >= row.top && y < row.bottom); if (!["pending", "confirmed"].includes(el.dataset.state) || !rows[col + 1] || rows[col + 1].bottom > innerHeight) continue; return { id: el.dataset.appt, x: r.left + r.width / 2, y, col, down: rows[col + 1].top - rows[col].top, label: el.getAttribute("aria-label") }; } return null; })()`);
 		if (!b) skip("no booking in view can be moved");
-		const width = await page.eval(`document.querySelector("${GRID} [data-col]").getBoundingClientRect().width`);
 		await page.down(b);
-		await page.move({ x: b.x + width, y: b.y }, { from: b, held: true, steps: 10 });
-		await page.up({ x: b.x + width, y: b.y });
+		await page.move({ x: b.x, y: b.y + b.down }, { from: b, held: true, steps: 10 });
+		await page.up({ x: b.x, y: b.y + b.down });
 		const next = names[b.col + 1];
 		expect((await labelOf(b.id)).includes(next) && (await toast()).includes(next), `it reads "${await labelOf(b.id)}"; the toast "${await toast()}"`);
 		await undo();
 		await page.waitFor(`${card(b.id)}?.getAttribute("aria-label").includes(${JSON.stringify(names[b.col])})`, "the undo to give it back");
+		await page.down(b);
+		await page.move({ x: b.x - 60, y: b.y }, { from: b, held: true, steps: 8 });
+		await page.up({ x: b.x - 60, y: b.y });
+		const [was, now] = [b.label, await labelOf(b.id)].map((label) => minutesOf(label.slice(0, 11)));
+		expect(now.from < was.from && now.length === was.length, `dragged to the left ${b.label.slice(0, 11)} became ${(await labelOf(b.id)).slice(0, 11)}`);
+		await undo();
+		await page.waitFor(`${card(b.id)}?.getAttribute("aria-label") === ${JSON.stringify(b.label)}`, "the undo to bring its hour back");
 	});
 
 	await fresh("Agendă: the search finds a car wherever it is booked, and Enter goes to it", "?view=week", async () => {

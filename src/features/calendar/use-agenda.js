@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import { bookingAlert } from "@/domain/booking-warnings";
 import { calendarState } from "@/domain/calendar";
 import { dayOfInstant } from "@/domain/dates";
+import { visitTrip } from "@/domain/visit-dates";
 import { useNowMinute } from "@/lib/hooks";
 import { useCollection, useSettings } from "@/lib/store/hooks";
 import { selectActive, selectAppointmentsByDay } from "@/lib/store/selectors";
-import { cardAlert, eventColor } from "./event-card";
+import { cardAlert } from "./event-card";
+import { eventColor } from "./phone-event";
 import { placeEvents } from "./grid-maths";
 import { minuteOfDay } from "./utils";
 
@@ -18,7 +20,8 @@ const DRAWN_MIN = 15; // a booking is drawn at least this long, in minutes
 
 /**
  * What the calendar draws, from the store: each day's bookings under the filters (`who`: a mechanic's id, EVERYBODY or
- * NOBODY; `hidden`: the states left out), how each one looks ({ state, alert, color }), and the job it became.
+ * NOBODY; `hidden`: the states left out), how each one looks ({ state, alert, progress }: `progress` is how far a car in the shop is
+ * along its stay, 0–1; with `colorBy`, on a phone, also its `color`), and the job it became.
  *   who           as asked, or EVERYBODY when that mechanic is gone
  *   byState(day)  the day's bookings in the states shown, whoever works on them (for the counts)
  *   shown(day)    the same, for `who` alone
@@ -55,7 +58,8 @@ export function useAgenda({ who: wanted, hidden, colorBy }) {
 				const state = calendarState(a, order);
 				const settled = state === "done" || state === "no_show" || state === "cancelled";
 				const alert = !now || (settled && !order) || state === "cancelled" ? null : cardAlert(bookingAlert(a, { now, order, sameDay: list, staff: team, hours }));
-				map.set(a.id, { state, alert, color: eventColor(a, state, colorBy, lookups) });
+				const progress = now && order && state === "shop" ? visitTrip({ order, appointment: a, now }).progress : null;
+				map.set(a.id, { state, alert, progress, color: colorBy && eventColor(a, state, colorBy, lookups) });
 			}
 		}
 		return map;

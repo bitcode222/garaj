@@ -3,7 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { FilterChips, Segmented } from "@/components/ds/inputs";
+import { AziPage } from "@/components/ds/azi-page";
+import { TextFilters } from "@/components/ds/blocks";
+import { Segmented } from "@/components/ds/inputs";
 import { PHONE } from "@/components/ds/nav-bar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CALENDAR_STATES, dayLoad, isOpenDay, monthWeeks, shownDays, stepDay } from "@/domain/calendar";
 import { addDaysISO, addMonthsISO, dayOfInstant, isISODate } from "@/domain/dates";
 import { AgendaSwitch } from "@/features/appointments/agenda-switch";
-import { TONE_COLOR } from "@/lib/colors";
 import { useOpenDetail } from "@/lib/detail-mode";
 import { fmtDate, plural } from "@/lib/format";
 import { useLocalPreference, useMediaQuery } from "@/lib/hooks";
@@ -21,15 +22,18 @@ import { assignToLane } from "@/lib/store/actions";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectActive } from "@/lib/store/selectors";
 import { cn } from "@/lib/utils";
+import styles from "./calendar.module.css";
 import { CalendarSearch } from "./calendar-search";
 import { firstName } from "./card-facts";
 import { BayHead, DayHead, PersonHead, PhoneHead } from "./column-heads";
 import { DisplayMenu } from "./display-menu";
-import { COLOR_BY, StateSwatch, staffColor } from "./event-card";
+import { StateSwatch } from "./event-card";
 import { EventPopover } from "./event-popover";
 import { MiniMonth } from "./mini-month";
 import { MonthGrid } from "./month-grid";
 import { PhoneCalendar } from "./phone-calendar";
+import { COLOR_BY } from "./phone-event";
+import { RowGrid } from "./row-grid";
 import { TimeGrid } from "./time-grid";
 import { EVERYBODY, NOBODY, useAgenda } from "./use-agenda";
 import { useReschedule } from "./use-reschedule";
@@ -44,9 +48,6 @@ const LANES = [
 const LEGEND = ["pending", "confirmed", "shop", "done"];
 const STEP_LABEL = { day: ["Ziua dinainte", "Ziua următoare"], week: ["Săptămâna dinainte", "Săptămâna următoare"], month: ["Luna dinainte", "Luna următoare"] };
 
-const PAGE = "flex h-[calc(100dvh-var(--safe-top)-var(--tabbar-h)-var(--safe-bottom))] flex-col px-4 pt-4 pb-4 md:h-[calc(100dvh-3rem)] md:px-8 md:pt-5 md:pb-6";
-const SURFACE = "min-h-0 flex-1 overflow-hidden rounded-xl border bg-card";
-
 /** The days in view as the page's title: "Marți, 22 decembrie 2026", "21 – 26 decembrie 2026", "Decembrie 2026". */
 function periodTitle(view, day, days) {
 	if (view === "day") return fmtDate(day, "EEEE, d MMMM yyyy");
@@ -58,19 +59,27 @@ function periodTitle(view, day, days) {
 
 function CalendarSkeleton() {
 	return (
-		<div className={cn(PAGE, "gap-4")}>
-			<div className="flex items-center gap-3">
+		<>
+			<div className="flex h-[calc(100dvh-var(--safe-top)-var(--tabbar-h)-var(--safe-bottom))] flex-col gap-4 px-4 py-4 md:hidden">
 				<Skeleton className="h-8 w-72 max-w-full" />
-				<Skeleton className="ml-auto h-8 w-80 max-md:hidden" />
+				<Skeleton className="h-8 w-96 max-w-full" />
+				<Skeleton className="min-h-0 flex-1 rounded-xl" />
 			</div>
-			<Skeleton className="h-8 w-96 max-w-full" />
-			<Skeleton className="min-h-0 flex-1 rounded-xl" />
-		</div>
+			<AziPage className={cn(styles.page, "max-md:hidden")} aria-busy="true">
+			<div className={styles.head}>
+				<Skeleton className="h-7 w-72 max-w-full" />
+			</div>
+			<div className={styles.row}>
+				<Skeleton className="my-3.5 h-3.5 w-90 max-w-full" />
+			</div>
+			<Skeleton className="min-h-0 flex-1 rounded-[14px]" />
+			</AziPage>
+		</>
 	);
 }
 
 /**
- * Agendă: the shop's calendar. Zi (a column per mechanic, or per lift), Săptămână and Lună, with one row to move about
+ * Agendă: the shop's calendar. Zi (a row per mechanic, or per lift; on a phone a column), Săptămână and Lună, with one row to move about
  * and one to choose whose bookings are shown. The day, the view and a booking to point at are in the address
  * (?day=…&view=…&id=…), so a link opens what it means and a reload stays where it was.
  */
@@ -92,17 +101,18 @@ function Calendar({ today }) {
 	const [usualView, setUsualView] = useLocalPreference("garaj.calendar.view", "week", VIEWS);
 	const [who, setWho] = useLocalPreference("garaj.calendar.who", EVERYBODY);
 	const [hiddenText, setHiddenText] = useLocalPreference("garaj.calendar.states", "cancelled");
-	const [colorBy, setColorBy] = useLocalPreference(
-		"garaj.calendar.color",
-		"mechanic",
-		COLOR_BY.map((option) => option.value),
-	);
 	const [closedDays, setClosedDays] = useLocalPreference("garaj.calendar.closed", "hide", ["hide", "show"]);
 	const [lanes, setLanes] = useLocalPreference("garaj.calendar.lanes", "staff", ["staff", "bays"]);
 	const hidden = hiddenText.split(",").filter((state) => CALENDAR_STATES.includes(state));
 	const all = closedDays === "show";
 
-	const agenda = useAgenda({ who, hidden, colorBy });
+	// The phone's cards keep their choice of colour; on the desktop a card has its car's.
+	const [colorBy, setColorBy] = useLocalPreference(
+		"garaj.calendar.color",
+		"mechanic",
+		COLOR_BY.map((option) => option.value),
+	);
+	const agenda = useAgenda({ who, hidden, colorBy: phone ? colorBy : null });
 	const { team, looks, lookups, orders, shown, byState, mechanicOf } = agenda;
 	const person = team.find((member) => member.id === agenda.who) ?? null;
 
@@ -243,36 +253,30 @@ function Calendar({ today }) {
 
 	const openedBooking = opened ? agenda.appointments[opened.id] : null;
 	const selectedId = opened?.id ?? linked?.id ?? null;
-	const displayMenu = (trigger) => <DisplayMenu hidden={hidden} onHidden={(states) => setHiddenText(states.join(","))} colorBy={colorBy} onColorBy={setColorBy} closed={all} onClosed={(on) => setClosedDays(on ? "show" : "hide")}>{trigger}</DisplayMenu>;
+	const displayMenu = (trigger) => <DisplayMenu {...(phone ? { colorBy, onColorBy: setColorBy } : null)} hidden={hidden} onHidden={(states) => setHiddenText(states.join(","))} closed={all} onClosed={(on) => setClosedDays(on ? "show" : "hide")}>{trigger}</DisplayMenu>;
 	const title = periodTitle(view, day, days);
 
-	const grid = columns && (
+	const shared = { label: title, shop, slot, looks, lookups, nowMinute: agenda.nowMinute, selectedId, revealId: opened ? null : linked?.id, onOpen: open, onCreate: createAt, onMove: move, onDragStart: () => setOpened(null) };
+	const loadOf = (at, people = 1) => dayLoad(at.list, { day: at.day, hours, people });
+	const alone = phone && columns.length === 1 && !person;
+	const grid = phone ? (
 		<TimeGrid
-			key={phone ? "phone" : view}
-			label={title}
+			{...shared}
+			key="phone"
+			phone
 			columns={columns}
-			shop={shop}
-			slot={slot}
-			looks={looks}
-			lookups={lookups}
-			nowMinute={agenda.nowMinute}
-			selectedId={selectedId}
-			revealId={opened ? null : linked?.id}
-			who={view === "week" ? !person : byBay}
-			{...(phone ? { gutter: 48, head: columns.length > 1 || person ? 45 : 0, spare: 2, minHour: 56, minColumn: 92 } : { minColumn: view === "day" ? 150 : 96 })}
-			renderHead={(at, width) => {
-				if (phone) return columns.length > 1 || person ? <PhoneHead column={at} alone={Boolean(person)} onPick={(key) => setWho(key && key !== NOBODY ? key : EVERYBODY)} /> : null;
-				const people = view === "week" && !person ? Math.max(1, team.length) : 1;
-				const load = dayLoad(at.list, { day: at.day, hours, people });
-				if (view === "week") return <DayHead column={at} load={load} width={width} onPick={(d) => go({ day: d, view: "day" })} />;
-				return byBay ? <BayHead column={at} load={load} width={width} /> : <PersonHead column={at} load={load} width={width} />;
-			}}
-			onOpen={open}
-			onCreate={createAt}
-			onMove={move}
-			onDragStart={() => setOpened(null)}
+			gutter={48}
+			head={alone ? 0 : 45}
+			spare={2}
+			minHour={56}
+			minColumn={92}
+			renderHead={(at) => (alone ? null : <PhoneHead column={at} alone={Boolean(person)} onPick={(key) => setWho(key && key !== NOBODY ? key : EVERYBODY)} />)}
 		/>
-	);
+	) : view === "week" ? (
+		<TimeGrid {...shared} key="week" columns={columns} who={!person} wide={1.7} head={55} spare={6} minHour={52} minColumn={112} renderHead={(at, width) => <DayHead column={at} load={loadOf(at, person ? 1 : Math.max(1, team.length))} width={width} past={at.day < today} onPick={(d) => go({ day: d, view: "day" })} />} />
+	) : view === "day" ? (
+		<RowGrid {...shared} key="day" rows={columns} renderHead={(at) => (byBay ? <BayHead column={at} load={loadOf(at)} /> : <PersonHead column={at} load={loadOf(at)} />)} />
+	) : null;
 
 	if (phone) {
 		return (
@@ -285,85 +289,76 @@ function Calendar({ today }) {
 		);
 	}
 
-	// Whose bookings: everybody, each mechanic (their colour is their cards' colour), and the ones nobody has yet.
+	// Whose bookings: everybody, each mechanic, and the ones nobody has yet.
 	const countFor = (id) => inView.filter((a) => id === EVERYBODY || mechanicOf(a) === id).length;
 	const loose = countFor(NOBODY);
 	const chips = [
 		{ value: EVERYBODY, label: "Toți", count: inView.length },
-		...team.map((member) => ({ value: member.id, label: firstName(member.name), count: countFor(member.id), color: colorBy === "mechanic" ? staffColor(member.color) : undefined })),
-		...(loose || agenda.who === NOBODY ? [{ value: NOBODY, label: "Nealocat", count: loose, color: colorBy === "mechanic" ? staffColor() : undefined }] : []),
+		...team.map((member) => ({ value: member.id, label: firstName(member.name), count: countFor(member.id) })),
+		...(loose || agenda.who === NOBODY ? [{ value: NOBODY, label: "Nealocat", count: loose }] : []),
 	];
 	const filteredOut = !count && days.some((d) => agenda.all.get(d)?.length) && (agenda.who !== EVERYBODY || hidden.some((state) => state !== "cancelled"));
 	const [before, after] = STEP_LABEL[view];
 
 	return (
-		<div className={PAGE}>
-			<h1 className="sr-only">Agendă</h1>
-			<header className="@container mb-4 flex flex-col gap-3">
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-					<div className="flex min-w-0 items-center gap-1.5">
-						<Button variant="outline" onClick={() => go({ day: today })} title="Azi (T)">
+		<AziPage className={styles.page}>
+			<header className={styles.head}>
+				<Popover open={picking} onOpenChange={setPicking}>
+					<h1 className="min-w-0">
+						<span className="sr-only">Agendă: </span>
+						<PopoverTrigger asChild>
+							<button type="button" className="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" title="Alege altă dată">
+								<span aria-live="polite" data-period className="truncate first-letter:uppercase">
+									{title}
+								</span>
+								<ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
+							</button>
+						</PopoverTrigger>
+					</h1>
+					<PopoverContent align="start" aria-label="Alege data" className="w-72 rounded-xl p-3">
+						<MiniMonth
+							day={day}
+							today={today}
+							from={view === "month" ? `${month}-01` : days[0]}
+							to={days.at(-1)}
+							countOf={(d) => shown(d).length}
+							onPick={(d) => {
+								setPicking(false);
+								go({ day: d });
+							}}
+						/>
+					</PopoverContent>
+				</Popover>
+				<span data-in-view className={styles.count}>
+					{count ? plural(count, "programare", "programări") : "nicio programare"}
+				</span>
+				<div className={styles.actions}>
+					<span className="flex items-center">
+						<Button variant="ghost" size="icon" onClick={() => step(-1)} aria-label={before} title={`${before} (←)`}>
+							<ChevronLeft className="size-5!" />
+						</Button>
+						<Button variant="ghost" className="px-2 font-semibold" onClick={() => go({ day: today })} title="Azi (T)">
 							Azi
 						</Button>
-						<span className="flex">
-							<Button variant="ghost" size="icon" onClick={() => step(-1)} aria-label={before} title={`${before} (←)`}>
-								<ChevronLeft className="size-5!" />
-							</Button>
-							<Button variant="ghost" size="icon" onClick={() => step(1)} aria-label={after} title={`${after} (→)`}>
-								<ChevronRight className="size-5!" />
-							</Button>
-						</span>
-						<Popover open={picking} onOpenChange={setPicking}>
-							<PopoverTrigger asChild>
-								<button type="button" className="flex min-w-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" title="Alege altă dată">
-									<span aria-live="polite" data-period className="truncate text-[22px] leading-8 font-semibold tracking-tight first-letter:uppercase">
-										{title}
-									</span>
-									<ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-								</button>
-							</PopoverTrigger>
-							<PopoverContent align="start" aria-label="Alege data" className="w-72 rounded-xl p-3">
-								<MiniMonth
-									day={day}
-									today={today}
-									from={view === "month" ? `${month}-01` : days[0]}
-									to={days.at(-1)}
-									countOf={(d) => shown(d).length}
-									onPick={(d) => {
-										setPicking(false);
-										go({ day: d });
-									}}
-								/>
-							</PopoverContent>
-						</Popover>
-						<span data-in-view className="hidden text-[13px] whitespace-nowrap text-muted-foreground tabular-nums @min-[960px]:inline">
-							{count ? plural(count, "programare", "programări") : "nicio programare"}
-						</span>
-					</div>
-					<div className="ml-auto flex items-center gap-2.5">
-						<AgendaSwitch value={view} onView={(next) => go({ day, view: next })} />
-						<Button onClick={createHere} aria-label="Programare nouă">
-							<CalendarPlus /> <span className="hidden @min-[800px]:inline">Programare nouă</span>
+						<Button variant="ghost" size="icon" onClick={() => step(1)} aria-label={after} title={`${after} (→)`}>
+							<ChevronRight className="size-5!" />
 						</Button>
-					</div>
-				</div>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 @min-[760px]:flex-nowrap">
-					<div className="min-w-0 flex-1">{team.length > 0 && <FilterChips label="Mecanic" value={agenda.who} onChange={setWho} options={chips} />}</div>
-					<div className="ml-auto flex shrink-0 items-center gap-2">
-						<ul aria-label="Legendă" className={cn("mr-2 hidden items-center gap-3.5 text-xs text-muted-foreground", team.length > 5 ? "" : view === "day" ? "@min-[1230px]:flex" : "@min-[1060px]:flex")}>
-							{LEGEND.map((state) => (
-								<li key={state} className="flex items-center gap-1.5">
-									<StateSwatch state={state} dot={view === "month"} color={colorBy === "state" ? TONE_COLOR[CALENDAR_STATE[state].tone] : undefined} /> {CALENDAR_STATE[state].label}
-								</li>
-							))}
-						</ul>
-						{view === "day" && bays.length > 0 && team.length > 0 && <Segmented aria-label="O coloană pentru fiecare" value={lanes} onValueChange={setLanes} options={LANES} />}
-						<CalendarSearch open={searching} onOpenChange={setSearching} appointments={agenda.appointments} orders={orders} looks={looks} lookups={lookups} onPick={reveal} />
-						{displayMenu()}
-					</div>
+					</span>
+					<CalendarSearch open={searching} onOpenChange={setSearching} appointments={agenda.appointments} orders={orders} looks={looks} lookups={lookups} onPick={reveal} />
+					{displayMenu()}
+					<Button onClick={createHere} aria-label="Programare nouă">
+						<CalendarPlus /> <span className="max-lg:hidden">Programare nouă</span>
+					</Button>
 				</div>
 			</header>
-			<div className={cn(SURFACE, "relative")} onPointerDownCapture={() => (dismissed.current = false)}>
+			<div className={styles.row}>
+				<div>{team.length > 0 && <TextFilters label="Mecanic" className={styles.words} value={agenda.who} onChange={setWho} options={chips} />}</div>
+				<div className="flex shrink-0 items-center gap-2.5">
+					{view === "day" && bays.length > 0 && team.length > 0 && <Segmented aria-label="Un rând pentru fiecare" value={lanes} onValueChange={setLanes} options={LANES} />}
+					<AgendaSwitch value={view} onView={(next) => go({ day, view: next })} />
+				</div>
+			</div>
+			<div className={cn(styles.sheet, "min-h-0", view === "day" ? "flex flex-col" : "flex-1")} onPointerDownCapture={() => (dismissed.current = false)}>
 				{grid ?? (
 					<MonthGrid
 						label={title}
@@ -400,7 +395,14 @@ function Calendar({ today }) {
 					</p>
 				)}
 			</div>
-			{openedBooking && <EventPopover key={openedBooking.id} appointment={openedBooking} anchor={opened.anchor} onClose={() => setOpened(null)} onDismiss={() => (dismissed.current = true)} />}
-		</div>
+			<ul aria-label="Legendă" className={styles.legend}>
+				{LEGEND.map((state) => (
+					<li key={state}>
+						<StateSwatch state={state} /> {CALENDAR_STATE[state].label}
+					</li>
+				))}
+			</ul>
+			{openedBooking && <EventPopover key={openedBooking.id} appointment={openedBooking} state={looks.get(openedBooking.id).state} anchor={opened.anchor} onClose={() => setOpened(null)} onDismiss={() => (dismissed.current = true)} />}
+		</AziPage>
 	);
 }

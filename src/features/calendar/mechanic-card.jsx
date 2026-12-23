@@ -13,7 +13,7 @@ import { useCollection, useSettings, useToday } from "@/lib/store/hooks";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
-/** A mechanic at a glance, from their column in Zi: their day (bookings, time, share of the open hours), their week, their open jobs. */
+/** A mechanic at a glance, from their row in Zi: their day (bookings, time, share of the open hours), their week, their open jobs. */
 export function MechanicSummary({ staffId, name, color, day, onClose }) {
 	const settings = useSettings();
 	const today = useToday();

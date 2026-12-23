@@ -17,15 +17,16 @@ import { CALENDAR_STATES } from "@/domain/calendar";
 import { CALENDAR_STATE } from "@/lib/labels";
 import { updateSettings } from "@/lib/store/actions";
 import { useSettings } from "@/lib/store/hooks";
-import { COLOR_BY, StateSwatch } from "./event-card";
+import { StateSwatch } from "./event-card";
+import { COLOR_BY, PhoneSwatch } from "./phone-event";
 
 const LABEL = "text-xs text-muted-foreground";
 const stay = (event) => event.preventDefault(); // a check does not close the menu
 
 /**
- * "Afișare": which states are shown (each with the look its cards have, so the menu is the legend too), what the
- * colours stand for, the closed days, and asking before a booking is moved. A dot on the button says something other
- * than the cancelled ones is hidden.
+ * "Afișare": which states are shown (each with the look its cards have, so the menu is the legend too), the
+ * closed days, and asking before a booking is moved. A dot on the button says something other
+ * than the cancelled ones is hidden. A phone also chooses what its colours stand for (`colorBy`).
  */
 export function DisplayMenu({ hidden, onHidden, colorBy, onColorBy, closed, onClosed, children }) {
 	const { calendar } = useSettings();
@@ -34,7 +35,7 @@ export function DisplayMenu({ hidden, onHidden, colorBy, onColorBy, closed, onCl
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				{children ?? (
-					<Button variant="outline" className="relative" title="Stări, culori, zile închise">
+					<Button variant="outline" className="relative" title="Stări, zile închise">
 						<SlidersHorizontal /> Afișare
 						{filtered && <span aria-hidden className="size-1.5 rounded-full bg-brand" />}
 						{filtered && <span className="sr-only">, unele stări sunt ascunse</span>}
@@ -45,7 +46,7 @@ export function DisplayMenu({ hidden, onHidden, colorBy, onColorBy, closed, onCl
 				<DropdownMenuLabel className={LABEL}>Arată programările</DropdownMenuLabel>
 				{CALENDAR_STATES.map((state) => (
 					<DropdownMenuCheckboxItem key={state} checked={!hidden.includes(state)} onSelect={stay} onCheckedChange={(on) => onHidden(on ? hidden.filter((s) => s !== state) : [...hidden, state])}>
-						<StateSwatch state={state} /> {CALENDAR_STATE[state].label}
+						{colorBy ? <PhoneSwatch state={state} /> : <StateSwatch state={state} />} {CALENDAR_STATE[state].label}
 					</DropdownMenuCheckboxItem>
 				))}
 				{filtered && (
@@ -54,15 +55,19 @@ export function DisplayMenu({ hidden, onHidden, colorBy, onColorBy, closed, onCl
 					</DropdownMenuItem>
 				)}
 				<DropdownMenuSeparator />
-				<DropdownMenuLabel className={LABEL}>Culoare după</DropdownMenuLabel>
-				<DropdownMenuRadioGroup value={colorBy} onValueChange={onColorBy}>
-					{COLOR_BY.map((option) => (
-						<DropdownMenuRadioItem key={option.value} value={option.value} onSelect={stay} className="max-md:min-h-12 max-md:text-base">
-							{option.label}
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
-				<DropdownMenuSeparator />
+				{colorBy && (
+					<>
+						<DropdownMenuLabel className={LABEL}>Culoare după</DropdownMenuLabel>
+						<DropdownMenuRadioGroup value={colorBy} onValueChange={onColorBy}>
+							{COLOR_BY.map((option) => (
+								<DropdownMenuRadioItem key={option.value} value={option.value} onSelect={stay} className="max-md:min-h-12 max-md:text-base">
+									{option.label}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+						<DropdownMenuSeparator />
+					</>
+				)}
 				<DropdownMenuCheckboxItem checked={closed} onSelect={stay} onCheckedChange={onClosed}>
 					Zilele închise
 				</DropdownMenuCheckboxItem>

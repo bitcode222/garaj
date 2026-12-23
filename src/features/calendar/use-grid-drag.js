@@ -14,7 +14,8 @@ const CLICK_QUIET_MS = 350; // the click that follows a drop means nothing
  * Esc puts it back.
  *
  *   scroller, body  refs: what scrolls, and what holds the hours and the columns (its top is the first hour)
- *   geometry        { hours, hourPx, gutter, count }: `count` columns of the same width after the gutter
+ *   geometry        { hours, hourPx, gutter, head, edges, across }: where each column starts after the gutter, and where
+ *                   the last one ends; `across`: the hours go to the right and the "columns" are rows, one under another
  *   find(id)        the card's { appointment, column, start, end }, or null when it cannot be moved
  *   onStart()       something was picked up
  *   onCreate({ column, start, end }), onMove(appointment, { column, start, end })  let go, in minutes of the day
@@ -29,12 +30,13 @@ export function useGridDrag({ scroller, body, geometry, find, onStart, onCreate,
 	const live = useRef(null); // this render's functions, for the hold timer, the creep and the window's keys
 
 	const pointAt = ({ x, y }) => {
-		const { hours, hourPx, gutter, count } = geometry;
+		const { hours, hourPx, gutter, edges, across } = geometry;
 		const box = body.current.getBoundingClientRect();
-		const width = (box.width - gutter) / count;
+		const [side, along] = across ? [y - box.top, x - box.left - gutter] : [x - box.left - gutter, y - box.top];
+		const after = edges.findIndex((edge, i) => i > 0 && side < edge);
 		return {
-			column: Math.min(Math.max(Math.floor((x - box.left - gutter) / width), 0), count - 1),
-			minute: Math.min(Math.max(hours.start + ((y - box.top) / hourPx) * 60, hours.start), hours.end),
+			column: after < 0 ? edges.length - 2 : after - 1,
+			minute: Math.min(Math.max(hours.start + (along / hourPx) * 60, hours.start), hours.end),
 		};
 	};
 
@@ -157,7 +159,8 @@ export function useGridDrag({ scroller, body, geometry, find, onStart, onCreate,
 			const found = find(card.dataset.appt);
 			if (!found || !onMove) return;
 			const box = card.getBoundingClientRect();
-			const side = box.height < 3 * TOUCH_EDGE_PX ? null : at.y <= box.top + TOUCH_EDGE_PX ? "start" : at.y >= box.bottom - TOUCH_EDGE_PX ? "end" : null;
+			const [size, from, to] = geometry.across ? [box.width, at.x - box.left, box.right - at.x] : [box.height, at.y - box.top, box.bottom - at.y];
+			const side = size < 3 * TOUCH_EDGE_PX ? null : from <= TOUCH_EDGE_PX ? "start" : to <= TOUCH_EDGE_PX ? "end" : null;
 			const kind = (touch ? side : event.target.closest("[data-edge]")?.dataset.edge) ?? "move";
 			const span = { start: found.start, end: found.end };
 			gesture.current = { ...press, kind, id: found.appointment.id, column: found.column, span, grab: pointAt(at).minute - span.start };
@@ -182,7 +185,7 @@ export function useGridDrag({ scroller, body, geometry, find, onStart, onCreate,
 		show(g);
 		const el = scroller.current;
 		const box = el.getBoundingClientRect();
-		creep.current.x = g.kind === "move" && el.scrollWidth > el.clientWidth ? edgeSpeed(g.last.x - box.left - geometry.gutter, box.width - geometry.gutter, 36, 10) : 0;
+		creep.current.x = (g.kind === "move" || geometry.across) && el.scrollWidth > el.clientWidth ? edgeSpeed(g.last.x - box.left - geometry.gutter, box.width - geometry.gutter, 36, 10) : 0;
 		creep.current.y = el.scrollHeight > el.clientHeight ? edgeSpeed(g.last.y - box.top - geometry.head, box.height - geometry.head, 40, 10) : 0;
 		if ((creep.current.x || creep.current.y) && !creep.current.frame) creep.current.frame = requestAnimationFrame(() => live.current?.creepOn());
 	};
