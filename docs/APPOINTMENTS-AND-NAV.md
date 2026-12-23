@@ -1,5 +1,7 @@
 # Sidebar, Programări and the calendar: plan
 
+> **Note (23 Dec 2026):** the calendar was rebuilt as a conventional one ([`DESIGN.md`](DESIGN.md) §4, "Agendă, the calendar"). What this file says about it (endless scroll, the panel, the mini month that floats, `DayStrip` and the rest) is kept as history.
+
 **Status: plan approved by the owner on 18 Oct 2026, all seven questions answered as recommended (§11). All phases (0 to 7) are 🟢 built; §12 lists what came out differently and the measurements.** Still open: the owner's hands-on pass on the iPhone, and a frame-time pass in the iOS simulator (§12).
 
 The owner asked for three things, with two references (Cloudflare's sidebar, Notion Calendar's week view):

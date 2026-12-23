@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Browser checks for the dashboard calendar (docs/DASHBOARD-CALENDAR.md).
+// Browser checks for Agendă, the calendar page (docs/DESIGN.md), and for the dashboard (docs/DASHBOARD-CALENDAR.md).
 // Serves the built app (out/), drives it in headless Chrome over the DevTools
 // protocol with real mouse and key input, and asserts what a user would see.
 //
 //   npm run ui:check              build, then run every check
 //   node scripts/ui-check.mjs     run against the out/ that is already there
-//   UI_CHECK_ONLY="Esc" node scripts/ui-check.mjs    only the checks whose name contains the text
+//   UI_CHECK_ONLY="Agendă" node scripts/ui-check.mjs    only the checks whose name contains the text
 //
 // Needs Google Chrome (CHROME_PATH points elsewhere). No dependencies: Node's own
 // http, fetch and WebSocket. A fresh browser profile seeds the demo shop, and the
@@ -1172,10 +1172,9 @@ async function checkHome(page, url) {
 	});
 }
 
-/** The sidebar, Toate programările and the calendar (docs/APPOINTMENTS-AND-NAV.md). */
+/** The sidebar and Toate programările (docs/APPOINTMENTS-AND-NAV.md). */
 async function checkProgramari(page, url) {
 	const SIDEBAR = 'aside[data-shell="sidebar"]';
-	const CAL = "[data-calendar]";
 	const ROWS = "[data-row-appointment]";
 	const fresh = (name, path, ready, run) =>
 		check(name, async () => {
@@ -1184,13 +1183,11 @@ async function checkProgramari(page, url) {
 			await sleep(300);
 			await run();
 		});
-	const onCalendar = `Boolean(document.querySelector("${CAL} [data-day]"))`;
+	const onCalendar = `Boolean(document.querySelector("[data-time-grid] [data-col]"))`;
 	const onList = `Boolean(document.querySelector("${ROWS}")) || Boolean(document.querySelector("main [role=status], main h3"))`;
 	const toast = () => page.eval(`document.querySelector("[data-sonner-toast]")?.textContent ?? ""`);
-	/** The day whose column is right of the hours at the strip's left edge. */
-	const leftDay = `(() => { const s = document.querySelector("${CAL}"); const g = s.getBoundingClientRect(); const x = g.left + (s.clientWidth < 640 ? 48 : 56) + 4; const el = document.elementsFromPoint(x, g.top + g.height - 40).find((e) => e.dataset && e.dataset.day); return el?.dataset.day ?? null; })()`;
 
-	console.log(" Sidebar, Toate programările, Calendar");
+	console.log(" Sidebar, Toate programările");
 
 	await fresh("sidebar: Programări opens to its two pages, and Toate programările counts what waits to be confirmed", "", READY, async () => {
 		const toggle = q(`${SIDEBAR} button[aria-label$="paginile din Programări"]`);
@@ -1256,97 +1253,6 @@ async function checkProgramari(page, url) {
 		}
 	});
 
-	await fresh("Calendar: Săptămână opens on today and scrolls sideways without end (the window moves, the day stays); › goes seven days on, Azi back to today", "calendar/?view=week", onCalendar, async () => {
-		const title = () => page.eval(`document.querySelector("header [aria-live]").textContent`);
-		expect((await page.eval(leftDay)) === (await page.eval(pageDay())), `Săptămână should open with today at the left, not ${await page.eval(leftDay)}`);
-		const before = await page.eval(`(() => { const s = document.querySelector("${CAL}"); s.scrollLeft = s.scrollWidth - s.clientWidth - 5; return s.scrollLeft; })()`);
-		await sleep(60);
-		const atEdge = await page.eval(leftDay);
-		await sleep(700);
-		const after = await page.eval(`document.querySelector("${CAL}").scrollLeft`);
-		expect(after < before - 1000, `the window did not move (${before} → ${after})`);
-		// It may settle on the next day's edge (snapping), never jump further.
-		const settled = await page.eval(leftDay);
-		const nextDay = new Date(`${atEdge}T12:00`);
-		nextDay.setDate(nextDay.getDate() + 1);
-		const plusOne = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, "0")}-${String(nextDay.getDate()).padStart(2, "0")}`;
-		expect(settled === atEdge || settled === plusOne, `the day at the left changed from ${atEdge} to ${settled}`);
-		expect(!(await title()).includes("octombrie 2026") || atEdge.startsWith("2026-10"), `the title stayed "${await title()}"`);
-		await page.click(q('button[aria-label="Săptămâna următoare"]'), "›");
-		await sleep(900);
-		const next = await page.eval(leftDay);
-		const seven = new Date(`${settled}T12:00`);
-		seven.setDate(seven.getDate() + 7);
-		const sevenOn = `${seven.getFullYear()}-${String(seven.getMonth() + 1).padStart(2, "0")}-${String(seven.getDate()).padStart(2, "0")}`;
-		expect(next === sevenOn, `› went to ${next} from ${settled}; seven days on is ${sevenOn}`);
-		await page.click(byText("header button", "Azi"), "Azi");
-		await sleep(900);
-		const back = await page.eval(leftDay);
-		const today = await page.eval(pageDay());
-		expect(back === today, `Azi went to ${back}, today is ${today}`);
-	});
-
-	await fresh("Calendar: a press dragged down on free time draws a booking, and the form opens with that interval", "calendar/?view=week", onCalendar, async () => {
-		// Free time in a day in view, an hour and a half long or more.
-		const free = await page.eval(`(() => {
-			const s = document.querySelector("${CAL}").getBoundingClientRect();
-			for (const col of document.querySelectorAll('${CAL} [data-col]')) {
-				const c = col.getBoundingClientRect();
-				if (c.left < s.left + 60 || c.right > s.right - 10) continue;
-				const taken = [...col.querySelectorAll("[data-appt]")].map((b) => b.getBoundingClientRect());
-				for (let y = Math.max(c.top, s.top + 160); y < s.bottom - 130; y += 8) if (!taken.some((r) => y > r.top - 4 && y < r.bottom + 110)) return { x: c.left + c.width / 2, y };
-			}
-			return null; })()`);
-		if (!free) skip("no free time in view today");
-		await page.down(free);
-		await page.move({ x: free.x, y: free.y + 100 }, { from: free, held: true, steps: 8 });
-		const drawing = await page.eval(`document.querySelector("[data-drag]")?.dataset.range ?? null`);
-		expect(drawing, "no booking is being drawn");
-		await page.up({ x: free.x, y: free.y + 100 });
-		await page.waitFor(`document.querySelectorAll("[role=dialog]").length >= 1`, "the booking form");
-		const form = await page.eval(FORM);
-		expect(form.time === drawing.slice(0, 5) && form.length === lengthLabel(minutesOf(drawing).length), `drew ${drawing}; the form says ${form.time}, ${form.length}`);
-		await page.press("Escape", "Escape", 27);
-	});
-
-	await fresh("Calendar: a booking dragged to the next day moves there, and the toast puts it back", "calendar/?view=week", onCalendar, async () => {
-		const block = await page.eval(`(() => {
-			const s = document.querySelector("${CAL}").getBoundingClientRect();
-			const b = [...document.querySelectorAll("${CAL} [data-appt]")].find((el) => { const r = el.getBoundingClientRect(); return el.className.includes("cursor-grab") && r.height > 40 && r.top > s.top + 150 && r.bottom < s.bottom - 20 && r.right < s.right - 200 && r.left > s.left + 70; });
-			if (!b) return null; const r = b.getBoundingClientRect(); return { id: b.dataset.appt, x: r.left + r.width / 2, y: r.top + r.height / 2, day: b.closest("[data-day]").dataset.day, label: b.getAttribute("aria-label") }; })()`);
-		if (!block) skip("no booking in view can be moved");
-		const width = await page.eval(`document.querySelector('${CAL} [data-day="${block.day}"]').getBoundingClientRect().width`);
-		await page.down(block);
-		await page.move({ x: block.x + width, y: block.y }, { from: block, held: true, steps: 10 });
-		const preview = await page.eval(`({ kind: document.querySelector("[data-drag]")?.dataset.drag ?? null })`);
-		expect(preview.kind === "move", `dragging shows ${JSON.stringify(preview)}`);
-		await page.up({ x: block.x + width, y: block.y });
-		await page.waitFor(`document.querySelector('[data-appt="${block.id}"]')?.closest("[data-day]")?.dataset.day !== ${JSON.stringify(block.day)}`, "the booking on another day");
-		expect((await toast()).includes("Mutată"), `the toast reads "${await toast()}"`);
-		await sleep(450); // the toast slides in: its button settles before it is pressed
-		await page.click(q("[data-sonner-toast] button[data-button]"), "Anulează in the toast");
-		await page.waitFor(`document.querySelector('[data-appt="${block.id}"]')?.closest("[data-day]")?.dataset.day === ${JSON.stringify(block.day)}`, "the undo to put it back");
-	});
-
-	await fresh("Calendar: D, W and M switch the view; Lună scrolls through months and a day's number opens it in Zi", "calendar/?view=week", onCalendar, async () => {
-		const zoom = () => page.eval(`document.querySelector("${CAL}")?.dataset.calendar ?? null`);
-		await page.eval("document.activeElement?.blur()");
-		await page.press("m", "KeyM", 77);
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.calendar === "month"`, "Lună");
-		await sleep(400);
-		const month = await page.eval(`document.querySelector("header [aria-live]").textContent`);
-		// Lună faces the way the direction button says: months side by side (the default), or weeks downward.
-		await page.eval(`(() => { const s = document.querySelector("${CAL}"); if (s.querySelector("[data-month]")) s.scrollLeft += s.clientWidth * 3; else s.scrollTop += s.clientHeight * 3; })()`);
-		await sleep(700);
-		const later = await page.eval(`document.querySelector("header [aria-live]").textContent`);
-		expect(later !== month, `scrolling three screens of weeks left the title at "${later}"`);
-		await page.click(`[...document.querySelectorAll('${CAL} button[aria-label$="Deschide ziua."]')][10]`, "a day's number");
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.calendar === "day"`, "Zi");
-		await page.press("w", "KeyW", 87);
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.calendar === "week"`, "Săptămână");
-		expect((await zoom()) === "week", "W did not go back to Săptămână");
-	});
-
 	await fresh("sidebar: the calendar opens it as every page does (open by default), and folding it there folds it everywhere", "calendar/?view=week", onCalendar, async () => {
 		const folded = () => page.eval(`document.documentElement.dataset.sidebar === "rail"`);
 		expect(!(await folded()), "the calendar should open with the sidebar open");
@@ -1358,188 +1264,290 @@ async function checkProgramari(page, url) {
 		await page.click(q('button[aria-label="Extinde bara laterală"]'), "unfold it");
 		expect(!(await folded()), "it did not unfold");
 	});
+}
 
-	await fresh("Calendar: the direction button turns Săptămână so days scroll up and down without end, and Lună into months side by side; the choice is kept", "calendar/?view=week", onCalendar, async () => {
-		const strip = () => page.eval(`(() => { const s = document.querySelector("${CAL}"); return { view: s.dataset.calendar, direction: s.dataset.direction ?? null, top: s.scrollTop, months: [...s.querySelectorAll("[data-month]")].map((m) => m.dataset.month), title: document.querySelector("header [aria-live]").textContent }; })()`);
-		await page.click(q("[data-scroll-direction]"), "the direction button");
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.direction === "vertical"`, "days stacked downward");
-		await sleep(500);
-		const start = await strip();
-		const before = await page.eval(`(() => { const s = document.querySelector("${CAL}"); s.scrollTop = s.scrollHeight - s.clientHeight - 5; return s.scrollTop; })()`);
-		await sleep(800);
-		const far = await strip();
-		expect(far.top < before - 1000, `the window did not move (${before} → ${far.top})`);
-		expect(far.title !== start.title, `scrolling down two years left the title at "${far.title}"`);
-		await page.goto(`${url}calendar/?view=week`);
-		await page.waitFor(onCalendar, "the calendar", 20000);
-		expect((await strip()).direction === "vertical", "after a reload the direction went back");
-		await page.eval("document.activeElement?.blur()");
-		await page.press("m", "KeyM", 77);
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.calendar === "month"`, "Lună");
-		expect((await strip()).months.length === 0, "Lună up and down should be weeks, not month pages");
-		await page.click(q("[data-scroll-direction]"), "the direction button");
-		await page.waitFor(`document.querySelectorAll("${CAL} [data-month]").length > 0`, "months side by side");
-		await sleep(400);
-		const month = (await strip()).title;
-		await page.click(q('button[aria-label="Luna următoare"]'), "›");
-		await sleep(800);
-		expect((await strip()).title !== month, `› left the month at "${month}"`);
-		await page.eval(`localStorage.removeItem("garaj.calendar.scroll")`);
+/** Agendă, the calendar page (docs/DESIGN.md): Zi, Săptămână and Lună with a mouse and the keys. */
+async function checkCalendar(page, url) {
+	const GRID = "[data-time-grid]";
+	const MONTH = "[data-month-grid]";
+	const DETAILS = "[data-event-popover]";
+	const MENU = "[data-sonner-toast] button[data-button]";
+	const fresh = (name, path, run) =>
+		check(name, async () => {
+			await page.goto(`${url}calendar/${path}`);
+			await page.waitFor(`Boolean(document.querySelector("${GRID} [data-appt], ${MONTH} [data-appt]"))`, "the calendar", 60000);
+			await sleep(400);
+			await run();
+		});
+	const title = () => page.eval(`document.querySelector("[data-period]").textContent`);
+	const cards = () => page.eval(`[...document.querySelectorAll("${GRID} [data-appt]")].map((el) => el.getAttribute("aria-label"))`);
+	const card = (id) => `document.querySelector('[data-appt="${id}"]')`;
+	const labelOf = (id) => page.eval(`${card(id)}?.getAttribute("aria-label") ?? ""`);
+	const dialogs = () => page.eval(`document.querySelectorAll("[role=dialog]").length`);
+	const toast = () => page.eval(`document.querySelector("[data-sonner-toast]")?.textContent ?? ""`);
+	const undo = async () => {
+		await sleep(450); // the toast slides in: its button settles before it is pressed
+		await page.click(q(MENU), "Anulează in the toast");
+	};
+	const button = (start) => `[...document.querySelectorAll("main button")].find((el) => (el.getAttribute("aria-label") ?? el.textContent).trim().startsWith(${JSON.stringify(start)}))`;
+	/** The column a card stands in. */
+	const columnOf = (id) => page.eval(`(() => { const x = ${card(id)}.getBoundingClientRect().left + 4; return [...document.querySelectorAll("${GRID} [data-col]")].findIndex((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; }); })()`);
+	/** A booking that can still be moved, whole in view (`roomy`: with free time under it): { id, x, y, bottom, col, label }. */
+	const booking = (columns = "true", roomy = true) =>
+		page.eval(`(() => { const grid = document.querySelector("${GRID}").getBoundingClientRect(); for (const el of document.querySelectorAll("${GRID} [data-appt]")) { const r = el.getBoundingClientRect(); const col = [...document.querySelectorAll("${GRID} [data-col]")].findIndex((c) => { const b = c.getBoundingClientRect(); return r.left + 4 >= b.left && r.left + 4 < b.right; }); if (!["pending", "confirmed"].includes(el.dataset.state) || r.width < 70 || r.height < 44 || r.bottom > grid.bottom - 70 || !(${columns})) continue; if (${roomy} && document.elementFromPoint(r.left + r.width / 2, r.bottom + 40)?.dataset.col == null) continue; return { id: el.dataset.appt, x: r.left + r.width / 2, y: r.top + r.height / 2, bottom: r.bottom, col, label: el.getAttribute("aria-label") }; } return null; })()`);
+	/** Free time `px` tall and more, in any column: { x, y, col }. */
+	const freeTime = (px) =>
+		page.eval(`(() => { const grid = document.querySelector("${GRID}").getBoundingClientRect(); for (const el of [...document.querySelectorAll("${GRID} [data-col]")].reverse()) { const r = el.getBoundingClientRect(); for (let y = grid.top + 160; y < grid.bottom - ${px} - 70; y += 6) if ([0, 0.2, 0.4, 0.6, 0.8, 1].every((part) => document.elementFromPoint(r.left + r.width / 2, y + ${px} * part) === el)) return { x: r.left + r.width / 2, y, col: Number(el.dataset.col) }; } return null; })()`);
+
+	await fresh("Agendă, Săptămână: Monday first, the closed day left out, today marked, the whole working day in view", "?view=week", async () => {
+		const seen = await page.eval(`(() => { const g = document.querySelector("${GRID}"); const heads = [...g.querySelectorAll('button[aria-label$="Deschide ziua"]')]; return { days: heads.map((h) => h.getAttribute("aria-label").split(",")[0]), today: heads.findIndex((h) => h.getAttribute("aria-current") === "date"), scrolls: g.scrollHeight > g.clientHeight + 1 || g.scrollWidth > g.clientWidth + 1, overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+		expect(seen.days[0] === "luni" && !seen.days.includes("duminică"), `the columns are ${seen.days.join(", ")}`);
+		expect(seen.days[seen.today] === "marți", `today is marked on ${seen.days[seen.today]}`);
+		expect(!seen.scrolls && seen.overflow <= 0, `the week does not fit: ${JSON.stringify(seen)}`);
 	});
 
-	await fresh("Calendar, up and down: a press dragged across free time draws a booking along its day, and the form opens with that interval", "calendar/?view=week", onCalendar, async () => {
-		await page.click(q("[data-scroll-direction]"), "the direction button");
-		await page.waitFor(`document.querySelector("${CAL}")?.dataset.direction === "vertical"`, "days stacked downward");
-		await sleep(500);
-		const free = await page.eval(`(() => {
-			const s = document.querySelector("${CAL}").getBoundingClientRect();
-			for (const col of document.querySelectorAll('${CAL} [data-col]')) {
-				const c = col.getBoundingClientRect();
-				if (c.top < s.top + 40 || c.bottom > s.bottom - 10) continue;
-				const taken = [...col.querySelectorAll("[data-appt]")].map((b) => b.getBoundingClientRect());
-				const y = c.top + c.height / 2;
-				for (let x = Math.max(c.left, s.left + 120); x < s.right - 200; x += 8) if (!taken.some((r) => x > r.left - 4 && x < r.right + 170)) return { x, y };
-			}
-			return null; })()`);
+	await fresh("Agendă: a click on a booking shows its details beside it, another booking's replace them, Esc closes them", "?view=week", async () => {
+		const first = await page.eval(`document.querySelector("${GRID} [data-appt]").dataset.appt`);
+		await page.click(card(first), "a booking");
+		const seen = await page.eval(`(() => { const p = document.querySelector("${DETAILS}"); if (!p) return null; const r = p.getBoundingClientRect(); return { id: p.dataset.eventPopover, text: p.innerText, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()`);
+		expect(seen?.id === first, "its details did not open");
+		expect(/\d\d:\d\d–\d\d:\d\d/.test(seen.text) && seen.inside, `the details read "${seen.text.replace(/\n+/g, " | ")}", inside the window: ${seen.inside}`);
+		// One the details do not cover.
+		const second = await page.eval(`[...document.querySelectorAll("${GRID} [data-appt]")].find((el) => { const r = el.getBoundingClientRect(); return el.dataset.appt !== "${first}" && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("[data-appt]") === el; })?.dataset.appt ?? null`);
+		if (!second) skip("no other booking in sight");
+		await page.click(card(second), "another booking");
+		expect((await page.eval(`document.querySelector("${DETAILS}")?.dataset.eventPopover`)) === second, "the second booking's details did not replace the first's");
+		await page.press("Escape", "Escape", 27);
+		expect(!(await page.eval(`Boolean(document.querySelector("${DETAILS}"))`)), "Esc did not close them");
+		expect((await page.eval(`document.activeElement?.dataset.appt ?? null`)) === second, "the focus did not go back to the booking");
+	});
+
+	await fresh("Agendă: a click on free time books that half hour; with details open it only closes them", "?view=week", async () => {
+		const free = await freeTime(60);
 		if (!free) skip("no free time in view");
+		await page.click(`document.querySelector("${GRID} [data-appt]")`, "a booking");
 		await page.down(free);
-		await page.move({ x: free.x + 150, y: free.y }, { from: free, held: true, steps: 8 });
-		const drawing = await page.eval(`document.querySelector("[data-drag]")?.dataset.range ?? null`);
-		expect(drawing, "no booking is being drawn");
-		await page.up({ x: free.x + 150, y: free.y });
+		await page.up(free);
+		expect(!(await page.eval(`Boolean(document.querySelector("${DETAILS}"))`)) && (await dialogs()) === 0, "the click should only close the details");
+		await page.move({ x: free.x + 8, y: free.y + 2 }, { from: free });
+		const mark = await page.eval(`document.querySelector("[data-slot-mark]")?.textContent ?? ""`);
+		expect(/^\d\d:[03]0$/.test(mark), `resting on free time marks "${mark}"`);
+		await page.down(free);
+		await page.up(free);
 		await page.waitFor(`document.querySelectorAll("[role=dialog]").length >= 1`, "the booking form");
 		const form = await page.eval(FORM);
-		expect(form.time === drawing.slice(0, 5) && form.length === lengthLabel(minutesOf(drawing).length), `drew ${drawing}; the form says ${form.time}, ${form.length}`);
+		expect(form.time === mark, `marked ${mark}; the form says ${form.time}`);
 		await page.press("Escape", "Escape", 27);
-		await page.eval(`localStorage.removeItem("garaj.calendar.scroll")`);
 	});
 
-	await fresh("Calendar, Zi: the middle day whole, its neighbours by a share that shrinks with every mechanic; a column per mechanic", "calendar/?view=day", onCalendar, async () => {
-		// How much of each day in view shows, in %, and how many mechanic columns a day has.
-		const seen = () =>
-			page.eval(`(() => { const s = document.querySelector("${CAL}"); const g = s.getBoundingClientRect(); const days = [...s.querySelectorAll("[data-day]:not([data-slim])")].map((d) => { const r = d.getBoundingClientRect(); const part = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left + (s.clientWidth < 640 ? 48 : 56))); return part > 2 ? Math.round((part / r.width) * 100) : null; }).filter((v) => v != null); const day = s.querySelector("[data-day]:not([data-slim])"); return { days, columns: day ? day.querySelectorAll("[data-col]").length : 0 }; })()`);
-		// The mechanics' boxes are in the settings, folded under the header: unfold them first.
-		await page.eval(`document.querySelector('button[aria-controls="calendar-settings"][aria-expanded="false"]')?.click()`);
-		await sleep(350);
-		const boxes = `document.querySelectorAll('section[aria-label="Mecanici"] input')`;
-		const mechanics = await page.eval(`${boxes}.length`);
-		if (mechanics < 4) skip("fewer than four mechanics in the demo shop");
-		const all = await seen();
-		expect(all.columns >= 4, `a day has ${all.columns} mechanic columns`);
-		expect(all.days.length === 3 && all.days[1] === 100 && Math.abs(all.days[0] - 40) <= 6 && Math.abs(all.days[2] - 40) <= 6, `with four mechanics the days show ${all.days.join("%, ")}%`);
-		await page.click(`${boxes}[0]`, "untick a mechanic");
-		await page.click(`${boxes}[1]`, "untick another");
-		await page.waitFor(`document.querySelector("${CAL} [data-day]:not([data-slim])")?.querySelectorAll("[data-col]").length === 2`, "two columns a day");
-		await sleep(500);
-		const two = await seen();
-		expect(two.days.length === 3 && two.days.every((v) => v >= 97), `with two mechanics the days show ${two.days.join("%, ")}%`);
-		await page.click(`${boxes}[0]`, "tick it back");
-		await page.click(`${boxes}[1]`, "tick it back");
+	await fresh("Agendă: a press dragged down on free time draws a booking, and the form opens with that interval", "?view=week", async () => {
+		const free = await freeTime(120);
+		if (!free) skip("no free time in view");
+		await page.down(free);
+		await page.move({ x: free.x, y: free.y + 110 }, { from: free, held: true, steps: 8 });
+		const drawn = await page.eval(`document.querySelector("[data-slot-mark]")?.textContent ?? ""`);
+		expect(/^\d\d:\d\d–\d\d:\d\d$/.test(drawn), `drawing shows "${drawn}"`);
+		await page.up({ x: free.x, y: free.y + 110 });
+		await page.waitFor(`document.querySelectorAll("[role=dialog]").length >= 1`, "the booking form");
+		const form = await page.eval(FORM);
+		expect(form.time === drawn.slice(0, 5) && form.length === lengthLabel(minutesOf(drawn).length), `drew ${drawn}; the form says ${form.time}, ${form.length}`);
+		await page.press("Escape", "Escape", 27);
 	});
 
-	await fresh("Calendar, Zi: each mechanic's lane is in their colour; resting on their name shows their day, week and open jobs", "calendar/?view=day", onCalendar, async () => {
-		const name = `[...document.querySelectorAll("${CAL} [data-mechanic]")].find((b) => { const s = document.querySelector("${CAL}").getBoundingClientRect(); const r = b.getBoundingClientRect(); return r.left > s.left + 80 && r.right < s.right - 40; })`;
-		if (!(await page.eval(`Boolean(${name})`))) skip("one mechanic: no lanes");
-		const tinted = await page.eval(`[...document.querySelectorAll("${CAL} [data-col]")].filter((c) => /bg-(blue|violet|emerald|orange|amber|red|zinc)-/.test(c.className)).length`);
-		expect(tinted > 0, "no mechanic's lane is tinted");
-		await page.hover(name, "a mechanic's name");
-		await page.waitFor(`Boolean(document.querySelector("[data-mechanic-card]"))`, "the mechanic's card");
-		const card = await page.eval(`document.querySelector("[data-mechanic-card]").innerText`);
-		expect(/Programări (azi|în ziua aceasta)/.test(card) && card.includes("În săptămâna aceasta") && card.includes("Lucrări deschise"), `the card reads: ${card.replace(/\n/g, " | ")}`);
-		await page.hover(q("main h1") ?? q("header"), "away");
-		await page.move({ x: 5, y: 5 });
-		await page.waitFor(`!document.querySelector("[data-mechanic-card]")`, "the card to close when the pointer leaves");
+	await fresh("Agendă: a booking dragged to the next day moves there, stretched by its edge it gets longer; the toast undoes both", "?view=week", async () => {
+		const b = await booking("col < 5");
+		if (!b) skip("no booking in view can be moved");
+		const width = await page.eval(`document.querySelector("${GRID} [data-col]").getBoundingClientRect().width`);
+		await page.down(b);
+		await page.move({ x: b.x + width, y: b.y }, { from: b, held: true, steps: 10 });
+		await page.up({ x: b.x + width, y: b.y });
+		expect((await columnOf(b.id)) === b.col + 1 && (await toast()).includes("Mutată"), `from column ${b.col} it went to ${await columnOf(b.id)}; the toast reads "${await toast()}"`);
+		await undo();
+		expect((await columnOf(b.id)) === b.col && (await labelOf(b.id)) === b.label, "the undo did not put it back");
+		const edge = { x: b.x, y: b.bottom - 3 };
+		await page.down(edge);
+		await page.move({ x: edge.x, y: edge.y + 40 }, { from: edge, held: true, steps: 6 });
+		await page.up({ x: edge.x, y: edge.y + 40 });
+		const [was, now] = [b.label, await labelOf(b.id)].map((label) => minutesOf(label.slice(0, 11)));
+		expect(now.from === was.from && now.to > was.to, `${b.label.slice(0, 11)} became ${(await labelOf(b.id)).slice(0, 11)}`);
+		await undo();
+		await page.waitFor(`${card(b.id)}?.getAttribute("aria-label") === ${JSON.stringify(b.label)}`, "the undo to bring its length back");
 	});
 
-	await fresh("Calendar: resting the mouse on a booking shows what it is and its details, and moving away hides them", "calendar/?view=week", onCalendar, async () => {
-		const booking = `[...document.querySelectorAll("${CAL} [data-appt]")].find((b) => { const s = document.querySelector("${CAL}").getBoundingClientRect(); const r = b.getBoundingClientRect(); return r.width > 40 && r.left > s.left + 60 && r.right < s.right - 20 && r.top > s.top + 140 && r.bottom < s.bottom - 10; })`;
-		// The floating mini month may lie over the booking: out of the way for this check (brought back at its end).
-		await page.eval(`document.querySelector('button[aria-label="Închide minicalendarul"]')?.click()`);
-		await sleep(150);
-		const id = await page.eval(`(${booking})?.dataset.appt ?? null`);
-		if (!id) skip("no booking in sight");
-		// By its id: hovering scrolls it into view, after which another card may be the first in sight.
-		await page.hover(`document.querySelector('${CAL} [data-appt="${id}"]')`, "a booking");
-		await page.waitFor(`Boolean(document.querySelector("[data-booking-peek]"))`, "the booking's details");
-		const peek = await page.eval(`(() => { const p = document.querySelector("[data-booking-peek]"); const r = p.getBoundingClientRect(); return { text: p.innerText, id: p.dataset.bookingPeek, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, box: [r.left, r.top, r.right, r.bottom].map(Math.round), view: [innerWidth, innerHeight] }; })()`);
-		expect(peek.id === id, `the details are of another booking (${peek.id} for ${id})`);
-		expect(/^(Programare|Lucrare|Finalizată)/.test(peek.text) && peek.text.includes("Mecanic"), `the details read: ${peek.text.replace(/\n/g, " | ")}`);
-		expect(peek.inside, `the details spill off the screen (${peek.box.join(", ")} in ${peek.view.join("×")})`);
-		await page.hover(q("main h1") ?? q("header"), "away");
-		await page.move({ x: 5, y: 5 });
-		await page.waitFor(`!document.querySelector("[data-booking-peek]")`, "the details to close when the pointer leaves");
-		await page.eval(`document.querySelector('button[aria-label="Arată minicalendarul"]')?.click()`);
+	await fresh("Agendă: Esc while a booking is held puts it back", "?view=week", async () => {
+		const b = await booking();
+		if (!b) skip("no booking in view can be moved");
+		await page.down(b);
+		await page.move({ x: b.x, y: b.y + 60 }, { from: b, held: true });
+		await page.press("Escape", "Escape", 27);
+		await page.up({ x: b.x, y: b.y + 60 });
+		expect((await labelOf(b.id)) === b.label && (await toast()) === "" && (await dialogs()) === 0, `it reads "${await labelOf(b.id)}"; the toast "${await toast()}"`);
 	});
 
-	await fresh("Calendar: an overlapping booking says with whom, when and why; 'Mută la' fixes it and the toast undoes it", "calendar/?view=week", onCalendar, async () => {
-		const id = await page.eval(`[...document.querySelectorAll("${CAL} [data-appt][data-mark='booking']")].find((b) => /se suprapune/.test(b.getAttribute("aria-label")))?.dataset.appt ?? null`);
-		if (!id) skip("no overlapping booking in sight");
-		await page.click(`document.querySelector('${CAL} [data-appt="${id}"]')`, "the overlapping booking");
-		const warning = `document.querySelector('[role="dialog"] [data-warning="overlap"]')`;
-		await page.waitFor(`Boolean(${warning})`, "the overlap warning in the sheet");
-		await sleep(600); // the sheet slides in: its buttons settle before they are pressed
-		const text = await page.eval(`${warning}.innerText`);
-		expect(/Se suprapune cu/.test(text) && /același (mecanic|elevator)/.test(text) && /\d\d:\d\d–\d\d:\d\d/.test(text), `the warning reads: ${text.replace(/\n/g, " | ")}`);
-		const fix = `[...document.querySelectorAll('[role="dialog"] [data-warning="overlap"] button')].find((b) => b.innerText.trim().startsWith("Mută la"))`;
-		if (!(await page.eval(`Boolean(${fix})`))) skip("no free slot that day");
-		await page.click(fix, "Mută la …");
-		await page.waitFor(`!${warning}`, "the overlap to be resolved");
-		const undo = `[...document.querySelectorAll("[data-sonner-toast] button")].find((b) => b.innerText.trim() === "Anulează")`;
-		await page.waitFor(`Boolean(${undo})`, "the toast with its undo");
-		await sleep(500); // the toast slides in
-		await page.click(undo, "Anulează in the toast");
-		await page.waitFor(`Boolean(${warning})`, "the booking back where it was after the undo");
+	await fresh("Agendă: a mechanic's chip leaves only their bookings; Toți brings the rest back", "?view=week", async () => {
+		const all = await cards();
+		const chip = `[...document.querySelectorAll('[aria-label="Mecanic"] button')][1]`;
+		if (!(await page.eval(`Boolean(${chip})`))) skip("no mechanics");
+		const name = await page.eval(`${chip}.textContent.replace(/\\d+$/, "").trim()`);
+		await page.click(chip, "the first mechanic");
+		const theirs = await cards();
+		expect(theirs.length > 0 && theirs.length < all.length && theirs.every((label) => label.includes(name)), `${name}: ${theirs.length} of ${all.length}`);
+		await page.click(button("Toți"), "Toți");
+		expect((await cards()).length === all.length, `Toți shows ${(await cards()).length} of ${all.length}`);
 	});
 
-	await fresh("Calendar: a lucrare's card opens the job's sheet, a booking's the booking's", "calendar/?view=week", onCalendar, async () => {
-		const job = `document.querySelector("${CAL} [data-appt][data-mark='job']")`;
-		if (!(await page.eval(`Boolean(${job})`))) skip("no job in sight");
-		await page.click(job, "a job's card");
-		await page.waitFor(`[...document.querySelectorAll('[role="dialog"] h2')].some((h) => /^Lucrarea #/.test(h.innerText))`, "the job's sheet");
+	await fresh("Agendă: D, W and M change the view, the arrows move it, T goes back to today", "?view=week", async () => {
+		const week = await title();
+		await page.eval("document.activeElement?.blur()");
+		await page.press("ArrowRight", "ArrowRight", 39);
+		const next = await title();
+		expect(next !== week, "→ did not move the week");
+		await page.press("t", "KeyT", 84);
+		expect((await title()) === week, `T went to ${await title()}`);
+		await page.press("m", "KeyM", 77);
+		await page.waitFor(`Boolean(document.querySelector("${MONTH}"))`, "Lună");
+		await page.press("d", "KeyD", 68);
+		await page.waitFor(`Boolean(document.querySelector("${GRID} [data-mechanic]"))`, "Zi");
+		expect(/^marți/i.test(await title()), `D opened ${await title()}`);
+		await page.press("w", "KeyW", 87);
+		expect((await title()) === week, `W opened ${await title()}`);
 	});
 
-	await fresh("Calendar: a mechanic unticked in the panel leaves the grid, and ticking him brings him back", "calendar/?view=week", onCalendar, async () => {
-		const count = () => page.eval(`document.querySelectorAll("${CAL} [data-appt]").length`);
-		const before = await count();
-		// The mechanics' boxes are in the settings, folded under the header: unfold them first.
-		await page.eval(`document.querySelector('button[aria-controls="calendar-settings"][aria-expanded="false"]')?.click()`);
-		await sleep(350);
-		const box = `document.querySelector('section[aria-label="Mecanici"] label')`;
-		if (!(await page.eval(`Boolean(${box})`))) skip("no mechanics");
-		await page.click(box, "the first mechanic's box");
-		await sleep(300);
-		const fewer = await count();
-		expect(fewer < before, `${before} bookings before, ${fewer} after unticking`);
-		await page.click(box, "the first mechanic's box again");
-		await sleep(300);
-		expect((await count()) === before, `ticking back shows ${await count()} of ${before}`);
-		await page.eval(`document.querySelector('button[aria-controls="calendar-settings"][aria-expanded="true"]')?.click()`);
+	await fresh("Agendă, Lună: a booking dragged to another day keeps its hour, and a day's number opens the day", "?view=month", async () => {
+		const chip = await page.eval(`(() => { const el = [...document.querySelectorAll("${MONTH} [data-appt]")].find((c) => ["pending", "confirmed"].includes(c.dataset.state) && c.closest("[data-day]").nextElementSibling); if (!el) return null; const r = el.getBoundingClientRect(); return { id: el.dataset.appt, x: r.left + 40, y: r.top + r.height / 2, day: el.closest("[data-day]").dataset.day, width: el.closest("[data-day]").getBoundingClientRect().width, label: el.getAttribute("aria-label") }; })()`);
+		if (!chip) skip("nothing in this month can be moved");
+		const side = (await page.eval(`(() => { const all = [...document.querySelectorAll("${MONTH} [data-day]")]; const at = all.findIndex((d) => d.dataset.day === "${chip.day}"); return at + 1 < all.length && all[at + 1].getBoundingClientRect().top === all[at].getBoundingClientRect().top ? 1 : -1; })()`));
+		await page.down(chip);
+		await page.move({ x: chip.x + side * chip.width, y: chip.y }, { from: chip, held: true, steps: 8 });
+		await page.up({ x: chip.x + side * chip.width, y: chip.y });
+		expect((await toast()).includes("Mutată"), `the toast reads "${await toast()}"`);
+		await undo();
+		await page.waitFor(`${card(chip.id)}?.closest("[data-day]").dataset.day === "${chip.day}"`, "the undo to put it back");
+		expect((await labelOf(chip.id)) === chip.label, "it did not come back at its hour");
+		await page.click(`document.querySelector('[data-day="${chip.day}"] > button')`, "the day's number");
+		await page.waitFor(`Boolean(document.querySelector("${GRID}"))`, "Zi");
+		expect((await title()).includes(String(Number(chip.day.slice(8)))), `the day's number opened ${await title()}`);
 	});
 
-	await fresh("Calendar search: as it settles the rest fades, the days say how many were found, and Enter walks to the next one", "calendar/?view=week", onCalendar, async () => {
-		// A word every visible booking's car has in common is not known ahead: search for the car of the first booking in sight.
-		const word = await page.eval(`(() => { const b = document.querySelector("${CAL} [data-appt][data-mark]"); const label = b?.getAttribute("aria-label") ?? ""; return (label.split(" · ")[1] ?? "").split(" ")[0] || null; })()`);
-		if (!word || word.length < 2) skip("no booking with a car in sight");
-		await page.click(q('input[type="search"]'), "the search");
+	await fresh("Agendă, Zi: a column per mechanic, whose name shows their day, week and jobs; a booking dragged into another column is theirs", "?view=day", async () => {
+		const names = await page.eval(`[...document.querySelectorAll("${GRID} [data-mechanic]")].map((b) => b.getAttribute("aria-label").split(":")[0])`);
+		if (names.length < 2) skip("fewer than two mechanics");
+		await page.click(`document.querySelector("${GRID} [data-mechanic]")`, "a mechanic's name");
+		await page.waitFor(`[...document.querySelectorAll("[role=dialog]")].some((p) => /În săptămâna aceasta/.test(p.innerText) && /Lucrări deschise/.test(p.innerText))`, "their day, week and open jobs");
+		await page.press("Escape", "Escape", 27);
+		const b = await booking(`col < ${names.length - 1}`, false);
+		if (!b) skip("no booking in view can be moved");
+		const width = await page.eval(`document.querySelector("${GRID} [data-col]").getBoundingClientRect().width`);
+		await page.down(b);
+		await page.move({ x: b.x + width, y: b.y }, { from: b, held: true, steps: 10 });
+		await page.up({ x: b.x + width, y: b.y });
+		const next = names[b.col + 1];
+		expect((await labelOf(b.id)).includes(next) && (await toast()).includes(next), `it reads "${await labelOf(b.id)}"; the toast "${await toast()}"`);
+		await undo();
+		await page.waitFor(`${card(b.id)}?.getAttribute("aria-label").includes(${JSON.stringify(names[b.col])})`, "the undo to give it back");
+	});
+
+	await fresh("Agendă: the search finds a car wherever it is booked, and Enter goes to it", "?view=week", async () => {
+		const word = await page.eval(`document.querySelector("${GRID} [data-appt]").getAttribute("aria-label").split(" · ")[1].split(" ").at(-1)`);
+		await page.press("/", "Slash", 191);
+		await page.waitFor(`document.activeElement?.tagName === "INPUT"`, "the search");
 		await page.send("Input.insertText", { text: word });
-		await page.waitFor(`document.querySelectorAll("${CAL} [data-match='1']").length > 0`, "the bookings found");
-		const seen = await page.eval(`({ found: document.querySelectorAll("${CAL} [data-match='1']").length, faded: document.querySelectorAll("${CAL} [data-match='0']").length, line: document.querySelector("[data-in-view]").innerText, hits: [...document.querySelectorAll("[data-day-hits]")].some((e) => / din /.test(e.innerText)), list: document.querySelectorAll('#calendar-search-results [role="option"]').length })`);
-		expect(seen.found > 0 && / din \d+ găsite/.test(seen.line) && seen.hits && seen.list > 0, `searching "${word}": ${JSON.stringify(seen)}`);
-		await page.press("Escape", "Escape", 27); // closes the list
-		await page.press("Enter", "Enter", 13); // the next one
-		await page.waitFor(`(document.querySelector("[data-search-walk] [aria-live]")?.innerText ?? "").includes(" / ")`, "‹ n / N › to say which one is in focus");
-		await page.eval(`document.querySelector('button[aria-label="Golește căutarea"]').click()`);
-		await page.waitFor(`!document.querySelector("${CAL} [data-match]")`, "the calendar back to normal once the search is emptied");
+		await page.waitFor(`document.querySelectorAll('#calendar-search-results [role="option"]').length > 0`, `results for "${word}"`);
+		await page.press("Enter", "Enter", 13);
+		await sleep(400);
+		const found = await page.eval(`(() => { const id = new URLSearchParams(location.search).get("id"); return id ? document.querySelector('[data-appt="' + id + '"]')?.getAttribute("aria-label") ?? "not on the calendar" : "no booking in the address"; })()`);
+		expect(found.includes(word), `Enter went to: ${found}`);
 	});
 
-	await fresh("Calendar: the mini month floats over the grid; closed, the header brings it back", "calendar/?view=week", onCalendar, async () => {
-		await page.waitFor(`Boolean(document.querySelector("[data-floating-month]"))`, "the floating mini month");
-		const box = await page.eval(`(() => { const f = document.querySelector("[data-floating-month]").getBoundingClientRect(); const g = document.querySelector("${CAL}").getBoundingClientRect(); return f.left >= g.left && f.right <= g.right + 1 && f.bottom <= g.bottom + 1; })()`);
-		expect(box, "the mini month should float inside the calendar");
-		await page.click(q('button[aria-label="Închide minicalendarul"]'), "✕");
-		await page.waitFor(`!document.querySelector("[data-floating-month]")`, "the mini month closed");
-		await page.click(q('button[aria-label="Arată minicalendarul"]'), "the header's button");
-		await page.waitFor(`Boolean(document.querySelector("[data-floating-month]"))`, "the mini month back");
+	await fresh("Agendă, Afișare: a state unticked leaves the grid, and the closed days can be shown", "?view=week", async () => {
+		const done = () => page.eval(`document.querySelectorAll('${GRID} [data-state="done"]').length`);
+		if (!(await done())) skip("nothing finished this week");
+		const item = (text) => `[...document.querySelectorAll("[role=menuitemcheckbox]")].find((el) => el.textContent.includes(${JSON.stringify(text)}))`;
+		await page.click(button("Afișare"), "Afișare");
+		await page.click(item("Finalizată"), "Finalizată");
+		expect((await done()) === 0, "finished bookings are still on the grid");
+		await page.click(item("Finalizată"), "Finalizată again");
+		await page.click(item("Zilele închise"), "Zilele închise");
+		expect((await page.eval(`document.querySelectorAll("${GRID} [data-col]").length`)) === 7, "the closed day did not come in");
+		await page.eval(`localStorage.removeItem("garaj.calendar.closed"); localStorage.removeItem("garaj.calendar.states")`);
+	});
+
+	await fresh("Agendă: an overlapping booking says with whom and why; 'Mută la' fixes it and the toast undoes it", "?view=week", async () => {
+		const id = await page.eval(`[...document.querySelectorAll("${GRID} [data-appt]")].find((b) => ["pending", "confirmed"].includes(b.dataset.state) && /se suprapune/.test(b.getAttribute("aria-label")))?.dataset.appt ?? null`);
+		if (!id) skip("no overlapping booking in sight");
+		const warning = `document.querySelector('${DETAILS} [data-warning="overlap"]')`;
+		await page.click(card(id), "the overlapping booking");
+		const text = await page.eval(`${warning}?.innerText ?? ""`);
+		expect(/Se suprapune cu/.test(text) && /același (mecanic|elevator)/.test(text) && /\d\d:\d\d–\d\d:\d\d/.test(text), `the warning reads "${text.replace(/\n+/g, " | ")}"`);
+		const fix = `[...document.querySelectorAll('${DETAILS} [data-warning="overlap"] button')].find((b) => b.innerText.trim().startsWith("Mută la"))`;
+		if (!(await page.eval(`Boolean(${fix})`))) skip("no free slot that day");
+		const before = await labelOf(id);
+		await page.click(fix, "Mută la …");
+		expect((await labelOf(id)) !== before, "it did not move");
+		await undo();
+		await page.waitFor(`${card(id)}?.getAttribute("aria-label") === ${JSON.stringify(before)}`, "the undo to put it back");
+	});
+}
+
+/** The same page on a phone: a day's hours, a column per mechanic, with a finger. */
+async function checkCalendarPhone(page, url) {
+	const GRID = "[data-time-grid]";
+	const fresh = (name, run) =>
+		check(name, async () => {
+			await page.goto(`${url}calendar/`);
+			await page.waitFor(`Boolean(document.querySelector("${GRID} [data-appt]"))`, "the calendar", 60000);
+			await sleep(400);
+			await run();
+		});
+	const heading = () => page.eval(`document.querySelector('[aria-label$="Alege altă zi"]').getAttribute("aria-label")`);
+	const tap = async (point) => {
+		await page.touch("touchStart", point);
+		await sleep(40);
+		await page.touch("touchEnd");
+		await sleep(400);
+	};
+	const slide = async (from, to, { hold = 0, steps = 8 } = {}) => {
+		await page.touch("touchStart", from);
+		if (hold) await sleep(hold);
+		for (let step = 1; step <= steps; step++) {
+			await page.touch("touchMove", { x: from.x + ((to.x - from.x) * step) / steps, y: from.y + ((to.y - from.y) * step) / steps });
+			await sleep(20);
+		}
+		await page.touch("touchEnd");
+		await sleep(500);
+	};
+
+	await fresh("phone, Agendă: the mechanics side by side, nothing wider than the screen, targets of 44 px", async () => {
+		const seen = await page.eval(`(() => { const targets = [...document.querySelectorAll('${GRID} button:not([data-appt]), [aria-pressed][aria-label*="programăr"], [aria-label^="Săptămâna"]')].map((el) => Math.round(el.getBoundingClientRect().height)); return { columns: document.querySelectorAll("${GRID} [data-col]").length, overflow: document.documentElement.scrollWidth - innerWidth, smallest: Math.min(...targets) }; })()`);
+		expect(seen.columns >= 2 && seen.overflow <= 0 && seen.smallest >= 44, JSON.stringify(seen));
+	});
+	await fresh("phone, Agendă: a tap on free time marks the half hour, a second one books it", async () => {
+		const free = await page.eval(`(() => { const grid = document.querySelector("${GRID}").getBoundingClientRect(); for (const el of document.querySelectorAll("${GRID} [data-col]")) { const r = el.getBoundingClientRect(); for (let y = grid.top + 60; y < grid.bottom - 40; y += 8) if (document.elementFromPoint(r.left + r.width / 2, y) === el) return { x: r.left + r.width / 2, y }; } return null; })()`);
+		if (!free) skip("no free time in view");
+		await tap(free);
+		const mark = await page.eval(`document.querySelector("[data-slot-mark]")?.textContent ?? ""`);
+		expect(/^\d\d:[03]0$/.test(mark) && (await page.eval(`document.querySelectorAll("[role=dialog]").length`)) === 0, `the first tap marks "${mark}"`);
+		await tap(free);
+		await page.waitFor(`document.querySelectorAll("[role=dialog]").length >= 1`, "the booking form");
+		expect((await page.eval(FORM)).time === mark, `marked ${mark}; the form says ${(await page.eval(FORM)).time}`);
+	});
+	await fresh("phone, Agendă: a swipe over the week goes a week on, and back", async () => {
+		const start = await heading();
+		const y = await page.eval(`(() => { const r = document.querySelector('[aria-pressed][aria-label*="programăr"]').parentElement.getBoundingClientRect(); return r.top + r.height / 2; })()`);
+		await slide({ x: 330, y }, { x: 90, y });
+		expect((await heading()) !== start, `it stayed on ${start}`);
+		await slide({ x: 90, y }, { x: 330, y });
+		expect((await heading()) === start, `back went to ${await heading()}`);
+	});
+	await fresh("phone, Agendă: held, a booking moves with the finger; the toast puts it back", async () => {
+		const booking = await page.eval(`(() => { const grid = document.querySelector("${GRID}").getBoundingClientRect(); for (const el of document.querySelectorAll("${GRID} [data-appt]")) { if (!["pending", "confirmed"].includes(el.dataset.state)) continue; const r = el.getBoundingClientRect(); if (r.top < grid.top + 50 || r.bottom > grid.bottom - 90) continue; return { id: el.dataset.appt, x: r.left + r.width / 2, y: r.top + r.height / 2, label: el.getAttribute("aria-label") }; } return null; })()`);
+		if (!booking) skip("no booking in view can be moved");
+		const label = () => page.eval(`document.querySelector('[data-appt="${booking.id}"]').getAttribute("aria-label")`);
+		await slide(booking, { x: booking.x, y: booking.y + 60 }, { hold: 520, steps: 10 });
+		expect((await label()) !== booking.label && (await page.eval("location.pathname")) === "/calendar/", `it reads "${await label()}"`);
+		await sleep(450);
+		await page.click(q("[data-sonner-toast] button[data-button]"), "Anulează in the toast");
+		await page.waitFor(`document.querySelector('[data-appt="${booking.id}"]').getAttribute("aria-label") === ${JSON.stringify(booking.label)}`, "the undo to put it back");
 	});
 }
 
@@ -1669,18 +1677,6 @@ async function checkPhone(page) {
 		expect(now.overflow <= 0, `the page is ${now.overflow}px wider than the screen`);
 		expect(now.wholeDays.length >= 2, `${now.wholeDays.length} whole days in view`);
 	});
-	await check("phone: the calendar shows three days under its title, and its panel opens as a sheet", async () => {
-		await page.goto(`${url}calendar/?view=week`);
-		await page.waitFor(`Boolean(document.querySelector("[data-calendar] [data-day]"))`, "the calendar", 20000);
-		await sleep(400);
-		const now = await page.eval(`(() => { const s = document.querySelector("[data-calendar]"); const days = [...s.querySelectorAll("[data-day]:not([data-slim])")].filter((d) => { const r = d.getBoundingClientRect(); return r.left >= s.getBoundingClientRect().left + 40 && r.right <= innerWidth + 2; }).length; const title = document.querySelector("header [aria-live]"); return { days, title: title.textContent, titleWidth: title.getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
-		expect(now.days === 3, `${now.days} whole days in view`);
-		expect(now.titleWidth > 100, `the title is ${Math.round(now.titleWidth)}px wide: "${now.title}"`);
-		expect(now.overflow <= 0, `the page is ${now.overflow}px wider than the screen`);
-		await page.click(q('button[aria-label="Filtre și luna"]'), "the panel button");
-		await page.waitFor(`Boolean(document.querySelector('[role=dialog] [aria-label="Mecanici"]'))`, "the panel in a sheet");
-		await page.press("Escape", "Escape", 27);
-	});
 }
 
 // ── run ──────────────────────────────────────────────────────────────────────
@@ -1726,6 +1722,17 @@ eleven.setHours(11, 20, 0, 0);
 const clockOffset = eleven.getTime() - Date.now();
 
 try {
+	console.log("Agendă, desktop 1440 × 900");
+	const agenda = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkCalendar(agenda, url);
+	await check("Agendă: no script errors on the page", async () => expect(agenda.errors.length === 0, agenda.errors.join("\n      ")));
+	agenda.close();
+
+	console.log("Agendă, phone 430 × 932");
+	const pocket = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
+	await checkCalendarPhone(pocket, url);
+	pocket.close();
+
 	console.log("Dashboard calendar, desktop 1440 × 900");
 	const desktop = await Page.open(port, { width: 1440, height: 900, clockOffset });
 	const started = Date.now();

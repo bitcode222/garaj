@@ -79,11 +79,14 @@ export const STATE_ICON = {
 	due: Clock,
 };
 
-/** What a booking's card on the calendar is marked as, in its top-left corner (src/domain/visit.js bookingMark). */
-export const BOOKING_MARK = {
-	booking: { label: "Programare", tone: "teal", icon: CalendarDays },
-	job: { label: "Lucrare", tone: "orange", icon: Wrench },
-	done: { label: "Finalizată", tone: "green", icon: Check },
+/** A booking's state on the calendar (src/domain/calendar.js calendarState): its card, its legend, its filter. */
+export const CALENDAR_STATE = {
+	pending: { label: "De confirmat", tone: "yellow" },
+	confirmed: { label: "Confirmată", tone: "green" },
+	shop: { label: "În service", tone: "teal", icon: Wrench },
+	done: { label: "Finalizată", tone: "neutral", icon: Check },
+	no_show: { label: "Neprezentat", tone: "red", icon: UserX },
+	cancelled: { label: "Anulată", tone: "neutral" },
 };
 
 export const WORK_ORDER_STATUS = {

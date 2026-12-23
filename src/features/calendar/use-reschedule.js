@@ -11,9 +11,9 @@ import { toast } from "@/lib/toast";
  * Saves a booking that was dragged to a new time (and maybe onto another mechanic), the
  * same way in Programări and on the dashboard: the optional confirmation from the
  * calendar's settings, a toast that says where it went and warns about an overlap, and
- * one tap to put it back. `staffId` left out keeps the mechanic. `row` also moves it to
- * another lift or mechanic of the day board ({ name, apply, undo }). Resolves to true when
- * the booking was changed.
+ * one tap to put it back. `staffId` left out keeps the mechanic. `row` names the lift or
+ * mechanic it went to, and may have more to do there ({ name, apply, undo }). Resolves to
+ * true when the booking was changed.
  */
 export function useReschedule() {
 	const confirm = useConfirm();
@@ -34,14 +34,14 @@ export function useReschedule() {
 		}
 		try {
 			const { conflicts } = nextStaff !== appointment.staffId ? saveAppointment({ ...appointment, start, end, staffId: nextStaff }) : moveAppointment(appointment.id, start, end);
-			row?.apply();
+			row?.apply?.();
 			toast.success(`${stretched ? "Interval nou" : "Mutată"}: ${where}`, {
 				description: conflicts.length ? "Atenție: se suprapune cu altă programare." : undefined,
 				action: {
 					label: "Anulează",
 					onClick: () => {
 						saveAppointment({ ...appointment, ...previous });
-						row?.undo();
+						row?.undo?.();
 					},
 				},
 			});
