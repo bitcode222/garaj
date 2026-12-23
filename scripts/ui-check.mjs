@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Browser checks for Agendă, the calendar page (docs/DESIGN.md), and for the dashboard (docs/DASHBOARD-CALENDAR.md).
+// Browser checks for Agendă, the calendar page, and Facturi, the register (docs/DESIGN.md), and for the dashboard
+// (docs/DASHBOARD-CALENDAR.md).
 // Serves the built app (out/), drives it in headless Chrome over the DevTools
 // protocol with real mouse and key input, and asserts what a user would see.
 //
@@ -1058,9 +1059,9 @@ async function checkFlow(page, url) {
 
 	await check("a partly paid invoice fills 'Încasată' and offers to collect the rest", async () => {
 		await page.goto(`${url}invoices/`);
-		await page.waitFor(`document.querySelectorAll("a[href*='/invoices/detail/'], li button").length > 0`, "the invoice list", 20000);
-		if (!(await page.eval(`[...document.querySelectorAll("a, button")].some((x) => /Parțial plătită/.test(x.textContent))`))) skip("no invoice is partly paid in today's demo data");
-		await page.click(`[...document.querySelectorAll("a[href*='/invoices/detail/'], li button")].find((x) => /Parțial plătită/.test(x.textContent))`, "a partly paid invoice");
+		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoice list", 20000);
+		if (!(await page.eval(`[...document.querySelectorAll("#invoices-panel li")].some((x) => /Parțial plătită/.test(x.textContent))`))) skip("no invoice is partly paid in today's demo data");
+		await page.click(`[...document.querySelectorAll("#invoices-panel li")].find((x) => /Parțial plătită/.test(x.textContent)).querySelector("a")`, "a partly paid invoice");
 		const invoice = await settle((now) => now.state?.includes("Încasează restul"), "a partly paid invoice offers 'Încasează restul'");
 		expect(/Parțial plătită · \d+%/.test(invoice.state), `the stepper: ${invoice.state}`);
 		expect(invoice.state.includes("Stornează și refă"), `the moves: ${invoice.state}`);
@@ -1551,6 +1552,144 @@ async function checkCalendarPhone(page, url) {
 	});
 }
 
+/** Facturi (docs/DESIGN.md): the money over the register, and the register's views, filters, search and way back. */
+async function checkInvoices(page, url) {
+	const AGES = '[role=group][aria-label="De încasat, după întârziere"]';
+	const MONTHS = '[role=group][aria-label="Facturat pe luni"]';
+	const fresh = (name, query, run) =>
+		check(`Registru facturi: ${name}`, async () => {
+			await page.goto(`${url}invoices/${query}`);
+			await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoices", 60000);
+			await sleep(400);
+			await run();
+		});
+	/** "14.643 lei" → 14643 */
+	const lei = (text) => Number(text.match(/-?[\d.]+(?= lei)/)?.[0].replaceAll(".", ""));
+	const read = () =>
+		page.eval(`(() => { const text = (el) => el?.textContent.trim() ?? null; const panel = document.querySelector("#invoices-panel"); return {
+			query: location.search,
+			title: text(panel.querySelector("h2")),
+			count: text(panel.querySelector("h2 + p")),
+			chips: [...panel.querySelectorAll('button[aria-label^="Renunță la"]')].map(text),
+			tab: text(document.querySelector("[role=tab][aria-selected=true] strong")),
+			amounts: Object.fromEntries([...document.querySelectorAll("[role=tab]")].map((tab) => [text(tab.querySelector("strong")), text(tab.querySelector("small"))])),
+			rows: [...panel.querySelectorAll("li")].map(text),
+			numbers: [...panel.querySelectorAll("li a")].map(text),
+		}; })()`);
+	const button = (text) => `[...document.querySelectorAll("#invoices-panel button")].find((el) => el.textContent.trim() === ${JSON.stringify(text)})`;
+	const search = async (text) => {
+		await page.click(q('input[aria-label="Caută o factură"]'), "the search");
+		await page.send("Input.insertText", { text });
+		await sleep(500);
+		return read();
+	};
+
+	await fresh("the ages add up to what is owed, and the view De încasat comes to the same", "", async () => {
+		const owed = await page.eval(`(() => { const block = document.querySelector('${AGES}').parentElement; return { sum: block.querySelector("h2").parentElement.nextElementSibling.textContent.replace(/lei/, " lei"), ages: [...block.querySelectorAll('${AGES} b')].map((b) => b.textContent) }; })()`);
+		const ages = owed.ages.reduce((sum, text) => sum + (lei(text) || 0), 0);
+		expect(Math.abs(ages - lei(owed.sum)) <= 2, `the ages come to ${ages}, the sum reads "${owed.sum}"`);
+		const { amounts } = await read();
+		expect(lei(amounts["De încasat"]) === lei(owed.sum), `the view reads "${amounts["De încasat"]}", the money "${owed.sum}"`);
+	});
+	await fresh("a month of the chart keeps its invoices, in the address too; a second click lets go", "", async () => {
+		const month = `document.querySelector('${MONTHS} button:nth-child(11)')`;
+		const label = await page.eval(`${month}.getAttribute("aria-label")`);
+		await page.click(month, "last month on the chart");
+		const kept = await read();
+		expect(/month=\d{4}-\d\d/.test(kept.query) && kept.chips.length === 1, `after the click: ${kept.query}, chips ${kept.chips.join(", ")}`);
+		expect(lei(kept.count) === lei(label.split(":")[1]), `the month is "${label}", the register "${kept.count}"`);
+		await page.click(month, "the same month");
+		expect((await read()).query === "", `it stayed on ${(await read()).query}`);
+	});
+	await fresh("an age keeps only what is that late, and its chip takes it off", "", async () => {
+		const age = `document.querySelector('${AGES} button:nth-child(2)')`;
+		if (await page.eval(`${age}.disabled`)) skip("nothing is 1–30 days late in today's demo data");
+		await page.click(age, "1–30 de zile");
+		const late = await read();
+		expect(late.tab === "De încasat" && late.rows.length > 0 && late.rows.every((row) => /Restantă de/.test(row)), `${late.query}: ${late.rows.join(" | ")}`);
+		await page.click(q('#invoices-panel button[aria-label^="Renunță la"]'), "the chip");
+		const all = await read();
+		expect(all.query === "?view=due" && all.rows.length > late.rows.length, `without the chip: ${all.query}, ${all.rows.length} rows`);
+	});
+	await fresh("an invoice is found by its amount, as a bank statement gives it", "", async () => {
+		const first = await page.eval(`(() => { const row = document.querySelector("#invoices-panel li"); return { number: row.querySelector("a").textContent, amount: row.textContent.match(/\\d[\\d.]*,\\d\\d/)[0] }; })()`);
+		const found = await search(first.amount);
+		expect(found.numbers.includes(first.number), `${first.amount} finds ${found.numbers.slice(0, 5).join(", ")}, not ${first.number}`);
+		expect(found.rows.every((row) => row.includes(first.amount)), `not all are of ${first.amount}: ${found.rows.slice(0, 5).join(" | ")}`);
+	});
+	await fresh("by client, one message lists everything the client owes", "?view=due", async () => {
+		await page.click(button("Pe client"), "Pe client");
+		const groups = await page.eval(`[...document.querySelectorAll("#invoices-panel section")].map((s) => ({ numbers: [...s.querySelectorAll("li a")].map((a) => a.textContent), message: decodeURIComponent(s.querySelector('header a[href*="wa.me"]')?.href ?? "") })).filter((g) => g.message)`);
+		expect(groups.length > 0 && (await read()).query.includes("by=client"), `${groups.length} clients with a phone, at ${(await read()).query}`);
+		for (const group of groups) expect(group.numbers.every((number) => group.message.includes(number)), `${group.numbers.join(", ")} are not all in: ${group.message}`);
+	});
+	await fresh("an opened invoice comes back to the same list", "?view=paid&sort=amount", async () => {
+		const before = await read();
+		await page.click(q("#invoices-panel li a"), "the first invoice");
+		await page.waitFor(`location.pathname.startsWith("/invoices/detail")`, "the invoice");
+		await page.eval("history.back()");
+		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the list");
+		await sleep(300);
+		const after = await read();
+		expect(after.query === before.query && after.title === before.title && after.numbers[0] === before.numbers[0], `left ${before.query} (${before.numbers[0]}), came back to ${after.query} (${after.numbers[0]})`);
+	});
+	await fresh("the arrow keys walk the views", "", async () => {
+		await page.eval(`document.querySelector("[role=tab][aria-selected=true]").focus()`);
+		await page.press("ArrowDown", "ArrowDown", 40);
+		const next = await read();
+		expect(next.tab === "De încasat" && next.query === "?view=due", `↓ went to ${next.tab}, ${next.query}`);
+	});
+}
+
+async function checkInvoicesPhone(page, url) {
+	const open = async (query = "") => {
+		await page.goto(`${url}invoices/${query}`);
+		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoices", 60000);
+		await sleep(400);
+	};
+	await check("phone, Registru facturi: nothing wider than the screen, targets of 44 px", async () => {
+		await open();
+		const seen = await page.eval(`(() => { const targets = [...document.querySelectorAll('[role=tab], [aria-label="De încasat, după întârziere"] button:not(:disabled), [aria-label="Caută o factură"], [aria-label="Ordonează"], #invoices-panel li')].filter((el) => el.offsetParent).map((el) => Math.round(el.getBoundingClientRect().height)); return { targets: targets.length, smallest: Math.min(...targets), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+		expect(seen.targets > 8 && seen.smallest >= 44 && seen.overflow <= 0, JSON.stringify(seen));
+	});
+	await check("phone, Registru facturi: a month changes the figures in place; how late goes down to its invoices", async () => {
+		const tap = async (element) => {
+			const point = await page.eval(`(() => { const r = document.querySelector(${JSON.stringify(element)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+			await page.touch("touchStart", point);
+			await sleep(40);
+			await page.touch("touchEnd");
+			await sleep(1000);
+			return page.eval(`({ y: scrollY, query: location.search, billed: [...document.querySelectorAll('[aria-label="Bani"] h2')].map((h) => h.textContent)[1], list: document.querySelector('[aria-label="Registrul facturilor"]').getBoundingClientRect().top })`);
+		};
+		await open();
+		const before = await page.eval(`document.querySelectorAll('[aria-label="Bani"] h2')[1].textContent`);
+		const month = await tap('[aria-label="Facturat pe luni"] button:nth-child(10)');
+		expect(month.y === 0 && month.billed !== before && month.query.includes("month="), `scrolled to ${month.y}, "${before}" became "${month.billed}"`);
+		await open();
+		const term = await tap('[aria-label="De încasat, după întârziere"] button:nth-child(1)');
+		expect(term.query === "?view=due&age=current" && term.list < 120, `${term.query}: the list is at ${Math.round(term.list)}px`);
+	});
+	await check("phone, Registru facturi: a draft started from here is in the list", async () => {
+		await open();
+		await page.click(q('[data-nav-bar] button[aria-label="Factură nouă"]'), "+ in the nav row");
+		await page.waitFor(`location.pathname.startsWith("/invoices/detail")`, "the draft", 20000);
+		await sleep(600);
+		await open("?view=draft");
+		expect((await page.eval(`document.querySelector("#invoices-panel li").textContent`)).includes("Ciornă"), "the draft is not in the list");
+	});
+	await check("phone, Registru facturi: a full swipe to the right collects", async () => {
+		await open("?view=due");
+		const from = await page.eval(`(() => { const row = document.querySelector("#invoices-panel li"); row.scrollIntoView({ block: "center" }); const r = row.getBoundingClientRect(); return { x: r.left + 50, y: r.top + r.height / 2, number: row.querySelector("a").textContent }; })()`);
+		await page.touch("touchStart", from);
+		for (let step = 1; step <= 10; step++) {
+			await page.touch("touchMove", { x: from.x + step * 26, y: from.y });
+			await sleep(20);
+		}
+		await page.touch("touchEnd");
+		await page.waitFor(`[...document.querySelectorAll("[role=dialog]")].some((d) => d.textContent.includes(${JSON.stringify(from.number)}))`, `the payment for ${from.number}`);
+	});
+}
+
 /** The same shop at 15:45: cars booked for earlier that have not arrived are late. */
 async function checkAfternoon(page) {
 	await check("a booked car that has not arrived a quarter of an hour on is marked late", async () => {
@@ -1732,6 +1871,17 @@ try {
 	const pocket = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
 	await checkCalendarPhone(pocket, url);
 	pocket.close();
+
+	console.log("Facturi, desktop 1440 × 900");
+	const register = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkInvoices(register, url);
+	await check("Registru facturi: no script errors on the page", async () => expect(register.errors.length === 0, register.errors.join("\n      ")));
+	register.close();
+
+	console.log("Facturi, phone 430 × 932");
+	const pocketRegister = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
+	await checkInvoicesPhone(pocketRegister, url);
+	pocketRegister.close();
 
 	console.log("Dashboard calendar, desktop 1440 × 900");
 	const desktop = await Page.open(port, { width: 1440, height: 900, clockOffset });
