@@ -3,38 +3,23 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
-import { useTheme } from "next-themes";
-import { ChevronsUpDown, Database, LockKeyhole, Palette, PanelLeftClose, PanelLeftOpen, Plus, Search, Store } from "lucide-react";
+import { useEffect } from "react";
+import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useCollection, useSettings, useStoreValue, useToday } from "@/lib/store/hooks";
+import { useCollection, useToday } from "@/lib/store/hooks";
 import { selectReminders, selectToConfirm } from "@/lib/store/selectors";
 import { OPEN_STATUSES } from "@/domain/work-order";
 import { haptics } from "@/lib/haptics";
-import { useHydrated, useLocalPreference, useNowMinute } from "@/lib/hooks";
-import { AREA } from "@/lib/colors";
+import { useLocalPreference, useNowMinute } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { atMinute } from "@/features/calendar/utils";
-import { LogoMark } from "./logo";
 import { PageTransition } from "./page-transition";
-import { NAV, PROGRAMARI_PAGES, TABS, isActive } from "./nav";
+import { PROGRAMARI_PAGES, TABS, isActive } from "./nav";
 import { QuickCreate } from "./quick-create";
-import { NavGlide } from "./nav-glide";
+import { Sidebar } from "./sidebar";
 import { openCommandMenu } from "./command-state";
 import { AccountMenu } from "./account-menu";
 import { AdminPinDialog } from "./admin-pin";
-import { useAccess } from "@/lib/access";
-import { ThemeToggle } from "./theme-toggle";
 import { KeyHint } from "@/components/ds/blocks";
 import { Glass } from "@/components/ds/glass";
 import { RunningJobBar } from "@/features/running/running-job";
@@ -71,208 +56,6 @@ function useBadges() {
 	const toConfirm = today && minute != null ? selectToConfirm(appointments, atMinute(today, minute)).total : 0;
 	return { openOrders, reminders: reminders.length, toConfirm };
 }
-
-// Desktop: the sidebar can be folded into the rail (docs/APPOINTMENTS-AND-NAV.md D4): one choice for every
-// page (the calendar too), open by default. The choice is put on <html> by a script in the layout before
-// the first paint, so a folded sidebar never flashes open, and again on every navigation.
-const SIDEBAR_KEY = "garaj.sidebar";
-
-function readSidebar() {
-	try {
-		return localStorage.getItem(SIDEBAR_KEY) === "rail" ? "rail" : "full";
-	} catch {
-		return "full";
-	}
-}
-
-function applySidebar(mode) {
-	if (mode === "rail") document.documentElement.dataset.sidebar = "rail";
-	else delete document.documentElement.dataset.sidebar;
-}
-
-function setSidebar(mode) {
-	try {
-		localStorage.setItem(SIDEBAR_KEY, mode);
-	} catch {
-		// private mode: for this page only
-	}
-	applySidebar(mode);
-}
-
-// A count at the row's end: plain grey, or a red pill for what is urgent (De contactat).
-const countPill = (count, urgent) =>
-	count > 0 ? (
-		<span className={cn("min-w-5 text-center text-xs tabular-nums", urgent ? "rounded-full bg-[#ff3b30] px-1.5 leading-[18px] font-semibold text-white" : "text-muted-foreground")}>{count > 99 ? "99+" : count}</span>
-	) : null;
-
-/** The shop row: the shop, and a menu for what belongs to it (its settings, the demo data, the theme, the design system). */
-function ShopMenu({ shopName, demo }) {
-	const { theme, setTheme } = useTheme();
-	const mounted = useHydrated();
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<button type="button" className="flex h-9 w-full items-center gap-2 rounded-[8px] px-1.5 text-left transition-colors hover:bg-foreground/[0.04]" aria-label={`${shopName}: meniul service-ului`}>
-					<LogoMark />
-					<span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{shopName}</span>
-					<ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-				</button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-60">
-				<DropdownMenuItem asChild>
-					<Link href="/settings/#service">
-						<Store /> Setările service-ului
-					</Link>
-				</DropdownMenuItem>
-				{demo && (
-					<DropdownMenuItem asChild>
-						<Link href="/settings/#date">
-							<Database /> Date demo
-						</Link>
-					</DropdownMenuItem>
-				)}
-				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-xs text-muted-foreground">Temă</DropdownMenuLabel>
-				<DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
-					<DropdownMenuRadioItem value="system">Automată</DropdownMenuRadioItem>
-					<DropdownMenuRadioItem value="light">Luminoasă</DropdownMenuRadioItem>
-					<DropdownMenuRadioItem value="dark">Întunecată</DropdownMenuRadioItem>
-				</DropdownMenuRadioGroup>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem asChild>
-					<Link href="/design/">
-						<Palette /> Limbajul de design
-					</Link>
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-/** The route the glass sits on: the one just picked (it moves at once, before the page arrives), else the current one. */
-function useGlideTarget(pathname) {
-	const [picked, setPicked] = useState(null);
-	const waiting = picked?.from === pathname ? picked.href : null;
-	useEffect(() => {
-		if (!waiting) return;
-		// A navigation that never lands doesn't leave the glass on the wrong row.
-		const timer = setTimeout(() => setPicked(null), 2500);
-		return () => clearTimeout(timer);
-	}, [waiting]);
-	const pick = (event, href) => {
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-		setPicked({ href, from: pathname });
-	};
-	return [waiting ?? NAV.find((item) => isActive(item, pathname))?.href ?? null, pick];
-}
-
-/** The selected icon takes its area's colour; Azi's is the ink, so it follows the theme. */
-const glyphColor = (item, selected) => (selected && item.area !== AREA.azi ? { color: item.area } : undefined);
-
-/**
- * The desktop side nav: the shop, one compact list with its groups set apart by a gap, and one pane of liquid
- * glass that glides to the route you pick.
- */
-function Sidebar({ pathname, badges, shopName, demo }) {
-	const groups = [...new Set(NAV.map((item) => item.group))];
-	const [target, pick] = useGlideTarget(pathname);
-	const { can } = useAccess();
-	return (
-		<aside data-shell="sidebar" className="fixed inset-y-0 left-0 z-40 hidden w-52 flex-col border-r bg-[color-mix(in_srgb,var(--background)_60%,var(--card))] lg:flex">
-			<div className="space-y-1.5 px-2 pt-2 pb-2">
-				<ShopMenu shopName={shopName} demo={demo} />
-			</div>
-			<nav className="flex-1 overflow-y-auto px-2 pb-2" aria-label="Navigare principală">
-				<div className="relative space-y-2.5">
-					{groups.map((group) => (
-						<ul key={group} aria-label={group} className="space-y-px">
-							{NAV.filter((item) => item.group === group).map((item) => {
-								const selected = target === item.href;
-								const count = item.badge ? badges[item.badge] : 0;
-								return (
-									<li key={item.href}>
-										<Link
-											href={item.href}
-											data-nav-row={item.href}
-											aria-current={isActive(item, pathname) ? "page" : undefined}
-											onClick={(event) => pick(event, item.href)}
-											className={cn("flex h-[30px] items-center gap-2 rounded-[8px] px-2 text-[13px] transition-colors pointer-coarse:h-10", selected ? "font-semibold text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground")}
-										>
-											<item.glyph weight={selected ? "fill" : "regular"} className={cn("size-[17px] shrink-0", !selected && "text-muted-foreground")} style={glyphColor(item, selected)} aria-hidden />
-											<span className="flex-1 truncate">{item.label}</span>
-											{item.admin && !can(item.admin) && <LockKeyhole className="size-3 text-muted-foreground" aria-label="doar pentru administrator" />}
-											{countPill(count, item.urgent)}
-										</Link>
-									</li>
-								);
-							})}
-						</ul>
-					))}
-					<NavGlide target={target} />
-				</div>
-			</nav>
-			<div className="flex items-center gap-1 px-2 py-1.5">
-				<Button variant="ghost" size="icon-sm" className="mr-auto" onClick={() => setSidebar("rail")} aria-label="Restrânge bara laterală" title="Restrânge bara laterală">
-					<PanelLeftClose />
-				</Button>
-				{demo && (
-					<Link href="/settings/#date" className="rounded-full border border-dashed px-2 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:text-foreground">
-						Date demo
-					</Link>
-				)}
-				<ThemeToggle />
-			</div>
-		</aside>
-	);
-}
-
-function Rail({ pathname, badges }) {
-	const [target, pick] = useGlideTarget(pathname);
-	return (
-		<aside data-shell="rail" className="fixed inset-y-0 left-0 z-40 hidden w-16 flex-col items-center border-r bg-background pt-3 pb-3 md:flex lg:hidden">
-			<Link href="/" aria-label="Azi" className="mb-3">
-				<LogoMark />
-			</Link>
-			<div className="mb-3 flex flex-col gap-1.5">
-				<QuickCreate side="right">
-					<Button size="icon" aria-label="Nou">
-						<Plus />
-					</Button>
-				</QuickCreate>
-			</div>
-			<nav className="flex min-h-0 flex-1 flex-col overflow-y-auto" aria-label="Navigare principală">
-				<div className="relative flex flex-col items-center gap-1">
-					{NAV.map((item) => {
-						const selected = target === item.href;
-						const count = item.badge ? badges[item.badge] : 0;
-						return (
-							<Link
-								key={item.href}
-								href={item.href}
-								data-nav-row={item.href}
-								title={item.label}
-								aria-current={isActive(item, pathname) ? "page" : undefined}
-								onClick={(event) => pick(event, item.href)}
-								className={cn("relative flex w-14 flex-col items-center gap-0.5 rounded-[8px] py-1.5 text-[10px] leading-3 transition-colors", selected ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}
-							>
-								<item.glyph weight={selected ? "fill" : "regular"} className="size-[18px]" style={glyphColor(item, selected)} aria-hidden />
-								<span className="max-w-full truncate px-0.5">{item.label}</span>
-								{count > 0 && <span className={cn("absolute top-1 right-2 size-1.5 rounded-full", item.urgent ? "bg-[#ff3b30]" : "bg-muted-foreground")} aria-hidden />}
-							</Link>
-						);
-					})}
-					<NavGlide target={target} />
-				</div>
-			</nav>
-			{/* Folded on a desktop: the way back to the full sidebar (a tablet has no room for it). */}
-			<Button variant="ghost" size="icon-sm" className="mb-1 hidden lg:inline-flex" onClick={() => setSidebar("full")} aria-label="Extinde bara laterală" title="Extinde bara laterală">
-				<PanelLeftOpen />
-			</Button>
-			<ThemeToggle />
-		</aside>
-	);
-}
-
 
 const PROGRAMARI_KEY = "garaj.programari";
 const PHONE = "(max-width: 767px)"; // the tab bar exists only there
@@ -353,11 +136,11 @@ function TabBar({ pathname, badges }) {
 function Toolbar() {
 	const openSearch = useOpenSearch();
 	return (
-		<div data-print="hide" className="hidden h-12 items-center gap-3 border-b bg-card px-4 md:flex lg:px-6">
+		<div data-print="hide" className="hidden h-12 items-center gap-3 border-b bg-background px-4 md:flex md:px-6 lg:px-8">
 			<button
 				type="button"
 				onClick={openSearch}
-				className="flex h-8 w-full max-w-sm min-w-0 items-center gap-2 rounded-[8px] border bg-background px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+				className="flex h-8 w-full max-w-sm min-w-0 items-center gap-2 rounded-[8px] border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
 			>
 				<Search className="size-4 shrink-0" aria-hidden />
 				<span className="flex-1 truncate text-left">Caută clienți, mașini, lucrări…</span>
@@ -377,18 +160,12 @@ function Toolbar() {
 
 export function AppShell({ children }) {
 	const pathname = usePathname() ?? "/";
-	const settings = useSettings();
-	const demo = useStoreValue("demo");
 	const badges = useBadges();
 	const [, setProgramari] = useLocalPreference(PROGRAMARI_KEY, PROGRAMARI_PAGES[0], PROGRAMARI_PAGES);
 	useEffect(() => {
 		const page = PROGRAMARI_PAGES.find((href) => pathname.startsWith(href.replace(/\/$/, "")));
 		if (page) setProgramari(page);
 	}, [pathname, setProgramari]);
-	// On every navigation, the one choice, before the paint.
-	useLayoutEffect(() => {
-		applySidebar(readSidebar());
-	}, [pathname]);
 	// ⌘K (Ctrl+K elsewhere) opens the search from anywhere, as the top bar's field says.
 	useEffect(() => {
 		const onKey = (event) => {
@@ -402,11 +179,10 @@ export function AppShell({ children }) {
 	}, []);
 	return (
 		<>
-			<Sidebar pathname={pathname} badges={badges} shopName={settings.shop.name} demo={demo} />
-			<Rail pathname={pathname} badges={badges} />
+			<Sidebar pathname={pathname} badges={badges} />
 			<main
 				id="main"
-				className="min-h-dvh pt-[var(--safe-top)] pb-[calc(var(--tabbar-h)+var(--safe-bottom))] md:pt-0 md:pb-0 md:pl-16 lg:pl-52"
+				className="min-h-dvh pt-[var(--safe-top)] pb-[calc(var(--tabbar-h)+var(--safe-bottom))] md:pt-0 md:pb-0 md:pl-(--sidebar-w)"
 			>
 				<Toolbar />
 				<PageTransition>{children}</PageTransition>

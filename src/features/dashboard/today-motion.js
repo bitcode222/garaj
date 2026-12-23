@@ -48,16 +48,20 @@ export function useSmoothHeight() {
 	return ref;
 }
 
-/** The selected category's background, one piece that slides to the next category. The ref goes on it, inside the list. */
-export function useTabMarker(selected) {
+/**
+ * The selected category's background, one piece that slides to the next category. The ref goes on it, inside the list;
+ * `query` finds the selected one. With none selected it is out of sight, and the next one finds it already in place.
+ */
+export function useTabMarker(selected, query = "[aria-selected=true]") {
 	const ref = useRef(null);
 	useLayoutEffect(() => {
 		const marker = ref.current;
 		const list = marker.parentElement;
 		const place = () => {
-			const tab = list.querySelector("[aria-selected=true]");
+			const tab = list.querySelector(query);
+			marker.style.opacity = tab ? "" : "0";
+			marker.style.width = tab ? `${tab.offsetWidth}px` : "";
 			if (!tab) return;
-			marker.style.width = `${tab.offsetWidth}px`;
 			marker.style.height = `${tab.offsetHeight}px`;
 			marker.style.translate = `${tab.offsetLeft}px ${tab.offsetTop}px`;
 		};
@@ -65,7 +69,7 @@ export function useTabMarker(selected) {
 		const jump = () => {
 			marker.style.transition = "none";
 			place();
-			void marker.offsetWidth;
+			marker.getBoundingClientRect(); // applies it now; a bare `offsetWidth` is dropped by the build
 			marker.style.transition = "";
 		};
 		if (marker.style.width) place();
@@ -77,7 +81,7 @@ export function useTabMarker(selected) {
 		});
 		observer.observe(list);
 		return () => observer.disconnect();
-	}, [selected]);
+	}, [selected, query]);
 	return ref;
 }
 

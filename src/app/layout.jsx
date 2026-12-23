@@ -1,4 +1,3 @@
-import Script from "next/script";
 import { Geist_Mono, Inter, Manrope } from "next/font/google";
 import { AppShell } from "@/components/shell/app-shell";
 import { Providers } from "@/components/shell/providers";
@@ -11,12 +10,11 @@ const inter = Inter({
 	display: "swap",
 });
 
-// Azi's type (the owner's pick, 21 Nov 2026).
+// The type of Azi (the owner's pick, 21 Nov 2026), Facturi and the sidebar, so of every page.
 const manrope = Manrope({
 	variable: "--font-manrope",
 	subsets: ["latin", "latin-ext"],
 	display: "swap",
-	preload: false,
 });
 
 const geistMono = Geist_Mono({
@@ -57,15 +55,6 @@ export default function RootLayout({ children }) {
 	return (
 		<html lang="ro" suppressHydrationWarning>
 			<body suppressHydrationWarning className={`${inter.variable} ${manrope.variable} ${geistMono.variable} font-sans antialiased`}>
-				{/* Before anything is painted: the sidebar folded or not (app-shell.jsx), one choice for every page. */}
-				{/* next/script, not a bare <script>: React 19 warns about a script tag rendered by a component. */}
-				<Script
-					id="sidebar-fold"
-					strategy="beforeInteractive"
-					dangerouslySetInnerHTML={{
-						__html: `try{if(localStorage.getItem("garaj.sidebar")==="rail")document.documentElement.dataset.sidebar="rail"}catch(e){}`,
-					}}
-				/>
 				<Providers>
 					<AppShell>{children}</AppShell>
 				</Providers>

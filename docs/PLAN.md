@@ -142,7 +142,7 @@ Reminder → booking conversion · estimate approval rate · average ticket · l
   src/app/(app)/…            routes (thin: compose feature components)
   src/components/ui/         shadcn primitives, restyled with tokens
   src/components/ds/         design-system components (Page, Section, Stat, Tone, Plate, Money, Sheet…)
-  src/components/shell/      sidebar, rail, mobile tab bar, top bar, command palette
+  src/components/shell/      sidebar, mobile tab bar, top bar, command palette
   src/features/<module>/     feature components (calendar, invoices, work-orders…)
   src/domain/                business rules (pure, tested with node:test)
   src/lib/store/             store, persistence, hooks, seed data

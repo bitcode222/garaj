@@ -1,0 +1,358 @@
+/* The sidebar (docs/DESIGN.md §2): the pages opened all day are big words, the rest small ones, on the page itself with no
+   edge between them. An orange mark at the window's edge stands by the open page. Narrow, it shows icons instead: the two
+   looks are the two halves below, picked by its own width, which is --sidebar-w (globals.css). */
+.side {
+	container: side / inline-size;
+	position: fixed;
+	inset: 0 auto 0 0;
+	z-index: 40;
+	display: none;
+	flex-direction: column;
+	width: var(--sidebar-w);
+	font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	letter-spacing: -0.02em;
+	color: var(--foreground);
+	background: var(--background);
+	--dim: color-mix(in srgb, var(--muted-foreground) 90%, var(--foreground));
+	--late: #ff3b30;
+	--late-text: #c9261c;
+	--ease: cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+:global(.dark) .side {
+	--late: #ff5a52;
+	--late-text: #ff938c;
+}
+@media (width >= 48rem) {
+	.side { display: flex; }
+}
+.side :where(a, button) { transition: color 150ms, background-color 150ms; }
+.side :where(a, button):focus-visible {
+	outline: 2px solid var(--dim);
+	outline-offset: -2px;
+}
+
+/* The top bar's line runs on to the window's edge. The bar leaves with the page when it scrolls, and the line with it. */
+.lined::before {
+	content: "";
+	position: absolute;
+	inset: 47px 0 auto;
+	height: 1px;
+	background: var(--border);
+}
+@supports (animation-timeline: scroll()) {
+	.lined::before {
+		animation: leave linear both;
+		animation-timeline: scroll(root);
+		animation-range: 0 40px;
+	}
+}
+@keyframes leave {
+	to { opacity: 0; }
+}
+
+/* ── the shop ── */
+.shop {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	height: 41px;
+	margin-block: 3px 4px;
+	border-radius: 12px;
+	text-align: left;
+}
+.shop[data-state="open"] { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+.who {
+	flex: 1;
+	min-width: 0;
+	animation: arrive 200ms;
+}
+@keyframes arrive {
+	from { opacity: 0; }
+}
+.who b {
+	display: block;
+	overflow: hidden;
+	font-size: 14.5px;
+	font-weight: 660;
+	line-height: 18px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.status {
+	display: flex;
+	font-size: 11.5px;
+	font-weight: 520;
+	line-height: 15px;
+	letter-spacing: -0.012em;
+	color: var(--dim);
+}
+.status > span {
+	width: 6px;
+	height: 6px;
+}
+.caret {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	margin-left: auto;
+	color: var(--dim);
+}
+
+/* ── the pages ── */
+.nav {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+.list {
+	position: relative;
+	width: var(--sidebar-w);
+}
+.row {
+	display: flex;
+	border-radius: 10px;
+}
+.word { white-space: nowrap; }
+.lock {
+	flex: none;
+	align-self: center;
+	width: 12px;
+	height: 12px;
+	margin-left: 6px;
+	color: var(--dim);
+}
+.mark {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	transition: translate 380ms var(--ease), height 380ms var(--ease), opacity 150ms;
+}
+.mark::before {
+	content: "";
+	position: absolute;
+	inset: 24% auto 24% 0;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--brand);
+}
+
+/* ── the foot ── */
+.foot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 12px 8px;
+}
+.fold {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 10px;
+	color: var(--dim);
+}
+.fold svg {
+	width: 18px;
+	height: 18px;
+}
+@media (pointer: coarse) {
+	.fold {
+		width: 40px;
+		height: 40px;
+		margin: -4px;
+	}
+}
+.demo {
+	padding: 0 9px;
+	border: 1px dashed color-mix(in srgb, var(--dim) 55%, transparent);
+	border-radius: 99px;
+	font-size: 11px;
+	font-weight: 560;
+	line-height: 20px;
+	letter-spacing: -0.012em;
+	color: var(--dim);
+}
+@media (hover: hover) {
+	.shop:hover, .fold:hover { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+	.fold:hover, .demo:hover { color: var(--foreground); }
+}
+/* A tablet has room only for the icons, so there is nothing to fold. */
+@media (width < 64rem) {
+	.foot { display: none; }
+}
+
+/* ── wide: words ─────────────────────────────────────────────────────────── */
+@container side (width >= 10rem) {
+	.shop {
+		margin-inline: 8px;
+		padding: 0 8px 0 12px;
+	}
+	.nav { padding-top: 22px; }
+	.rest { margin-top: 20px; }
+	.glyph { display: none; }
+	.row {
+		height: var(--height);
+		padding: 0 20px;
+		line-height: var(--height);
+		color: color-mix(in srgb, var(--foreground) var(--ink), var(--background));
+	}
+	.daily .row {
+		--height: 42px;
+		--ink: 58%;
+		font-size: 25px;
+		font-weight: 610;
+		letter-spacing: -0.045em;
+	}
+	/* Small letters need a little more ink to read as easily. */
+	.rest .row {
+		--height: 32px;
+		--ink: 62%;
+		font-size: 15.5px;
+		font-weight: 570;
+	}
+	.label {
+		display: flex;
+		align-items: flex-start;
+		transition: translate 200ms var(--ease);
+	}
+	@media (hover: hover) {
+		.row:hover { --ink: 88%; }
+		.row:hover .label { translate: 3px; }
+	}
+	.row[data-picked] { --ink: 100%; }
+	/* With the keys, the ring goes around the word, not the whole line. */
+	.row:focus-visible { outline: none; }
+	.row:focus-visible .label {
+		margin-inline: -10px;
+		padding-inline: 10px;
+		border-radius: 10px;
+		outline: 2px solid var(--dim);
+		outline-offset: -2px;
+	}
+	.count {
+		margin: 6px 0 0 6px;
+		font-size: 12.5px;
+		font-weight: 650;
+		line-height: 16px;
+		letter-spacing: -0.02em;
+		color: var(--dim);
+	}
+	[data-waits="urgent"] .count { color: var(--late-text); }
+	@media (pointer: coarse) {
+		.rest .row { --height: 40px; }
+	}
+}
+
+/* ── narrow: icons ───────────────────────────────────────────────────────── */
+@container side (width < 10rem) {
+	.shop {
+		justify-content: center;
+		margin-inline: 12px;
+	}
+	.who, .caret, .demo { display: none; }
+	.nav { padding-top: 12px; }
+	.rest { margin-top: 10px; }
+	.row {
+		position: relative;
+		align-items: center;
+		justify-content: center;
+		color: var(--dim);
+	}
+	.row[data-picked] { color: var(--foreground); }
+	.glyph {
+		width: 19px;
+		height: 19px;
+	}
+	.row[data-waits]::after {
+		content: "";
+		position: absolute;
+		top: 6px;
+		left: calc(50% + 11px);
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--dim);
+	}
+	.row[data-waits="urgent"]::after { background: var(--late); }
+	.mark::before { left: -12px; }
+	.foot {
+		justify-content: center;
+		padding-inline: 0;
+	}
+
+	/* With a mouse, the word comes out beside its icon. The list is wider than the sidebar, or it would cut the word; the
+	   part of it that lies over the page lets the mouse through. */
+	@media (width >= 64rem) and (hover: hover) {
+		.nav {
+			width: 18rem;
+			pointer-events: none;
+		}
+		.row {
+			width: 48px;
+			height: 38px;
+			margin-inline: 12px;
+			pointer-events: auto;
+		}
+		.row:hover { color: var(--foreground); }
+		.label {
+			position: absolute;
+			left: calc(100% + 8px);
+			display: flex;
+			align-items: center;
+			height: 30px;
+			padding: 0 11px;
+			border-radius: 9px;
+			font-size: 13.5px;
+			font-weight: 620;
+			color: var(--background);
+			background: var(--foreground);
+			opacity: 0;
+			translate: -4px;
+			pointer-events: none;
+			transition: opacity 120ms, translate 200ms var(--ease);
+		}
+		.row:is(:hover, :focus-visible) .label {
+			opacity: 1;
+			translate: 0;
+		}
+		.lock { color: inherit; }
+		.count {
+			margin-left: 6px;
+			font-size: 12.5px;
+			opacity: 0.7;
+		}
+	}
+
+	/* Without one, or on a tablet, it stays under the icon. */
+	@media (width < 64rem), (hover: none) {
+		.row {
+			flex-direction: column;
+			gap: 3px;
+			min-height: 46px;
+			margin-inline: 4px;
+			padding-block: 6px 5px;
+		}
+		.row[data-waits]::after { top: 3px; }
+		.mark::before { left: -4px; }
+		.label {
+			max-width: 100%;
+			font-size: 10px;
+			font-weight: 570;
+			line-height: 12px;
+			letter-spacing: -0.015em;
+			text-align: center;
+		}
+		.word { white-space: normal; }
+		.lock, .count { display: none; }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mark, .label { transition: none; }
+	.row:hover .label { translate: none; }
+}

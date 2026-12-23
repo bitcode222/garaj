@@ -54,7 +54,7 @@ src/domain/          business rules — pure JS, unit-tested (money, VAT, invoic
 src/lib/store/       local-first store: memory + IndexedDB, atomic numbering, tab sync, demo seed, actions
 src/components/ui/   shadcn primitives, restyled by the design tokens
 src/components/ds/   design-system components (Page, Card, Stat, Money, Plate, Sheet, DataList…)
-src/components/shell/ sidebar · rail · top bar · tab bar · ⌘K search · quick create
+src/components/shell/ sidebar · top bar · tab bar · ⌘K search · quick create
 src/features/        one folder per module (calendar, work-orders, invoices, customers, vehicles…)
 src/app/             routes (static export; detail pages use ?id=)
 ios-native/          native SwiftUI iPhone app (xcodegen project, Swift port of the rules, Swift tests)

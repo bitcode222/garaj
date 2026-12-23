@@ -117,6 +117,7 @@
 	--vvh: 100dvh; /* visible height above the keyboard */
 	--topbar-h: 3.5rem;
 	--tabbar-h: 3.5rem;
+	--sidebar-w: 0px;
 	color-scheme: light;
 }
 
@@ -486,22 +487,16 @@
 	pointer-events: auto;
 }
 
-/* The desktop sidebar folded into the rail (docs/APPOINTMENTS-AND-NAV.md D4). The attribute is set
-   on <html> by a script in the layout before the first paint, and outside any layer so it wins
-   over the utilities. */
+/* What the sidebar takes from the page (docs/DESIGN.md §2): nothing on a phone, a column of icons on a tablet, words on a
+   desktop unless it is folded. The attribute is on <html> before the first paint (shell/sidebar.jsx). */
+@media (min-width: 48rem) {
+	:root {
+		--sidebar-w: 4.5rem;
+	}
+}
 @media (min-width: 64rem) {
-	html[data-sidebar="rail"] [data-shell="sidebar"] {
-		display: none;
-	}
-	html[data-sidebar="rail"] [data-shell="rail"] {
-		display: flex;
-	}
-	html[data-sidebar="rail"] #main {
-		padding-left: 4rem;
-	}
-	/* The running job's bar stays centred on the page, not the window. */
-	html[data-sidebar="rail"] [data-running-bar] {
-		left: calc(50% + 2rem);
+	:root:not([data-sidebar="rail"]) {
+		--sidebar-w: 16rem;
 	}
 }
 

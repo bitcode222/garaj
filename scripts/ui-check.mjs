@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Browser checks for Agendă, the calendar page, and Facturi, the register (docs/DESIGN.md), and for the dashboard
-// (docs/DASHBOARD-CALENDAR.md).
+// Browser checks for the sidebar, Agendă, the calendar page, and Facturi, the register (docs/DESIGN.md), and for the
+// dashboard (docs/DASHBOARD-CALENDAR.md).
 // Serves the built app (out/), drives it in headless Chrome over the DevTools
 // protocol with real mouse and key input, and asserts what a user would see.
 //
@@ -1173,9 +1173,8 @@ async function checkHome(page, url) {
 	});
 }
 
-/** The sidebar and Toate programările (docs/APPOINTMENTS-AND-NAV.md). */
+/** Toate programările (docs/APPOINTMENTS-AND-NAV.md). */
 async function checkProgramari(page, url) {
-	const SIDEBAR = 'aside[data-shell="sidebar"]';
 	const ROWS = "[data-row-appointment]";
 	const fresh = (name, path, ready, run) =>
 		check(name, async () => {
@@ -1184,47 +1183,10 @@ async function checkProgramari(page, url) {
 			await sleep(300);
 			await run();
 		});
-	const onCalendar = `Boolean(document.querySelector("[data-time-grid] [data-col]"))`;
 	const onList = `Boolean(document.querySelector("${ROWS}")) || Boolean(document.querySelector("main [role=status], main h3"))`;
 	const toast = () => page.eval(`document.querySelector("[data-sonner-toast]")?.textContent ?? ""`);
 
-	console.log(" Sidebar, Toate programările");
-
-	await fresh("sidebar: Programări opens to its two pages, and Toate programările counts what waits to be confirmed", "", READY, async () => {
-		const toggle = q(`${SIDEBAR} button[aria-label$="paginile din Programări"]`);
-		const closed = await page.eval(`${toggle}.getAttribute("aria-expanded")`);
-		if (closed === "false") await page.click(toggle, "Programări's chevron");
-		expect((await page.eval(`${toggle}.getAttribute("aria-expanded")`)) === "true", "Programări did not open");
-		const children = await page.eval(`[...document.querySelectorAll('${SIDEBAR} ul[aria-label="Programări"] a')].map((a) => a.textContent.trim())`);
-		expect(children[0] === "Calendar" && children[1]?.startsWith("Toate programările"), `children: ${children.join(", ")}`);
-		const badge = Number(children[1].replace(/\D/g, "") || 0);
-		const azi = Number((await page.eval(`document.querySelector('section[aria-label="De confirmat"] [data-section-title]')?.textContent ?? ""`)).match(/(\d+)\s*$/)?.[1] ?? 0);
-		expect(badge === azi, `the sidebar counts ${badge} to confirm, Azi ${azi}`);
-		await page.click(`[...document.querySelectorAll('${SIDEBAR} ul[aria-label="Programări"] a')][1]`, "Toate programările");
-		await page.waitFor(onList, "the list", 15000);
-		expect((await page.eval("location.pathname")) === "/appointments/", `went to ${await page.eval("location.pathname")}`);
-	});
-
-	await fresh("sidebar: an opened record shows under Recente; folded into the rail it stays folded after a reload", "", READY, async () => {
-		await page.click(q(`${STRIP} [data-visit]`), "a car's card");
-		await page.waitFor(`[...document.querySelectorAll("[role=dialog]")].some((d) => d.dataset.state === "open")`, "its sheet");
-		const job = await page.eval(`[...document.querySelectorAll("[role=dialog]")].find((d) => d.dataset.state === "open").querySelector("h2").textContent`);
-		await page.press("Escape", "Escape", 27);
-		await page.waitFor(`![...document.querySelectorAll("[role=dialog]")].some((d) => d.dataset.state === "open")`, "the sheet to close");
-		const recent = await page.eval(`[...document.querySelectorAll('${SIDEBAR} ul[aria-label="Recente"] button')].map((b) => b.textContent)`);
-		expect(recent[0]?.startsWith(job), `Recente: ${recent.join(" | ")}; opened ${job}`);
-		await page.click(q('button[aria-label="Restrânge bara laterală"]'), "fold the sidebar");
-		const folded = () => page.eval(`({ attr: document.documentElement.dataset.sidebar ?? null, sidebar: getComputedStyle(document.querySelector('${SIDEBAR}')).display, rail: getComputedStyle(document.querySelector('aside[data-shell="rail"]')).display })`);
-		let now = await folded();
-		expect(now.attr === "rail" && now.sidebar === "none" && now.rail === "flex", `folded: ${JSON.stringify(now)}`);
-		await page.goto(url);
-		await page.waitFor(READY, "the dashboard", 20000);
-		now = await folded();
-		expect(now.attr === "rail" && now.sidebar === "none", `after a reload: ${JSON.stringify(now)}`);
-		await page.click(q('button[aria-label="Extinde bara laterală"]'), "unfold it");
-		now = await folded();
-		expect(now.attr === null && now.sidebar === "flex", `unfolded: ${JSON.stringify(now)}`);
-	});
+	console.log(" Toate programările");
 
 	await fresh("Toate programările: 'De confirmat' from the address; a search narrows it; Confirmă takes a row out and the toast puts it back", "appointments/?status=to-confirm", onList, async () => {
 		const read = () => page.eval(`({ chip: document.querySelector("[aria-pressed=true]")?.textContent ?? "", rows: [...document.querySelectorAll("${ROWS}")].map((r) => r.dataset.rowAppointment), labels: [...document.querySelectorAll("${ROWS} [role=button]")].map((r) => r.getAttribute("aria-label")) })`);
@@ -1253,17 +1215,130 @@ async function checkProgramari(page, url) {
 			expect((await page.eval("location.search")).includes(`q=${encodeURIComponent(word)}`) || (await page.eval("location.search")).includes("q="), `the address does not keep the search: ${await page.eval("location.search")}`);
 		}
 	});
+}
 
-	await fresh("sidebar: the calendar opens it as every page does (open by default), and folding it there folds it everywhere", "calendar/?view=week", onCalendar, async () => {
-		const folded = () => page.eval(`document.documentElement.dataset.sidebar === "rail"`);
-		expect(!(await folded()), "the calendar should open with the sidebar open");
-		await page.click(q('button[aria-label="Restrânge bara laterală"]') ?? q('[data-shell="sidebar"] button[aria-label*="bara laterală"]'), "fold it");
-		expect(await folded(), "it did not fold");
-		await page.goto(url);
-		await page.waitFor(READY, "the dashboard", 20000);
-		expect(await folded(), "Azi should keep the same (folded) choice");
-		await page.click(q('button[aria-label="Extinde bara laterală"]'), "unfold it");
-		expect(!(await folded()), "it did not unfold");
+/** The sidebar (docs/DESIGN.md §2): words, icons where there is no room for them, nothing on a phone. */
+async function checkSidebar(page, url) {
+	const SIDE = '[data-shell="sidebar"]';
+	const FOLD = q(`${SIDE} button[aria-label="Restrânge bara laterală"]`);
+	const UNFOLD = q(`${SIDE} button[aria-label="Extinde bara laterală"]`);
+	const row = (word) => `[...document.querySelectorAll('${SIDE} nav a')].find((a) => a.textContent.startsWith(${JSON.stringify(word)}))`;
+	const fresh = (name, path, run) =>
+		check(`Bara laterală: ${name}`, async () => {
+			await page.goto(`${url}${path}`);
+			await page.waitFor(`Boolean(document.querySelector('${SIDE} [data-waits]'))`, "its numbers", 60000);
+			await sleep(500);
+			await run();
+		});
+	const read = () =>
+		page.eval(`(() => {
+			const side = document.querySelector('${SIDE}');
+			const main = document.querySelector("#main");
+			const place = (el) => { const r = el.getBoundingClientRect(); return [r.top, r.height].map(Math.round).join("+"); };
+			const word = (a) => a.textContent.replace(/ \\d+\\+?$/, "");
+			const rows = [...side.querySelectorAll("nav a")];
+			const picked = rows.find((a) => a.hasAttribute("data-picked"));
+			const mark = side.querySelector("nav ul ~ [aria-hidden]");
+			const colour = (el) => { for (let at = el; at; at = at.parentElement) { const c = getComputedStyle(at).backgroundColor; if (!/, 0\\)$/.test(c)) return c; } return ""; };
+			return {
+				words: [...side.querySelectorAll("nav ul")].map((ul) => [...ul.querySelectorAll("a")].map(word)),
+				numbers: Object.fromEntries(rows.map((a) => [word(a), Number(a.textContent.match(/ (\\d+)\\+?$/)?.[1] ?? 0)])),
+				open: rows.filter((a) => a.getAttribute("aria-current") === "page").map(word),
+				picked: picked ? word(picked) : null,
+				row: picked ? place(picked) : null,
+				mark: getComputedStyle(mark).opacity === "1" ? place(mark) : null,
+				icons: rows.filter((a) => a.querySelector("svg").getBoundingClientRect().width > 0).length,
+				shown: getComputedStyle(side).display !== "none",
+				width: Math.round(side.getBoundingClientRect().width),
+				room: parseFloat(getComputedStyle(main).paddingLeft),
+				colours: [colour(side), colour(main)],
+			};
+		})()`);
+
+	await fresh("the words in their order, with the numbers their own pages say", "", async () => {
+		const now = await read();
+		const words = "Azi, Lucrări, Agendă, Clienți, Mașini, De contactat | Facturi, Rapoarte, Catalog, Pagina publică, Setări";
+		expect(now.words.map((group) => group.join(", ")).join(" | ") === words, `it reads ${JSON.stringify(now.words)}`);
+		expect(now.width === 256 && now.room === 256 && now.icons === 0, `${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
+		const pages = [
+			["Lucrări", "work-orders/", `document.querySelector("#main").innerText.match(/(\\d+) lucrări deschise/)?.[1]`],
+			["Agendă", "appointments/?status=to-confirm", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^De confirmat\\s*(\\d+)/)?.[1]`],
+			["De contactat", "reminders/", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^Toate\\s*(\\d+)/)?.[1]`],
+		];
+		for (const [word, path, said] of pages) {
+			await page.goto(`${url}${path}`);
+			const there = Number(await page.waitFor(said, `the number on ${path}`, 20000));
+			expect(there === now.numbers[word], `${word}: the sidebar says ${now.numbers[word]}, its page ${there}`);
+		}
+	});
+	await fresh("the shop says until when it is open; its menu has its settings, the demo data and the theme", "", async () => {
+		const shop = q(`${SIDE} button[aria-haspopup="menu"]`);
+		const line = await page.eval(`${shop}.textContent`);
+		expect(line.endsWith("Deschis până la 18:00"), `on a Tuesday at 11:20 it reads "${line}"`);
+		await page.click(shop, "the shop");
+		const items = (await page.eval(`[...document.querySelectorAll("[role=menuitem], [role=menuitemradio]")].map((el) => el.textContent.trim())`)).join(", ");
+		expect(items === "Setările service-ului, Date demo, Automată, Luminoasă, Întunecată, Limbajul de design", `its menu has: ${items}`);
+		await page.press("Escape", "Escape", 27);
+	});
+	await fresh("the orange mark goes to the word you pick at once, and stays in line with the open page", "", async () => {
+		let now = await read();
+		expect(now.open.join() === "Azi" && now.picked === "Azi" && now.mark === now.row, `on Azi: ${JSON.stringify([now.open, now.picked, now.mark, now.row])}`);
+		await page.eval(`(() => { const link = ${row("Mașini")}; link.click(); requestAnimationFrame(() => requestAnimationFrame(() => (window.__at = [document.querySelector('${SIDE} [data-picked]').textContent, location.pathname]))); })()`);
+		const [first] = await page.waitFor("window.__at", "the next frames");
+		expect(first === "Mașini", `two frames after the click the picked word is "${first}"`);
+		await page.waitFor(`location.pathname === "/vehicles/" && Boolean(document.querySelector("#main h1"))`, "Mașini to open");
+		await sleep(600);
+		now = await read();
+		expect(now.open.join() === "Mașini" && now.mark === now.row, `on Mașini: ${JSON.stringify([now.open, now.mark, now.row])}`);
+		await page.goto(`${url}design/`);
+		await page.waitFor(`Boolean(document.querySelector('${SIDE} [data-waits]'))`, "a page that has no word");
+		await sleep(400);
+		now = await read();
+		expect(now.open.length === 0 && now.mark === null, `on a page with no word: ${JSON.stringify([now.open, now.mark])}`);
+	});
+	await fresh("folded it is icons, from the first frame after a reload; the word comes out beside its icon", "customers/", async () => {
+		try {
+			await page.click(FOLD, "the fold button");
+			let now = await read();
+			expect(now.width === 72 && now.room === 72 && now.icons === 11, `folded: ${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
+			await page.hover(row("Agendă"), "Agendă's icon");
+			await sleep(300);
+			const word = await page.eval(`(() => { const label = ${row("Agendă")}.querySelector("svg + span"); const r = label.getBoundingClientRect(); const other = ${row("Azi")}.querySelector("svg + span"); return { left: r.left, opacity: getComputedStyle(label).opacity, other: getComputedStyle(other).opacity }; })()`);
+			expect(word.left >= 60 && word.opacity === "1" && word.other === "0", `the word under the mouse: ${JSON.stringify(word)}`);
+
+			// Every frame of the next page, from the first one that has the sidebar.
+			const { result } = await page.send("Page.addScriptToEvaluateOnNewDocument", {
+				source: `window.__widths = []; requestAnimationFrame(function look() { const side = document.querySelector('${SIDE}'); if (side) window.__widths.push(Math.round(side.getBoundingClientRect().width)); if (window.__widths.length < 60) requestAnimationFrame(look); });`,
+			});
+			await page.goto(`${url}vehicles/`);
+			const widths = await page.waitFor("window.__widths?.length === 60 && window.__widths", "60 frames");
+			await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: result.identifier });
+			expect(widths.every((width) => width === 72), `the widths of the first frames: ${[...new Set(widths)].join(", ")}`);
+
+			await page.click(UNFOLD, "the button that opens it");
+			now = await read();
+			expect(now.width === 256 && now.room === 256 && now.icons === 0, `unfolded: ${now.width} px wide, the page starts at ${now.room}`);
+		} finally {
+			await page.eval(`localStorage.removeItem("garaj.sidebar")`);
+		}
+	});
+	await fresh("it has the colour of the page it lies on", "customers/", async () => {
+		const plain = (await read()).colours;
+		await page.goto(`${url}invoices/`);
+		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoices", 20000);
+		const invoices = (await read()).colours;
+		expect(plain[0] === plain[1] && invoices[0] === invoices[1], `Clienți: ${plain.join(" and ")}; Facturi: ${invoices.join(" and ")}`);
+	});
+	await fresh("a tablet has the icons with their names under them; a phone has no sidebar", "customers/", async () => {
+		await page.resize(820, 1180);
+		let now = await read();
+		const under = await page.eval(`[...document.querySelectorAll('${SIDE} nav a')].every((a) => a.querySelector("svg + span").getBoundingClientRect().top >= a.querySelector("svg").getBoundingClientRect().bottom)`);
+		const fold = await page.eval(`${FOLD}.getBoundingClientRect().width`);
+		expect(now.width === 72 && now.room === 72 && now.icons === 11 && under && fold === 0, `at 820 px: ${JSON.stringify({ width: now.width, room: now.room, icons: now.icons, under, fold })}`);
+		await page.resize(430, 932);
+		now = await read();
+		expect(!now.shown && now.room === 0, `at 430 px: ${JSON.stringify({ shown: now.shown, room: now.room })}`);
+		await page.resize(1440, 900);
 	});
 }
 
@@ -1861,6 +1936,12 @@ eleven.setHours(11, 20, 0, 0);
 const clockOffset = eleven.getTime() - Date.now();
 
 try {
+	console.log("Bara laterală, desktop 1440 × 900");
+	const shell = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkSidebar(shell, url);
+	await check("Bara laterală: no script errors on the page", async () => expect(shell.errors.length === 0, shell.errors.join("\n      ")));
+	shell.close();
+
 	console.log("Agendă, desktop 1440 × 900");
 	const agenda = await Page.open(port, { width: 1440, height: 900, clockOffset });
 	await checkCalendar(agenda, url);
