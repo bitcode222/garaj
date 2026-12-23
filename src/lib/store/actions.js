@@ -569,9 +569,12 @@ export async function createWorkOrder({
 		if (nextVehicle) tx.put("vehicles", nextVehicle);
 		if (appointment) {
 			// The booking remembers what it was before check-in (a deleted job puts it back) and forgets an announced delay.
+			// It goes where its job goes, so the day shows it on the lift and with the mechanic the car really got.
 			tx.put("appointments", {
 				...appointment,
 				vehicleId: appointment.vehicleId ?? vehicleId,
+				staffId,
+				bayId,
 				status: "arrived",
 				workOrderId: created.id,
 				expectedAt: null,
@@ -586,9 +589,10 @@ export async function createWorkOrder({
 
 /**
  * The booked car arrived: opens its job. A booking made without a car takes the car chosen at
- * check-in (`vehicleId`), and keeps it.
+ * check-in (`vehicleId`), and keeps it. The mechanic and the lift are the booked ones unless
+ * check-in chose others (`staffId`, `bayId`; null for none).
  */
-export function checkInAppointment(appointmentId, { mileage, fuelLevel, complaint, operations, vehicleId = null, status = "estimate" } = {}) {
+export function checkInAppointment(appointmentId, { mileage, fuelLevel, complaint, operations, vehicleId = null, staffId, bayId, status = "estimate" } = {}) {
 	const appointment = mustGet("appointments", appointmentId, "Programarea");
 	if (appointment.workOrderId) throw new DomainError("exists", "Mașina are deja o lucrare deschisă din această programare.");
 	const car = appointment.vehicleId ?? vehicleId;
@@ -599,8 +603,8 @@ export function checkInAppointment(appointmentId, { mileage, fuelLevel, complain
 		complaint: complaint ?? appointment.title ?? "",
 		mileage,
 		fuelLevel,
-		staffId: appointment.staffId,
-		bayId: appointment.bayId,
+		staffId: staffId === undefined ? appointment.staffId : staffId,
+		bayId: bayId === undefined ? appointment.bayId : bayId,
 		appointmentId,
 		serviceIds: appointment.serviceIds ?? [],
 		operations: operations ?? appointment.operations ?? null,
