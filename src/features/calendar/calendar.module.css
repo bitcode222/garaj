@@ -1,0 +1,200 @@
+/* Agendă in Azi's look (docs/DESIGN.md §4): the page's head, and a booking as its car's cover. --own, --cover, --solid and
+   --on are the car's colours (event-card.jsx, coverVars). */
+
+/* ── the page ── */
+.page { container-name: page; height: calc(100dvh - 48px); min-height: 480px; padding: 30px 0 18px; }
+.page > * { display: flex; flex-direction: column; height: 100%; }
+.head { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+.head h1 { font-size: 25px; line-height: 1.24; }
+.count { margin-top: 5px; color: var(--dim); white-space: nowrap; }
+.actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 10px 0 18px; border-bottom: 1px solid var(--hair); }
+.row > :first-child { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.words { gap: 24px; }
+.words button { height: 42px; font-weight: 595; color: var(--dim); }
+.words button::after { bottom: 0; }
+.words button:is(:hover, [aria-pressed=true]) { color: var(--foreground); }
+.words button[aria-pressed=true] { font-weight: 635; }
+:global(.dark) .row { --muted: #1a1e27; }
+:global(.dark) .row nav { --card: #333b4c; }
+.sheet { position: relative; overflow: hidden; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0 2px; font-size: 12.5px; color: var(--dim); }
+.legend li { display: flex; align-items: center; gap: 7px; }
+@container page (width <= 900px) {
+	.count { display: none; }
+}
+@container page (width <= 720px) {
+	.head h1 { font-size: 21px; }
+}
+
+/* ── a booking ── */
+.card {
+	--base: var(--cover);
+	--ink: var(--on);
+	--soft: color-mix(in srgb, var(--ink) 70%, var(--base));
+	--sign: #ffc46b;
+	overflow: hidden;
+	background: var(--base);
+	color: var(--soft);
+	font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+	font-weight: 500;
+	letter-spacing: -0.012em;
+	font-variant-numeric: tabular-nums;
+	text-align: left;
+	outline: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	transition: box-shadow 150ms, opacity 150ms;
+}
+:global(.dark) .card { --base: color-mix(in srgb, var(--cover) 88%, #2b3142); }
+.card :is(b, time) { font-weight: 640; color: var(--ink); }
+.card b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: -0.02em; }
+.card[data-state=shop] { --tile: color-mix(in srgb, var(--on) 16%, var(--solid)); }
+.card:is([data-state=pending], [data-state=confirmed]) { --base: var(--card); --ink: var(--foreground); --soft: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground)); --sign: #d97706; }
+.card[data-state=pending] { box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--foreground) 30%, var(--card)); }
+.card[data-state=confirmed] { border: 1.5px solid color-mix(in srgb, var(--own) 62%, var(--card)); }
+:global(.dark) .card[data-state=confirmed] { border-color: color-mix(in srgb, var(--own) 50%, #a9b3c8); }
+.card:is([data-state=done], [data-state=no_show], [data-state=cancelled]) {
+	--base: color-mix(in srgb, var(--foreground) 6%, var(--card));
+	--ink: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
+	--soft: var(--ink);
+	--sign: #16a34a;
+}
+.card:is([data-state=no_show], [data-state=cancelled]) { text-decoration: line-through; --sign: #ff3b30; }
+.card:is([data-state=done], [data-state=no_show], [data-state=cancelled]) .tile { opacity: 0.55; }
+.card:focus-visible { z-index: 7; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+.selected { z-index: 6; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--foreground) !important; }
+.dragging { opacity: 0.35; }
+.lifted { pointer-events: none; z-index: 9; box-shadow: 0 12px 28px -8px #0007 !important; }
+
+.tile { display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); border-radius: calc(var(--size) * 0.2 + 2px); background: var(--tile, var(--solid)); color: var(--on); }
+.tile > * { width: 68%; height: 68%; color: currentColor; }
+.tile.flat > * { width: 80%; height: 80%; }
+
+/* on the hours */
+.event { position: absolute; display: flex; flex-direction: column; padding: 5px; border-radius: 8px; font-size: 11.5px; line-height: 15px; }
+.event:is([data-state=pending], [data-state=confirmed]) { padding: 3.5px; }
+.top { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.name { flex: 1; min-width: 0; }
+.name > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.name b { font-size: 12.5px; line-height: 16px; }
+.end { display: flex; flex: none; align-items: center; align-self: flex-start; gap: 4px; margin-left: auto; font-size: 10.5px; font-weight: 700; line-height: 14px; }
+.end svg { width: 14px; height: 14px; color: var(--sign); }
+/* beside the name only: the second line runs on under it */
+.corner { position: absolute; top: 1px; right: 1px; }
+/* a narrow card: every pixel goes to the words, cut without dots */
+.slim { display: flex; flex-direction: column; height: 100%; }
+.slim :is(b, .line) { padding: 0 2px; text-overflow: clip; }
+.tiny { margin: 0 -2px; }
+.line { flex: none; overflow: hidden; padding: 0 3px; white-space: nowrap; text-overflow: ellipsis; }
+.top + .line { margin-top: 4px; }
+.model { flex: none; margin-top: 3px; padding: 0 3px; line-height: 16px; }
+.single { gap: 5px; height: 100%; }
+.single b { min-width: 0; font-size: 12px; line-height: 14px; }
+.single > span:not(.tile, .end) { flex: none; }
+
+/* the way through the shop: in, the car as far along as the time that passed, out */
+.trip { display: flex; align-items: center; gap: 7px; margin-top: auto; padding: 0 3px 1px; font-size: 11px; line-height: 16px; color: var(--ink); }
+.trip > i { flex: 1; border-top: 1.5px dashed currentColor; opacity: 0.3; }
+.tight { justify-content: space-between; gap: 2px; font-size: 11px !important; letter-spacing: -0.02em; }
+.way { position: relative; flex: 1; height: 16px; min-width: 22px; }
+.way::before, .way::after { content: ""; position: absolute; top: 7.5px; height: 1.5px; border-radius: 1px; background: currentColor; }
+.way::before { left: 0; width: max(0px, calc((100% - 14px) * var(--at) - 3px)); }
+.way::after { right: 0; width: max(0px, calc((100% - 14px) * (1 - var(--at)) - 3px)); opacity: 0.35; }
+.way svg { position: absolute; top: 1px; left: calc((100% - 14px) * var(--at)); width: 14px; height: 14px; }
+
+/* on a mechanic's row */
+.big { padding: 8px; }
+.big:is([data-state=pending], [data-state=confirmed]) { padding: 6.5px; }
+.big .top { gap: 9px; }
+.big .name { font-size: 12px; line-height: 16px; }
+.big .name b { font-size: 14px; line-height: 18px; }
+.big .line { padding: 0 2px; font-size: 12.5px; line-height: 17px; }
+.big .top + .line { margin-top: 6px; font-weight: 560; color: var(--ink); }
+.big .model { margin-top: 5px; padding: 0 2px; line-height: 18px; }
+.big .model + .line { font-size: 12px; }
+.big .trip { font-size: 12px; }
+
+/* in a month's day */
+.stamp { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 7.6px; background: var(--solid); color: var(--on); outline: none; user-select: none; transition: box-shadow 150ms, opacity 150ms; }
+.stamp > * { width: 68%; height: 68%; color: currentColor; }
+.stamp.flat > * { width: 80%; height: 80%; }
+.stamp[data-state=pending] { border: 1.5px dashed color-mix(in srgb, var(--foreground) 34%, var(--card)); background: color-mix(in srgb, var(--own) 10%, var(--card)); color: color-mix(in srgb, var(--own) 78%, var(--foreground)); }
+.stamp[data-state=confirmed] { border: 1.5px solid color-mix(in srgb, var(--own) 62%, var(--card)); background: color-mix(in srgb, var(--own) 14%, var(--card)); color: color-mix(in srgb, var(--own) 78%, var(--foreground)); }
+.stamp:is([data-state=done], [data-state=no_show], [data-state=cancelled]):not(:hover, .selected) { opacity: 0.4; }
+.stamp:hover { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px color-mix(in srgb, var(--foreground) 40%, transparent); }
+.stamp:focus-visible { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+
+/* a state in the legend and in "Afișare" */
+.swatch { flex: none; width: 18px; height: 13px; border-radius: 4px; background: #1d3f83; }
+.swatch[data-state=pending] { border: 1.5px dashed color-mix(in srgb, var(--foreground) 34%, transparent); background: none; }
+.swatch[data-state=confirmed] { border: 1.5px solid color-mix(in srgb, #1f4aa1 70%, var(--card)); background: none; }
+:global(.dark) .swatch[data-state=confirmed] { border-color: #8096c9; }
+.swatch[data-state=done] { background: color-mix(in srgb, var(--foreground) 12%, var(--card)); }
+.swatch:is([data-state=no_show], [data-state=cancelled]) { background: linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat, color-mix(in srgb, var(--foreground) 9%, var(--card)); }
+
+/* ── a booking's details: the whole card in the car's colour ── */
+.peek {
+	--base: var(--cover);
+	--soft: color-mix(in srgb, var(--on) 72%, var(--base));
+	--popover: var(--base);
+	--card: var(--base);
+	--background: var(--base);
+	--foreground: var(--on);
+	--popover-foreground: var(--on);
+	--muted-foreground: var(--soft);
+	--border: color-mix(in srgb, var(--on) 22%, var(--base));
+	--input: var(--border);
+	--accent: color-mix(in srgb, var(--on) 14%, var(--base));
+	--accent-foreground: var(--on);
+	--primary: var(--on);
+	--primary-foreground: var(--base);
+	--ring: var(--on);
+	padding: 8px !important;
+	border: 0 !important;
+	border-radius: 14px !important;
+	background: var(--base) !important;
+	color: var(--on);
+	font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.012em;
+}
+.art { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 158px; padding: 8px 10px 10px; border-radius: 6px; background: color-mix(in srgb, var(--base) 91%, white); font-size: 12.5px; line-height: 17px; color: var(--soft); }
+.art > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.art .mark { width: 54px; height: 54px; color: var(--on); }
+.art .mark.flat { width: 70px; height: 70px; margin-block: -8px; }
+.art b { font-weight: 640; color: var(--on); }
+.art .whose { align-items: flex-end; }
+.art .whose > * { min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--on) 16%, transparent); font-size: 11.5px; font-weight: 600; color: var(--on); }
+.pill::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.stay { display: flex; justify-content: space-between; gap: 12px; margin: 0 6px; padding: 10px 0; border-bottom: 1px dashed var(--border); font-size: 11.5px; line-height: 16px; color: var(--soft); }
+.stay time { display: block; font-size: 21px; font-weight: 620; line-height: 25px; letter-spacing: -0.025em; color: var(--on); }
+.stay > :last-child { text-align: right; }
+.stay .route { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; text-align: center; }
+.stay .route .way { flex: none; height: 22px; color: var(--on); }
+.stay .route > i { margin-bottom: 8px; border-top: 1.5px dashed currentColor; opacity: 0.45; }
+.body { padding: 12px 6px 6px; }
+/* The warnings and the note keep their words; their colours would not read on every car's. */
+.peek [data-warning] { border-color: var(--border); background: var(--accent); color: var(--on); }
+.peek [data-warning] > div > svg { color: #ffc46b; }
+.peek[data-ink=dark] [data-warning] > div > svg { color: var(--on); }
+.body p > span { color: inherit; }
+
+/* ── Listă: a booking as a strip ── */
+.days { display: grid; gap: 28px; margin-top: 24px; }
+.day h2 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 20px; line-height: 1.24; }
+.day h2 span { font-size: 13.5px; font-weight: 500; letter-spacing: -0.012em; color: var(--dim); }
+.day ul { display: grid; gap: 8px; }
+.strip { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(150px, 0.8fr) 250px; align-items: center; gap: 6px 18px; min-height: 64px; padding: 8px 14px 8px 10px; border-radius: 11px; font-size: 12.5px; line-height: 18px; cursor: pointer; }
+.strip .top { gap: 11px; }
+.strip .name b { font-size: 14.5px; line-height: 20px; }
+.strip .what > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.strip .what b { font-size: 13.5px; font-weight: 580; }
+.strip .trip { margin: 0; font-size: 13px; }
+.strip .do { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.strip[data-state=shop] .do { --border: color-mix(in srgb, var(--on) 26%, transparent); --card: transparent; --accent: color-mix(in srgb, var(--on) 14%, transparent); --accent-foreground: var(--on); color: var(--on); }
+.strip:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--foreground) 14%, transparent); }
+@container page (width <= 1000px) {
+	.strip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

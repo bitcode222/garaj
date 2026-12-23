@@ -46,7 +46,7 @@ Neutral canvas (`#F7F7F8` light, `#0F0F11` dark), white cards with radius 12 and
 buttons 32 tall (28 small) with radius 8, square icon buttons with a hairline. Inter; page title 26, section 15.5
 semibold, rows 13.5, eyebrows 11 uppercase. Car colours keep their gradients (cover art, the Lucrare, Mașină and
 client headers fading into the page). The day board's blocks are a light tint of the car with a coloured edge; the
-calendar's take their mechanic's colour (§4, Agendă).
+calendar's cards are the car's cover on the desktop and take their mechanic's colour on a phone (§4, Agendă).
 The floating surfaces are liquid glass ([`LIQUID-GLASS.md`](LIQUID-GLASS.md), `ds/glass.jsx`): the phone's top bar, tab bar
 and action bar, the running job (dark glass, light in dark mode), menus, popovers, selects, the ⌘K window and the
 mini month. Setări › Aspect › "Sticlă lichidă" turns it off on the device; cards and pages are never glass.
@@ -77,21 +77,27 @@ from `src/domain/analytics.js` (`takingsToday`, `stillToCollectToday`, `monthToD
 `/calendar/` was rebuilt; it replaces the passes of 16 Nov 2026 (the endless scroll and its direction button, the floating
 mini month, the dark cards and the "Albume" look are gone). The rules it follows:
 
-- **Two rows on top.** To move about: Azi, ‹ ›, the days in view as the title (it opens a mini month), Zi · Săptămână ·
-  Lună · Listă, "Programare nouă". Whose bookings: a chip per mechanic, a legend of the states, the search, "Afișare".
+- **The look is "Coperți"** (owner's pick C, 24 Dec 2026, https://claude.ai/artifact/LmNKikCi1drJaQYZoC6Lj5): Azi's page
+  (`ds/azi-page.jsx`) and Azi's car covers, in `features/calendar/calendar.module.css`. Desktop only: the phone is frozen
+  with the cards it had (`phone-event.jsx`).
+- **Two rows on top.** The days in view as the title (it opens a mini month), ‹ Azi ›, the search, "Afișare", "Programare
+  nouă"; under them whose bookings (a word per mechanic) and Zi · Săptămână · Lună · Listă. The states' legend is at the foot.
 - **Săptămână** starts on Monday; a closed day has a column only when something is booked in it (or by "Zilele închise").
-  The whole working day fits the window. Over each day: how many bookings, how many hours, how full.
-- **Zi** has a column per mechanic, or per lift (Mecanici · Elevatoare). **Lună** has a line per booking, "încă N" and the
-  day's number open the day. **Listă** is Toate programările; the four share one switch (`appointments/agenda-switch.jsx`).
-- **A card says two things without words.** Colour: the mechanic (or, by "Culoare după", the state or the car). Surface:
-  dashed outline to confirm, tint confirmed, stronger tint with a wrench in the shop, grey with a check finished, struck
-  through when it did not happen (`calendarState`, `src/domain/calendar.js`). One small sign when something needs care.
-- **A click shows the details** beside the card, with the next step, the warnings and their fixes, call and WhatsApp; a
+  The whole working day fits the window. Today's column is wider; over each day, how many cars and how many hours.
+- **Zi** goes to the right, a row per mechanic, or per lift (Mecanici · Elevatoare; `row-grid.jsx`). **Lună** has a car's
+  logo per booking; "+N" and the day's number open the day. **Listă** is Toate programările, a strip of the car's cover per
+  booking; the four share one switch (`appointments/agenda-switch.jsx`).
+- **A card says two things without words.** Colour: the car. Surface: dashed outline to confirm, outline in the car's
+  colour confirmed, solid with the car's way through the shop while it is here, grey with a check finished, struck through
+  when it did not happen (`calendarState`, `src/domain/calendar.js`). Initials say who works on it, one small sign that
+  something needs care. A narrow card shrinks the name before it cuts it.
+- **A click shows the details** beside the card, on the car's cover, with the next step, the warnings and their fixes, call and WhatsApp; a
   click on free time books that half hour, a drag draws a longer booking. A card is dragged to another hour, day,
   mechanic or lift and stretched by its edges, always on the quarter hour and with one undo.
 - **Keys**: D, W, M, T, ← →, / for the search, Esc. The day, the view and a booking are in the address
-  (`?day=…&view=…&id=…`); the view, the filters and the colours are kept on the device (`garaj.calendar.*`).
-- **On a phone** it is one day: the week as a row of days, a column per mechanic (a name shows only theirs). A swipe
+  (`?day=…&view=…&id=…`); the view and the filters are kept on the device (`garaj.calendar.*`).
+- **On a phone** it is one day: the week as a row of days, a column per mechanic (a name shows only theirs), the cards
+  in their mechanic's colour (or, by "Culoare după", the state's or the car's). A swipe
   changes the day; free time takes two taps (the first marks the place); a booking is held, then dragged.
 
 ### Lucrări, the cars in the shop (owner, 23 Dec 2026: "match the style of the dashboard"; picks A, D and + of https://claude.ai/artifact/FqdA9mwhb59PiMVu49qC6e)

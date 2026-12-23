@@ -10,6 +10,14 @@ can do or see, in plain words. When something is built on the phone, take its ro
 
 | Page | On the desktop, not on the phone | Since | Where it is |
 |---|---|---|---|
+| Agendă | The covers: a booking in its car's colour, with the logo (the phone: in the mechanic's colour) | 24 Dec 2026 | `calendar/event-card.jsx` |
+| Agendă | How far a car is along its stay in the shop, on its card | 24 Dec 2026 | `calendar/event-card.jsx` |
+| Agendă | Săptămână and Lună; the month as the cars' logos | 23 Dec 2026, #157 | `calendar/time-grid.jsx`, `calendar/month-grid.jsx` |
+| Agendă | Zi by lift (Elevatoare), and to the right, a row per mechanic or lift | 24 Dec 2026 | `calendar/row-grid.jsx` |
+| Agendă | A booking's details beside its card, without leaving the calendar | #157 | `calendar/event-popover.jsx` |
+| Agendă | The search over the calendar | #157 | `calendar/calendar-search.jsx` |
+| Agendă | Hours booked per day and per mechanic; a mechanic's name shows their week and open jobs | #157 | `calendar/column-heads.jsx` |
+| Agendă | Listă as strips of the car's cover | 24 Dec 2026 | `appointments/appointments-page.jsx` |
 | Facturi | How late the money owed is: in term, 1–30, 31–60, over 60 days; a click shows those invoices | 23 Dec 2026, #158 | `invoices/invoice-money.jsx` |
 | Facturi | Billed this month, against the same days of last month | #158 | `invoices/invoice-money.jsx` |
 | Facturi | Collected this month against last month, and by method (card, transfer, cash) | #158 | `invoices/invoice-money.jsx` |

@@ -1,27 +1,30 @@
 "use client";
 
 import { useRef } from "react";
-import { CalendarClock, CalendarX, Clock, ClipboardList, MessageCircle, MoreHorizontal, Pencil, Phone, StickyNote, UserRound, UserX, Warehouse, Wrench, X } from "lucide-react";
-import { MakeTile } from "@/components/ds/car";
+import { CalendarClock, CalendarX, Clock, MessageCircle, MoreHorizontal, Pencil, Phone, StickyNote, UserRound, UserX, Warehouse, Wrench, X } from "lucide-react";
 import { Money } from "@/components/ds/data";
-import { PlateTag } from "@/components/ds/make-logo";
-import { StateTag } from "@/components/ds/tone";
+import { MakeLogo } from "@/components/ds/make-logo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { formatPhone, telHref, whatsappHref } from "@/domain/customer";
 import { minutesBetween, todayISO } from "@/domain/dates";
 import { appointmentFlow, bookingNow } from "@/domain/flow";
+import { visitTrip } from "@/domain/visit-dates";
 import { orderTotals } from "@/domain/work-order";
 import { useOpenDetail } from "@/lib/detail-mode";
 import { fmtDate, fmtTime, fmtWorkOrder } from "@/lib/format";
 import { visitLook } from "@/lib/record-state";
 import { openSheet } from "@/lib/sheets";
+import { makeInk } from "@/lib/colors";
 import { useCollection, useEntity, useSettings } from "@/lib/store/hooks";
+import { cn } from "@/lib/utils";
 import { CustomerNote } from "@/features/reviews/customer-note";
 import { FixButton, WarningItems, useBookingWarnings } from "./booking-warnings";
+import { tripText } from "@/features/work-orders/shop-text";
+import styles from "./calendar.module.css";
 import { cardFacts } from "./card-facts";
-import { staffColor } from "./event-card";
+import { Way, coverVars, isFlat } from "./event-card";
 
 /** "45 min", "2 h", "1 h 30 min". */
 const length = (m) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
@@ -48,7 +51,7 @@ const MORE = {
 	cancel: { label: "Anulează programarea", icon: CalendarX, destructive: true },
 };
 
-function Details({ appointment: a, onClose }) {
+function Details({ appointment: a, state, onClose }) {
 	const settings = useSettings();
 	const openDetail = useOpenDetail();
 	const vehicles = useCollection("vehicles");
@@ -72,16 +75,17 @@ function Details({ appointment: a, onClose }) {
 	const total = order?.lines?.length ? orderTotals(order, settings).gross : null;
 	// The customer said they come later: worth knowing while it is still ahead (after it, the warning says "late").
 	const announced = !order && a.expectedAt > a.start && a.expectedAt > now ? a.expectedAt : null;
+	const trip = order && state === "shop" ? visitTrip({ order, appointment: a, now }) : null;
 	const open = () => {
 		onClose();
 		openDetail("appointment", a.id);
 	};
 	return (
 		<>
-			<div className="flex items-center gap-1">
-				<StateTag state={visitLook(a, order, { now, today: todayISO() })} size="sm" />
-				{a.number != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">#{a.number}</span>}
-				<span className="-mr-1.5 ml-auto flex">
+			<div className={styles.art}>
+				<div>
+					<span className={styles.pill}>{visitLook(a, order, { now, today: todayISO() }).text}</span>
+				<span className="-mr-1.5 flex shrink-0">
 					{moves.length > 0 && (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
@@ -111,107 +115,118 @@ function Details({ appointment: a, onClose }) {
 						<X />
 					</Button>
 				</span>
-			</div>
-
-			<div className="mt-2 flex items-center gap-3">
-				{vehicle && <MakeTile make={make} size={40} />}
-				<div className="min-w-0 flex-1">
-					<p className="truncate text-[15px] leading-5 font-semibold">{name}</p>
-					<p className="mt-0.5 flex items-center gap-2">
-						{plate && <PlateTag value={plate} />}
-						{vehicle?.year && <span className="text-xs text-muted-foreground tabular-nums">{vehicle.year}</span>}
-					</p>
+				</div>
+				<MakeLogo make={make} className={cn(styles.mark, isFlat(make) && styles.flat)} />
+				<div className={styles.whose}>
+					<span>
+						<b className="block truncate" translate="no">
+							{plate ?? name}
+						</b>
+						{plate && <span className="block truncate">{[name, vehicle?.year].filter(Boolean).join(", ")}</span>}
+					</span>
+					<span className="text-right">
+						<b className="block truncate first-letter:uppercase">{fmtDate(a.start, "EEE, d MMM")}</b>
+						{a.number != null && <span className="block">Programarea #{a.number}</span>}
+					</span>
 				</div>
 			</div>
 
-			<p className="mt-2.5 text-[13px] first-letter:uppercase tabular-nums">
-				{fmtDate(a.start, "EEEE, d MMMM")} · <b className="font-semibold">{`${fmtTime(a.start)}–${fmtTime(a.end)}`}</b> <span className="text-muted-foreground">({length(minutesBetween(a.start, a.end))})</span>
-				{announced && <span className="block text-xs text-muted-foreground">Anunțat: ajunge la {fmtTime(announced)}</span>}
-			</p>
+			<div className={styles.stay}>
+				<span>
+					Intrare<time>{fmtTime(a.start)}</time>
+				</span>
+				<span className={styles.route}>
+					{trip ? <Way at={trip.progress} /> : <i />}
+					{trip ? tripText(trip) : length(minutesBetween(a.start, a.end))}
+				</span>
+				<span>
+					Ieșire<time>{fmtTime(a.end)}</time>
+				</span>
+			</div>
+			<span className="sr-only">{`${fmtTime(a.start)}–${fmtTime(a.end)}`}</span>
 
-			<WarningItems items={problems.slice(0, 2)} more={Math.max(0, problems.length - 2)} size="peek" onDone={onClose} className="mt-3" />
+			<div className={styles.body}>
+				{subject && <p className="line-clamp-3 text-[15px] leading-5 font-semibold">{subject}</p>}
+				{announced && <p className="mt-1 text-xs text-muted-foreground">Anunțat: ajunge la {fmtTime(announced)}</p>}
 
-			<ul className="mt-3 space-y-2 border-t pt-3 text-[13px]">
-				{customer && (
-					<Line
-						icon={UserRound}
-						label="Client"
-						side={
-							customer.phone && (
-								<span className="-my-0.5 flex shrink-0 gap-1">
-									<Button variant="outline" size="icon-sm" asChild>
-										<a href={telHref(customer.phone)} aria-label={`Sună: ${customer.name}`} title="Sună">
-											<Phone className="size-3.5" />
-										</a>
-									</Button>
-									<Button variant="outline" size="icon-sm" asChild>
-										<a href={whatsappHref(customer.phone, "")} target="_blank" rel="noreferrer" aria-label={`WhatsApp: ${customer.name}`} title="WhatsApp">
-											<MessageCircle className="size-3.5" />
-										</a>
-									</Button>
-								</span>
-							)
-						}
-					>
-						<span className="block truncate font-medium">{customer.name}</span>
-						{customer.phone && <span className="block text-xs text-muted-foreground tabular-nums">{formatPhone(customer.phone)}</span>}
-						<CustomerNote customerId={customer.id} className="mt-0.5" />
-					</Line>
-				)}
-				{subject && (
-					<Line icon={ClipboardList} label="Pentru">
-						<span className="line-clamp-3">{subject}</span>
-					</Line>
-				)}
-				<Line icon={Wrench} label="Mecanic">
-					{mechanic ? (
-						<span className="inline-flex items-center gap-1.5">
-							<span aria-hidden className="size-2 rounded-full" style={{ background: staffColor(mechanic.color) }} />
-							{mechanic.name}
-						</span>
-					) : (
-						<span className="text-muted-foreground">Nealocat</span>
+				<WarningItems items={problems.slice(0, 2)} more={Math.max(0, problems.length - 2)} size="peek" onDone={onClose} className="mt-3" />
+
+				<ul className="mt-3 space-y-2 text-[13px]">
+					{customer && (
+						<Line
+							icon={UserRound}
+							label="Client"
+							side={
+								customer.phone && (
+									<span className="-my-0.5 flex shrink-0 gap-1">
+										<Button variant="outline" size="icon-sm" asChild>
+											<a href={telHref(customer.phone)} aria-label={`Sună: ${customer.name}`} title="Sună">
+												<Phone className="size-3.5" />
+											</a>
+										</Button>
+										<Button variant="outline" size="icon-sm" asChild>
+											<a href={whatsappHref(customer.phone, "")} target="_blank" rel="noreferrer" aria-label={`WhatsApp: ${customer.name}`} title="WhatsApp">
+												<MessageCircle className="size-3.5" />
+											</a>
+										</Button>
+									</span>
+								)
+							}
+						>
+							<span className="block truncate font-medium">{customer.name}</span>
+							{customer.phone && <span className="block text-xs text-muted-foreground tabular-nums">{formatPhone(customer.phone)}</span>}
+							<CustomerNote customerId={customer.id} className="mt-0.5" />
+						</Line>
 					)}
-				</Line>
-				{bay && (
-					<Line icon={Warehouse} label="Elevator">
-						{bay.name}
+					<Line icon={Wrench} label="Mecanic">
+						{mechanic ? (
+							mechanic.name
+						) : (
+							<span className="text-muted-foreground">Nealocat</span>
+						)}
 					</Line>
-				)}
-				{a.notes && (
-					<Line icon={StickyNote} label="Notițe">
-						<span className="line-clamp-3 whitespace-pre-line text-muted-foreground">{a.notes}</span>
-					</Line>
-				)}
-			</ul>
+					{bay && (
+						<Line icon={Warehouse} label="Elevator">
+							{bay.name}
+						</Line>
+					)}
+					{a.notes && (
+						<Line icon={StickyNote} label="Notițe">
+							<span className="line-clamp-3 whitespace-pre-line text-muted-foreground">{a.notes}</span>
+						</Line>
+					)}
+				</ul>
 
-			<div className="mt-3.5 flex flex-wrap items-center gap-2">
-				{order ? (
-					<Button
-						onClick={() => {
-							onClose();
-							openDetail("work-order", order.id);
-						}}
-					>
-						<Wrench /> Lucrarea {fmtWorkOrder(order.number)}
-						{total ? <Money value={total} decimals={0} className="font-normal opacity-75" /> : null}
+				<div className="mt-3.5 flex flex-wrap items-center gap-2">
+					{order ? (
+						<Button
+							className="px-3.5"
+							onClick={() => {
+								onClose();
+								openDetail("work-order", order.id);
+							}}
+						>
+							Lucrarea {fmtWorkOrder(order.number)}
+							{total ? <Money value={total} decimals={0} className="font-normal opacity-75" /> : null}
+						</Button>
+					) : (
+						next && <FixButton fix={next} variant="default" size="default" onDone={onClose} />
+					)}
+					<Button variant="outline" className="px-3.5" onClick={open}>
+						{order ? "Programarea" : "Deschide"}
 					</Button>
-				) : (
-					next && <FixButton fix={next} variant="default" size="default" onDone={onClose} />
-				)}
-				<Button variant="outline" onClick={open}>
-					{order ? "Programarea" : "Deschide"}
-				</Button>
+				</div>
 			</div>
 		</>
 	);
 }
 
 /**
- * A booking's details beside its card: what a click on the calendar opens. `anchor` is the card. A press anywhere else
+ * A booking's details beside its card, on the car's cover: what a click on the calendar opens. `anchor` is the card. A press anywhere else
  * closes it (`onDismiss`); another card's press leaves that to the card, which shows its own.
  */
-export function EventPopover({ appointment, anchor, onClose, onDismiss }) {
+export function EventPopover({ appointment, state, anchor, onClose, onDismiss }) {
+	const { make } = useEntity("vehicles", appointment.vehicleId) ?? {};
 	const left = useRef(false); // closed by something else being pressed: the focus stays there
 	return (
 		<Popover open onOpenChange={(open) => !open && onClose()}>
@@ -223,7 +238,9 @@ export function EventPopover({ appointment, anchor, onClose, onDismiss }) {
 				collisionPadding={12}
 				data-event-popover={appointment.id}
 				aria-label="Detaliile programării"
-				className="max-h-(--radix-popover-content-available-height) w-[21rem] overflow-y-auto rounded-xl p-3.5 shadow-xl"
+				data-ink={makeInk(make) === "#ffffff" ? "light" : "dark"}
+				style={coverVars(make)}
+				className={cn(styles.peek, "max-h-(--radix-popover-content-available-height) w-[20rem] overflow-y-auto shadow-xl")}
 				onOpenAutoFocus={(event) => {
 					event.preventDefault();
 					event.currentTarget.focus({ preventScroll: true });
@@ -239,7 +256,7 @@ export function EventPopover({ appointment, anchor, onClose, onDismiss }) {
 				}}
 				onInteractOutside={(event) => event.target.closest?.("[data-appt]") && event.preventDefault()}
 			>
-				<Details appointment={appointment} onClose={onClose} />
+				<Details appointment={appointment} state={state} onClose={onClose} />
 			</PopoverContent>
 		</Popover>
 	);

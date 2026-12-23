@@ -7,18 +7,21 @@ import { cn } from "@/lib/utils";
 import { canReschedule } from "@/domain/appointment";
 import { EventCard } from "./event-card";
 import { shownHours, slotAt } from "./grid-maths";
+import { PhoneEvent } from "./phone-event";
 import { useGridDrag } from "./use-grid-drag";
 import { hhmm, hourLabel } from "./utils";
 
 const SLOT_MIN = 30; // a click on free time lands on the half hour (a drag, on the quarter)
 
 /**
- * The hours of the calendar, top to bottom, with a column per day (Săptămână) or per mechanic or lift (Zi). The whole
+ * The hours of the calendar, top to bottom, with a column per day (Săptămână) or, on a phone, per mechanic. The whole
  * working day fits the height it has; where it cannot (`minHour` px an hour), it scrolls under its header. A column is
  * never narrower than `minColumn`: with many of them it scrolls sideways, the hours staying in place.
  *
  *   columns     [{ key, day, today, closed, events }], `events` from useAgenda's place()
  *   shop        { open, close } in minutes; the time outside it is shaded
+ *   wide        how many times wider today's column is than the others (it is the one that is read closest)
+ *   phone       the phone's look, frozen as it was (docs/PHONE-LATER.md)
  *   renderHead  (column, width) → what is at the column's top
  *   revealId    a booking a link or the search points at: scrolled into view
  *   onOpen(appointment, card) · onCreate({ column, start, end }) · onMove(appointment, { column, start, end })
@@ -26,7 +29,7 @@ const SLOT_MIN = 30; // a click on free time lands on the half hour (a drag, on 
  * Free time makes a booking: a click (of `slot` minutes), or a drag over the time it takes. A finger taps once to mark
  * the place and once more to book it.
  */
-export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selectedId, revealId, who = false, gutter = 52, head = 64, spare = 10, minHour = 48, minColumn = 0, renderHead, onOpen, onCreate, onMove, onDragStart, label }) {
+export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selectedId, revealId, who = false, gutter = 52, head = 64, spare = 10, minHour = 48, minColumn = 0, wide = 1, phone = false, renderHead, onOpen, onCreate, onMove, onDragStart, label }) {
 	const scroller = useRef(null);
 	const body = useRef(null);
 	const [size, setSize] = useState(null);
@@ -44,7 +47,14 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 	const roomy = shownHours(shop, spans, 60);
 	const hours = room / ((roomy.end - roomy.start) / 60) >= minHour ? roomy : shownHours(shop, spans);
 	const hourPx = Math.max(minHour, room / ((hours.end - hours.start) / 60));
-	const width = Math.max(minColumn, ((size?.width ?? 0) - gutter) / columns.length);
+	const Card = phone ? PhoneEvent : EventCard;
+	const gap = phone ? 2 : 3; // between cards, and to the column's line
+	const today = columns.length > 1 ? columns.findIndex((column) => column.today) : -1;
+	const shares = columns.map((_, i) => (i === today ? wide : 1));
+	const one = Math.max(minColumn, ((size?.width ?? 0) - gutter) / shares.reduce((sum, share) => sum + share, 0));
+	const edges = [0];
+	for (const share of shares) edges.push(phone ? edges.at(-1) + one : Math.round(edges.at(-1) + share * one));
+	const widthOf = (i) => edges[i + 1] - edges[i];
 	const yOf = (minute) => Math.round(((minute - hours.start) / 60) * hourPx);
 	const height = yOf(hours.end);
 
@@ -55,7 +65,7 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 		}
 		return null;
 	};
-	const { drag, handlers } = useGridDrag({ scroller, body, geometry: { hours, hourPx, gutter, head, count: columns.length }, find, onStart: onDragStart, onCreate, onMove });
+	const { drag, handlers } = useGridDrag({ scroller, body, geometry: { hours, hourPx, gutter, head, edges }, find, onStart: onDragStart, onCreate, onMove });
 
 	// Where it scrolls, it opens on now (or on the first booking), with an hour before it.
 	const measured = size != null;
@@ -81,12 +91,12 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 	return (
 		<div ref={scroller} role="group" aria-label={label} data-time-grid className={cn("relative h-full min-h-0 overflow-auto overscroll-contain [touch-action:pan-x_pan-y]", drag && "cursor-grabbing select-none")} {...handlers}>
 			{size && (
-				<div style={{ width: gutter + width * columns.length }}>
+				<div style={{ width: gutter + edges.at(-1) }}>
 					<div className="sticky top-0 z-20 flex border-b bg-card" style={{ height: head }}>
 						<div className="sticky left-0 z-10 shrink-0 bg-card" style={{ width: gutter }} />
-						{columns.map((column) => (
-							<div key={column.key} className="min-w-0 shrink-0 border-l" style={{ width }}>
-								{renderHead(column, width)}
+						{columns.map((column, i) => (
+							<div key={column.key} className="min-w-0 shrink-0 border-l" style={{ width: widthOf(i) }}>
+								{renderHead(column, widthOf(i))}
 							</div>
 						))}
 					</div>
@@ -107,47 +117,47 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 								</span>
 							)}
 						</div>
-						<div className="relative shrink-0" style={{ width: width * columns.length }}>
+						<div className="relative shrink-0" style={{ width: edges.at(-1) }}>
 							{/* The hours, the time the shop is closed, the columns. */}
 							<div aria-hidden className="pointer-events-none absolute inset-0">
 								{closedHours.map((style) => (
 									<div key={style.top} className="absolute inset-x-0 bg-muted/60" style={style} />
 								))}
 								{columns.map((column, i) => (
-									<div key={column.key} className={cn("absolute inset-y-0 border-l", column.closed && "bg-muted/60")} style={{ left: i * width, width }} />
+									<div key={column.key} className={cn("absolute inset-y-0 border-l", column.closed ? "bg-muted/60" : column.today && wide > 1 && "bg-foreground/[0.02]")} style={{ left: edges[i], width: widthOf(i) }} />
 								))}
 								{marks.map((minute, i) => (
 									<div key={minute}>
 										{i > 0 && <div className="absolute inset-x-0 border-t" style={{ top: yOf(minute) }} />}
-										<div className="absolute inset-x-0 border-t border-border/40" style={{ top: yOf(minute + 30) }} />
+										<div className={cn("absolute inset-x-0 border-t", phone ? "border-border/40" : "border-border/30")} style={{ top: yOf(minute + 30) }} />
 									</div>
 								))}
 								{/* Now: firm in today's free time, faint across the other days; over the cards it is thin (below). */}
 								{nowShown && (
 									<div className="absolute inset-x-0" style={{ top: yOf(nowMinute), "--now": STATE.late }}>
 										<div className="absolute inset-x-0 h-px -translate-y-1/2 bg-(--now) opacity-30" />
-										{columns.map((column, i) => column.today && <div key={column.key} className="absolute h-0.5 -translate-y-1/2 bg-(--now)" style={{ left: i * width, width }} />)}
+										{columns.map((column, i) => column.today && <div key={column.key} className="absolute h-0.5 -translate-y-1/2 bg-(--now)" style={{ left: edges[i], width: widthOf(i) }} />)}
 									</div>
 								)}
 							</div>
 
-							{onCreate && <FreeTime columns={columns} width={width} spare={spare} hours={hours} hourPx={hourPx} slot={slot} idle={!drag} onCreate={onCreate} />}
+							{onCreate && <FreeTime phone={phone} gap={gap} columns={columns} edges={edges} spare={spare} hours={hours} hourPx={hourPx} slot={slot} idle={!drag} onCreate={onCreate} />}
 
 							{columns.map((column, i) =>
 								column.events.map((event) => {
-									const lane = (width - 2 - spare) / event.lanes;
+									const lane = (widthOf(i) - gap - spare) / event.lanes;
 									const top = yOf(event.start) + 1;
 									const { id } = event.appointment;
 									return (
-										<EventCard
+										<Card
 											key={id}
 											appointment={event.appointment}
 											look={looks.get(id)}
 											lookups={lookups}
-											left={i * width + 2 + event.lane * lane}
+											left={edges[i] + gap + event.lane * lane}
 											top={top}
-											width={event.span * lane - 2}
-											height={yOf(event.end) - 1 - top}
+											width={event.span * lane - gap}
+											height={yOf(event.end) - (gap - 1) - top}
 											who={who}
 											selected={id === selectedId}
 											dragging={held?.appointment.id === id}
@@ -160,25 +170,25 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 
 							{nowShown && (
 								<div aria-hidden className="pointer-events-none absolute inset-x-0 z-[8]" style={{ top: yOf(nowMinute), "--now": STATE.late }}>
-									{columns.map((column, i) => column.today && <div key={column.key} className="absolute h-px -translate-y-1/2 bg-(--now) opacity-55" style={{ left: i * width, width }} />)}
-									<div className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--now)" style={{ left: firstToday * width }} />
+									{columns.map((column, i) => column.today && <div key={column.key} className={cn("absolute h-px -translate-y-1/2 bg-(--now)", phone ? "opacity-55" : "opacity-35")} style={{ left: edges[i], width: widthOf(i) }} />)}
+									<div className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--now)" style={{ left: edges[firstToday] }} />
 								</div>
 							)}
 
 							{held && (
-								<EventCard
+								<Card
 									appointment={held.appointment}
 									look={looks.get(held.appointment.id)}
 									lookups={lookups}
-									left={drag.column * width + 2}
+									left={edges[drag.column] + gap}
 									top={yOf(drag.start) + 1}
-									width={width - spare - 4}
+									width={widthOf(drag.column) - spare - 2 * gap}
 									height={yOf(drag.end) - yOf(drag.start) - 2}
 									time={`${hhmm(drag.start)}–${hhmm(drag.end)}`}
 									lifted
 								/>
 							)}
-							{drag?.kind === "create" && <Slot left={drag.column * width + 2} top={yOf(drag.start) + 1} width={width - spare - 4} height={yOf(drag.end) - yOf(drag.start) - 2} firm text={`${hhmm(drag.start)}–${hhmm(drag.end)}`} />}
+							{drag?.kind === "create" && <Slot left={edges[drag.column] + gap} top={yOf(drag.start) + 1} width={widthOf(drag.column) - spare - 2 * gap} height={yOf(drag.end) - yOf(drag.start) - 2} firm phone={phone} text={`${hhmm(drag.start)}–${hhmm(drag.end)}`} />}
 						</div>
 					</div>
 				</div>
@@ -188,12 +198,13 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 }
 
 /** The place of a booking to come: where the mouse rests, or (`firm`) what is being drawn. */
-function Slot({ left, top, width, height, text, firm = false }) {
+export function Slot({ left, top, width, height, text, firm = false, phone = false }) {
 	return (
 		<div
 			data-slot-mark
 			className={cn(
-				"pointer-events-none absolute flex items-start gap-1 overflow-hidden rounded-[6px] border border-dashed px-1.5 pt-0.5 text-[11px] leading-[15px] font-medium tabular-nums",
+				"pointer-events-none absolute flex items-start gap-1 overflow-hidden border border-dashed px-1.5 pt-0.5 text-[11px] leading-[15px] font-medium tabular-nums",
+				phone ? "rounded-[6px]" : "rounded-[8px]",
 				firm ? "z-[9] border-foreground/60 bg-foreground/[0.07] text-foreground" : "z-[1] border-foreground/25 bg-foreground/[0.03] text-muted-foreground",
 			)}
 			style={{ left, top, width, height }}
@@ -208,7 +219,7 @@ function Slot({ left, top, width, height, text, firm = false }) {
  * The free time behind the cards: resting the mouse on it marks the half hour it would book, a click books it. It
  * keeps the mark to itself, so moving the mouse redraws nothing else.
  */
-function FreeTime({ columns, width, spare, hours, hourPx, slot, idle, onCreate }) {
+function FreeTime({ phone, gap, columns, edges, spare, hours, hourPx, slot, idle, onCreate }) {
 	const [mark, setMark] = useState(null); // { column, start }
 	const startAt = (event) => slotAt(hours.start + ((event.clientY - event.currentTarget.getBoundingClientRect().top) / hourPx) * 60, hours, SLOT_MIN);
 	const point = (event, column) => {
@@ -230,9 +241,9 @@ function FreeTime({ columns, width, spare, hours, hourPx, slot, idle, onCreate }
 	return (
 		<>
 			{columns.map((column, i) => (
-				<div key={column.key} data-col={i} className="absolute inset-y-0" style={{ left: i * width, width }} onPointerMove={(event) => point(event, i)} onPointerLeave={(event) => event.pointerType === "mouse" && setMark(null)} onClick={(event) => book(event, i)} />
+				<div key={column.key} data-col={i} className="absolute inset-y-0" style={{ left: edges[i], width: edges[i + 1] - edges[i] }} onPointerMove={(event) => point(event, i)} onPointerLeave={(event) => event.pointerType === "mouse" && setMark(null)} onClick={(event) => book(event, i)} />
 			))}
-			{mark && idle && mark.column < columns.length && <Slot left={mark.column * width + 2} top={y(mark.start) + 1} width={width - spare - 4} height={y(mark.start + SLOT_MIN) - y(mark.start) - 2} text={hhmm(mark.start)} />}
+			{mark && idle && mark.column < columns.length && <Slot phone={phone} left={edges[mark.column] + gap} top={y(mark.start) + 1} width={edges[mark.column + 1] - edges[mark.column] - spare - 2 * gap} height={y(mark.start + SLOT_MIN) - y(mark.start) - 2} text={hhmm(mark.start)} />}
 		</>
 	);
 }

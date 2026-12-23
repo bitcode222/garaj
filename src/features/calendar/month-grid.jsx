@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { canReschedule } from "@/domain/appointment";
-import { isOpenDay } from "@/domain/calendar";
-import { fmtDate, plural } from "@/lib/format";
+import { dayLoad, isOpenDay } from "@/domain/calendar";
+import { fmtDate, fmtHours, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DRAG_SLOP_PX } from "@/features/dashboard/timeline-drag";
-import { EventChip } from "./event-card";
+import { EventStamp } from "./event-card";
 
-const CHIP_PX = 22; // a booking's line and the gap under it
-const DAY_PX = 34; // the day's number and the cell's padding
-const ROW_MIN = 96;
-const HEAD_PX = 32;
+const STAMP_PX = 34; // a booking's logo and the gap after it
+const DAY_PX = 42; // the day's number and the cell's padding
+const ROW_MIN = 80;
+const HEAD_PX = 38;
 const CLICK_QUIET_MS = 350;
 
 /** Dragging a booking to another day of the month (mouse). → the chip held ({ id, x, y, day }) and the grid's handlers. */
@@ -50,7 +50,7 @@ function useChipDrag({ find, onStart, onMove }) {
 			if (!chip || event.pointerType !== "mouse" || event.button !== 0) return;
 			const booking = find(chip.dataset.appt);
 			if (!booking || !canReschedule(booking)) return;
-			press.current = { id: booking.id, from: chip.closest("[data-day]").dataset.day, x: event.clientX, y: event.clientY, width: chip.offsetWidth, active: false, day: null };
+			press.current = { id: booking.id, from: chip.closest("[data-day]").dataset.day, x: event.clientX, y: event.clientY, active: false, day: null };
 		},
 		onPointerMove: (event) => {
 			const p = press.current;
@@ -65,7 +65,7 @@ function useChipDrag({ find, onStart, onMove }) {
 			p.day = document
 				.elementsFromPoint(event.clientX, event.clientY)
 				.find((el) => el.dataset?.day)?.dataset.day;
-			setHeld({ id: p.id, x: event.clientX, y: event.clientY, width: p.width, day: p.day, from: p.from });
+			setHeld({ id: p.id, x: event.clientX, y: event.clientY, day: p.day, from: p.from });
 		},
 		onPointerUp: () => finish(true),
 		onPointerCancel: () => finish(false),
@@ -80,16 +80,16 @@ function useChipDrag({ find, onStart, onMove }) {
 }
 
 /**
- * A month, a row per week (`weeks`, src/domain/calendar.js monthWeeks): each day's bookings as short lines (the hour
- * and the car), as many as fit, and how many more there are. The day's number and "încă N" open the day; free room in a
+ * A month, a row per week (`weeks`, src/domain/calendar.js monthWeeks): each day's bookings as their cars' logos, as
+ * many as fit, and how many more there are; beside its number, the hours they take. The number and "+N" open the day; free room in a
  * day books that day; a booking is dragged to another day and keeps its hour.
  */
 export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, lookups, selectedId, find, onOpen, onPickDay, onCreate, onMove, onDragStart, label }) {
 	const box = useRef(null);
-	const [height, setHeight] = useState(0);
+	const [size, setSize] = useState({ width: 0, height: 0 });
 	useEffect(() => {
 		const el = box.current;
-		const watch = new ResizeObserver(() => setHeight(el.clientHeight));
+		const watch = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }));
 		watch.observe(el);
 		return () => watch.disconnect();
 	}, []);
@@ -97,17 +97,18 @@ export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, looku
 
 	const columns = weeks[0].length;
 	const template = `repeat(${columns}, minmax(0, 1fr))`;
-	const rowPx = Math.max(ROW_MIN, (height - HEAD_PX) / weeks.length);
-	const fit = Math.max(1, Math.floor((rowPx - DAY_PX) / CHIP_PX));
+	const rowPx = Math.max(ROW_MIN, (size.height - HEAD_PX) / weeks.length);
+	const across = Math.max(1, Math.floor((size.width / columns - 20 + 6) / STAMP_PX));
+	const fit = across * Math.max(1, Math.floor((rowPx - DAY_PX + 6) / STAMP_PX));
 	const lifted = held ? find(held.id) : null;
 
 	return (
 		<div ref={box} role="group" aria-label={label} data-month-grid className={cn("relative h-full min-h-0 overflow-auto overscroll-contain", held && "cursor-grabbing select-none")} {...handlers}>
-			{height > 0 && (
+			{size.height > 0 && (
 				<>
 					<div className="sticky top-0 z-10 grid border-b bg-card" style={{ height: HEAD_PX, gridTemplateColumns: template }}>
 						{weeks[0].map((day, i) => (
-							<div key={day} className={cn("flex min-w-0 items-center px-2.5 text-xs font-medium text-muted-foreground", i > 0 && "border-l")}>
+							<div key={day} className={cn("flex min-w-0 items-center px-3 text-[13px] font-semibold", i > 0 && "border-l")}>
 								<p className="truncate first-letter:uppercase">{fmtDate(day, "EEEE")}</p>
 							</div>
 						))}
@@ -116,10 +117,11 @@ export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, looku
 						{weeks.flat().map((day, i) => {
 							const list = bookingsOf(day);
 							const shown = list.length > fit ? list.slice(0, Math.max(0, fit - 1)) : [...list];
-							// The booking a link or the search points at takes the last line rather than being one of the "încă N".
+							// The booking a link or the search points at takes the last place rather than being one of the "+N".
 							const pointed = list.find((a) => a.id === selectedId);
 							if (pointed && shown.length && !shown.includes(pointed)) shown[shown.length - 1] = pointed;
 							const more = list.length - shown.length;
+							const { minutes } = dayLoad(list, { day, hours });
 							const outside = day.slice(0, 7) !== month;
 							const over = held && held.day === day && held.from !== day;
 							return (
@@ -128,7 +130,7 @@ export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, looku
 									data-day={day}
 									onClick={(event) => event.target === event.currentTarget && onCreate(day)}
 									className={cn(
-										"flex min-w-0 cursor-default flex-col gap-0.5 overflow-hidden p-1 transition-colors",
+										"flex min-w-0 cursor-default flex-col gap-1 overflow-hidden px-2.5 pt-1.5 pb-1 transition-colors",
 										i % columns > 0 && "border-l",
 										i >= columns && "border-t",
 										!isOpenDay(day, hours) && "bg-muted/60",
@@ -140,20 +142,18 @@ export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, looku
 										onClick={() => onPickDay(day)}
 										title="Deschide ziua"
 										aria-label={`${fmtDate(day, "EEEE, d MMMM")}, ${plural(list.length, "programare", "programări")}. Deschide ziua`}
-										className={cn(
-											"flex h-6 min-w-6 shrink-0 items-center justify-center self-start rounded-full px-1 text-[12.5px] font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-											day === today ? "bg-foreground text-background" : outside ? "text-muted-foreground/60 hover:bg-accent" : "hover:bg-accent",
-										)}
+										className={cn("group flex h-7 w-full shrink-0 items-center justify-between rounded-md text-left tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring", outside && "opacity-45")}
 									>
-										{day.endsWith("-01") ? fmtDate(day, "d MMM") : Number(day.slice(8))}
+										<span className={cn("text-[13.5px] font-semibold group-hover:underline", day === today && "border-b-2 border-foreground")}>{day.endsWith("-01") ? fmtDate(day, "d MMM") : Number(day.slice(8))}</span>
+										{minutes > 0 && <span className="text-xs text-muted-foreground">{fmtHours(Math.round(minutes / 6) / 10)}</span>}
 									</button>
-									<div className={cn("pointer-events-none flex min-w-0 flex-col gap-0.5 [&>*]:pointer-events-auto", outside && "opacity-55")}>
+									<div className={cn("pointer-events-none flex min-w-0 flex-wrap gap-1.5 [&>*]:pointer-events-auto", outside && "opacity-55")}>
 										{shown.map((a) => (
-											<EventChip key={a.id} appointment={a} look={looks.get(a.id)} lookups={lookups} selected={a.id === selectedId} dragging={held?.id === a.id} onOpen={onOpen} />
+											<EventStamp key={a.id} appointment={a} look={looks.get(a.id)} lookups={lookups} selected={a.id === selectedId} dragging={held?.id === a.id} onOpen={onOpen} />
 										))}
 										{more > 0 && (
-											<button type="button" onClick={() => onPickDay(day)} className="h-5 self-start rounded-[5px] px-1.5 text-left text-[11.5px] font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-												{shown.length ? `încă ${more}` : plural(more, "programare", "programări")}
+											<button type="button" onClick={() => onPickDay(day)} aria-label={`încă ${more}`} className="h-7 rounded-md px-1 text-xs font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+												+{more}
 											</button>
 										)}
 									</div>
@@ -163,7 +163,7 @@ export function MonthGrid({ month, weeks, today, hours, bookingsOf, looks, looku
 					</div>
 				</>
 			)}
-			{lifted && <EventChip appointment={lifted} look={looks.get(lifted.id)} lookups={lookups} lifted style={{ left: held.x + 6, top: held.y + 6, width: held.width }} />}
+			{lifted && <EventStamp appointment={lifted} look={looks.get(lifted.id)} lookups={lookups} lifted style={{ left: held.x + 6, top: held.y + 6 }} />}
 		</div>
 	);
 }
