@@ -1,0 +1,33 @@
+# For the phone, later
+
+The owner froze the phone on 24 Dec 2026: its look and what it does (the web under 768 px and the iPhone app) stay as they
+are until they say otherwise. This is the list of what the desktop has and the phone does not, to build when they do.
+
+**Adding to it:** a desktop change the phone does not get adds a row, in the same pull request. One row per thing a person
+can do or see, in plain words. When something is built on the phone, take its row out.
+
+## The list
+
+| Page | On the desktop, not on the phone | Since | Where it is |
+|---|---|---|---|
+| Facturi | How late the money owed is: in term, 1–30, 31–60, over 60 days; a click shows those invoices | 23 Dec 2026, #158 | `invoices/invoice-money.jsx` |
+| Facturi | Billed this month, against the same days of last month | #158 | `invoices/invoice-money.jsx` |
+| Facturi | Collected this month against last month, and by method (card, transfer, cash) | #158 | `invoices/invoice-money.jsx` |
+| Facturi | A chart of the last 12 months or of a year; a click on a month shows its invoices | #158 | `invoices/invoice-money.jsx` |
+| Facturi | What is owed, by client, with one WhatsApp message for all a client owes | #158 | `invoices/invoice-register.jsx` |
+| Facturi | Unpaid invoices grouped by due date | #158 | `invoices/invoice-register.jsx` |
+| Facturi | Search by amount, car and plate (the phone: number and client) | #158 | `domain/invoice-list.js` |
+| Facturi | Cancelled invoices (Stornate) as a list of their own | #158 | `domain/invoice-list.js` |
+| Facturi | The filters stay when you open an invoice and come back | #158 | `invoices/invoices-page.jsx` |
+| Facturi | Call or write to the client from the invoice's row | #158 | `invoices/invoice-register.jsx` |
+| Menu | "Deschis până la 18:00" under the shop's name | 23 Dec 2026, #159 | `shell/sidebar.jsx` |
+| Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |
+| Rapoarte | "Activitate" | before the freeze | `reports/reports-page.jsx` |
+
+Paths are under `src/features/`, except `domain/` (`src/domain/`) and `shell/` (`src/components/shell/`).
+
+## Good to know
+
+- **Facturi was already built for the phone once**, on the desktop page's own code (23 Dec 2026); the owner preferred the
+  iPhone's list. It is in git at `709177e` if parts of it are wanted.
+- **Lucrări** is not on the list: since #160 (23 Dec 2026, before the freeze) the phone has the same page as the desktop.

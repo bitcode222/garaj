@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { FilePlus2, LayoutGrid, Plus, Rows3 } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { FilePlus2, LayoutGrid, Rows3 } from "lucide-react";
 import { AziPage } from "@/components/ds/azi-page";
 import { useViewSwitch } from "@/components/ds/blocks";
-import { NavIcon, PHONE, PhoneNavBar } from "@/components/ds/nav-bar";
+import { PHONE } from "@/components/ds/nav-bar";
 import { INVOICE_AGES, INVOICE_SORTS, INVOICE_VIEWS, invoiceRows, invoiceSearch, listInvoices } from "@/domain/invoice-list";
+import { PhoneInvoices } from "@/features/phone/registry-lists";
 import { plural } from "@/lib/format";
 import { useMediaQuery, writeQuery } from "@/lib/hooks";
 import { createInvoiceDraft } from "@/lib/store/actions";
@@ -48,7 +49,7 @@ export function InvoicesPage() {
 	const settings = useSettings();
 	const router = useRouter();
 	const params = useSearchParams();
-	const phone = useMediaQuery(PHONE);
+	const phone = useMediaQuery(PHONE); // a phone: the iPhone's list (docs/DESIGN.md "Telefon ca iPhone")
 	const invoices = useCollection("invoices");
 	const payments = useCollection("payments");
 	const customers = useCollection("customers");
@@ -59,7 +60,6 @@ export function InvoicesPage() {
 	]);
 	const [query, setQuery] = useState(() => params.get("q") ?? "");
 	const searched = useDeferredValue(query);
-	const register = useRef(null);
 	const chosen = readChosen(params);
 	const { view, year, month, age, sort } = chosen;
 	const { vatPayer, series } = settings.invoicing;
@@ -75,6 +75,7 @@ export function InvoicesPage() {
 	const list = useMemo(() => listInvoices(rows, { view, period: month ?? year, age, match: invoiceSearch(searched), sort, today }), [rows, view, month, year, age, searched, sort, today]);
 
 	if (!ready || !today) return <InvoicesSkeleton />;
+	if (phone) return <PhoneInvoices />;
 
 	const search = (next) => {
 		setQuery(next);
@@ -82,53 +83,39 @@ export function InvoicesPage() {
 	};
 	const chooseAge = (next) => {
 		if (next === age) return writeChosen({ age: null });
-		// The ages count every unpaid invoice, so the register shows them all too; on a phone it is further down.
+		// The ages count every unpaid invoice, so the register shows them all too.
 		search("");
 		writeChosen({ view: "due", age: next, year: null, month: null });
-		if (phone) register.current.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 	};
 	const newInvoice = () => router.push(`/invoices/detail/?id=${createInvoiceDraft().id}`);
 
 	return (
-		<>
-			{phone && (
-				<PhoneNavBar
-					title="Facturi"
-					collapsed
-					actions={
-						<NavIcon label="Factură nouă" onClick={newInvoice}>
-							<Plus />
-						</NavIcon>
-					}
-				/>
-			)}
-			<AziPage className={styles.page}>
-				<header className={styles.head}>
-					<h1>Facturi</h1>
-					<p>
-						{plural(rows.length, "document", "documente")} · seria {series}
-					</p>
-					<div className={styles.headActions}>
-						{lookSwitch}
-						<button type="button" className={styles.go} onClick={newInvoice}>
-							<FilePlus2 aria-hidden /> Factură nouă
-						</button>
-					</div>
-				</header>
-				<InvoiceMoney
-					rows={rows}
-					payments={payments}
-					today={today}
-					currency={settings.currency}
-					year={year}
-					month={month}
-					age={age}
-					onYear={(next) => writeChosen({ year: next, month: null })}
-					onMonth={(next) => writeChosen({ month: next === month ? null : next })}
-					onAge={chooseAge}
-				/>
-				<InvoiceRegister ref={register} list={list} chosen={chosen} onChoose={writeChosen} query={query} onQuery={search} look={phone ? "table" : look} today={today} onNew={newInvoice} />
-			</AziPage>
-		</>
+		<AziPage className={styles.page}>
+			<header className={styles.head}>
+				<h1>Facturi</h1>
+				<p>
+					{plural(rows.length, "document", "documente")} · seria {series}
+				</p>
+				<div className={styles.headActions}>
+					{lookSwitch}
+					<button type="button" className={styles.go} onClick={newInvoice}>
+						<FilePlus2 aria-hidden /> Factură nouă
+					</button>
+				</div>
+			</header>
+			<InvoiceMoney
+				rows={rows}
+				payments={payments}
+				today={today}
+				currency={settings.currency}
+				year={year}
+				month={month}
+				age={age}
+				onYear={(next) => writeChosen({ year: next, month: null })}
+				onMonth={(next) => writeChosen({ month: next === month ? null : next })}
+				onAge={chooseAge}
+			/>
+			<InvoiceRegister list={list} chosen={chosen} onChoose={writeChosen} query={query} onQuery={search} look={look} today={today} onNew={newInvoice} />
+		</AziPage>
 	);
 }

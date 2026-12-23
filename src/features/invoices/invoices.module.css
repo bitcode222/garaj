@@ -568,7 +568,7 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
 	.tickets { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* A tablet upright, and a phone: the views in a row over the invoices, the chart on its own line. */
+/* A tablet upright: the views in a row over the invoices, the chart on its own line. */
 @media (width < 860px) {
 	.money { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
 	.billed { grid-area: 2 / 1 / 3 / 3; padding-top: 22px; border-top: 1px solid var(--hair); }
@@ -601,84 +601,6 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
 	.icon, .tab small { display: none; }
 	.marker { background: none; box-shadow: inset 0 -2px var(--foreground); }
 }
-/* A phone: the app's bar holds the title and "+". What is owed first, then the month in two figures over its chart, where
-   a column is one piece (at this size what is owed of it says the register). */
-@media (width < 768px) {
-	.page {
-		padding: 58px 0 24px;
-		--stick: calc(44px + var(--safe-top));
-	}
-	.head { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	.head > :not(h1) { display: none; }
-	.money {
-		grid-template: "owed owed" auto "caption collected" auto "figure collected" auto "note collected" auto "bars bars" auto / minmax(0, 1fr) minmax(0, 1fr);
-		gap: 0 29px;
-		margin-top: 0;
-	}
-	.owed {
-		display: grid;
-		grid-area: owed;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: baseline;
-		margin-bottom: 15px;
-		padding-bottom: 17px;
-		border-bottom: 1px solid var(--hair);
-	}
-	.owed > * { grid-column: 1 / 3; }
-	.owed .figure { grid-column: 1; font-size: 30px; }
-	.owed .note { grid-column: 2; justify-self: end; }
-	.owed .caption p { margin-right: 0; }
-	.split { margin-top: 10px; }
-	.owed .lines { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-	button.line {
-		width: auto;
-		min-height: 44px;
-		margin: 0;
-		padding-inline: 12px;
-		border-radius: 10px;
-		background: color-mix(in srgb, var(--foreground) 4%, transparent);
-	}
-	button.line:disabled { display: none; }
-	.billed { display: contents; }
-	.billed .caption { grid-area: caption; }
-	.billed .figure { grid-area: figure; }
-	.billed .note { grid-area: note; }
-	.collected { grid-area: collected; }
-	.collected::before { inset: 4px auto 4px -15px; }
-	.block.billed .caption p, .block.collected .caption p, .key, .collected :is(.split, .lines), .period span { display: none; }
-	.page .caption h2 { font-size: 13.5px; }
-	.figure { margin-top: 0; font-size: 25px; }
-	.note { align-items: baseline; margin-top: 2px; font-size: 12.5px; }
-	.note .dot { font-size: 12.5px; }
-	.trend { align-items: baseline; white-space: normal; }
-	.trend svg { align-self: center; width: 14px; height: 14px; }
-	.period { width: 36px; margin-left: -2px; padding: 0; justify-content: center; }
-	.bars { grid-area: bars; min-height: 86px; }
-	.plot { gap: 0; }
-	.plot > span { width: min(24px, 66%); }
-	.out { min-height: 0; border: 0; border-radius: 4px 4px 0 0; background: var(--steel-pale); }
-	.out + .in { border-radius: 0; }
-	.bar[data-on] .out { background: var(--steel); }
-	.month { font-size: 10.5px; }
-	/* The tips of the outer months stay on the screen. */
-	.bar:nth-child(-n + 3) .tip { left: 0; transform: none; }
-	.bar:nth-last-child(-n + 3) .tip { right: 0; left: auto; transform: none; }
-	.register { margin-top: 18px; padding-top: 18px; }
-	.tabs { gap: 6px; margin-bottom: 5px; }
-	.tabs .tab { font-size: clamp(11px, 3.1cqw, 13px); }
-	.badge { display: none; }
-	.tab .badge[data-late] { display: block; min-width: 0; height: auto; padding: 0; background: none; font-size: inherit; }
-	.heading { flex-wrap: wrap; gap: 0 8px; min-height: 44px; margin-bottom: 4px; }
-	.picks + .sort { margin-left: auto; }
-	.page .heading h2 { font-size: 18.5px; }
-	.count { flex: 1 1 0; margin-top: 3px; font-size: 12px; }
-	.heading:has(.chip) .count span { display: inline; }
-	.picks { flex: none; order: 1; width: 100%; min-height: 44px; margin-bottom: 7px; }
-	.filters { margin-left: 0; }
-	.chip + .filters { margin-left: auto; }
-	.empty { min-height: 240px; }
-}
-
 /* Fingers: 44 px to press, whatever the size of what is drawn. */
 @media (pointer: coarse) {
 	.search input { height: 44px; }

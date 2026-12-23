@@ -130,7 +130,7 @@ artwork: the page is a register of documents and of money owed. The numbers and 
 - **What is chosen is in the address** (`?view=…&month=…&age=…&by=…&sort=…&q=…`), so an invoice opened from a list comes
   back to it. The look, Tabel or Plăci, stays on the device (`garaj.bani.look`).
 - **A narrower screen** folds the columns into two lines beside the car's tile; under 860 px the views are tabs over the list.
-  On a phone the month is two figures over one chart; swipe right to collect, left to call or write.
+  A phone keeps the iPhone's list (owner, 24 Dec 2026; `PhoneInvoices` in `features/phone/registry-lists.jsx`).
 
 ### Sheets "A" with the card's head (owner's picks 19–20 Nov 2026, board https://claude.ai/artifact/GBUact6KBar7C7Qsbxo3Uc: S, S2, T5)
 
@@ -204,8 +204,11 @@ tablet and the phone keep their own day. Cards that overlap on one row stack in 
 Under 768 px the web is a one-to-one copy of the iPhone app (`ios-native/`, checked side by side with the simulator at
 the same width). The desktop keeps everything above. The phone has one look per screen, the iPhone's: the A/B switches
 are a desktop thing. One exception, by the owner's choice: the Agendă calendar takes the iPhone's layout (Listă ·
-Calendar, the week as a row of days) with the web's cards inside it, a column per mechanic. Facturi and Lucrări, since they
-were remade (23 Dec 2026), are one page for every width, Lucrări with its switch, not the iPhone's lists.
+Calendar, the week as a row of days) with the web's cards inside it, a column per mechanic. Lucrări, since it
+was remade (23 Dec 2026), is one page for every width, with its switch, not the iPhone's list.
+
+**The phone is frozen** (owner, 24 Dec 2026): its look and what it does stay as they are until the owner says otherwise. What
+the desktop gets meanwhile is listed in [`PHONE-LATER.md`](PHONE-LATER.md).
 
 | Step | What | Status |
 |---|---|---|
@@ -215,7 +218,7 @@ were remade (23 Dec 2026), are one page for every width, Lucrări with its switc
 | 4a | Agendă · Listă (`features/appointments/phone-appointments.jsx`): large title with the filters (period, mechanic, order) and "+", Listă · Calendar, the search, the four numbers (each a filter), a chip per state, the bookings by day (time and length, client, plate · what for, state, mechanic, number), swipes kept; the phone's Agendă tab opens on the Listă the first time | done |
 | 4b | Agendă · Calendar (`features/calendar/phone-calendar.jsx`): "Agendă" small in the row with Azi, "Afișare" and "+", Listă · Calendar, the day as a title that opens the month, orange ‹ › for the weeks, the week as a row of days (the day in view filled, today orange, a dot where booked), the hours with a column per mechanic. Drag, warnings and the sheets as on the desktop | done |
 | 5 | Azi (`features/dashboard/phone-azi.jsx`): the greeting as the title and the day with the hours under it; "În atelier ›" with its stage menu; the cars as 300 × 380 covers in their colour, one at a time sideways, "1 / 13" with its bar; Programare · Lucrare · Factură; four numbers (În service, De confirmat, De încasat, Venit în <lună> against last month), each scrolling to its section; De confirmat (Confirmă / A sosit), De încasat (state, when, balance), Analiză (7 zile · 30 de zile · 12 luni, two large and four small tiles with their line) | done |
-| 6a | Registru's lists (`features/phone/registry-lists.jsx`): Clienți (avatars, phone · car, visits or what is overdue; sort and group), Mașini (the make's circle, plate, car · owner, the most urgent of ITP/RCA/service as a pill, km; sort and group), De contactat (by kind; WhatsApp, SMS, call with the message ready; swipe: contacted, snooze), Catalog (Operații · Piese, operations by category, parts with stock) | done |
+| 6a | Registru's lists (`features/phone/registry-lists.jsx`): Clienți (avatars, phone · car, visits or what is overdue; sort and group), Mașini (the make's circle, plate, car · owner, the most urgent of ITP/RCA/service as a pill, km; sort and group), De contactat (by kind; WhatsApp, SMS, call with the message ready; swipe: contacted, snooze), Facturi (two numbers, state chips, by month; swipe: collect), Catalog (Operații · Piese, operations by category, parts with stock) | done |
 | 6b | Record pages, strictly the iPhone's (owner: the web-only parts stay on the desktop). Job (`features/work-orders/phone-job.jsx`): the cover colour behind the top, logo, plate, state, LUCRAREA #n · CLIENT, the job, car · year · fuel · km, the next step, call and "…" (other states, WhatsApp, SMS), the clock line, the hint; Reclamație, Operații și piese (`features/lines/ios-lines.jsx`: the iPhone's rows, "Adaugă o operație sau o piesă", the total; swipe: done, delete), Factură, Note, Șterge | job done |
 | 6b' | Booking (`features/calendar/phone-booking.jsx`): a page over everything, as the iPhone pushes it: back, "Programarea #n", Editează; its state (late in orange) with Confirmă / A sosit; Mașina, Client, the phone, Mecanic, Rampă, Număr; Operații · n with their estimate (a tap or "Adaugă" opens the booking form); Note; Lucrarea; Toate acțiunile, Mută sau editează, Șterge | done |
 | 6b'' | Client and car (`features/phone/record-pages.jsx`): the client's card (avatar, person or company, Sună · SMS · WhatsApp), visits, last visit, no-shows, to collect; Contact; Mașini (+ Adaugă); Lucrări; Note; Șterge. The car on its cover: the logo large, name and plate, year · engine · fuel · km, VIN, the owner; Istoric as tiles; Termene (ITP, RCA, Revizie); Kilometraj with today's reading; Note; Șterge | done |

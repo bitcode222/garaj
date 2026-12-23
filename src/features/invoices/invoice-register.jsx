@@ -80,7 +80,7 @@ function Views({ views, view, currency, onView }) {
 	const list = useRef(null);
 	const marker = useTabMarker(view);
 	const horizontal = useMediaQuery("(max-width: 859px)");
-	// The tabs of a small phone scroll: the chosen one stays in view.
+	// The tabs scroll where they do not fit: the chosen one stays in view.
 	useEffect(() => {
 		const { scrollWidth, clientWidth } = list.current;
 		const tab = list.current.querySelector("[aria-selected=true]");
@@ -509,7 +509,7 @@ function Empty({ view, query, filtered, onClear, onNew }) {
  * `list`: what listInvoices gives for the choices in `chosen` ({ view, year, month, age, by, sort }), which `onChoose`
  * changes. `query` is the search as typed, `look` the page's "table" or "cards".
  */
-export function InvoiceRegister({ ref, list, chosen, onChoose, query, onQuery, look, today, onNew }) {
+export function InvoiceRegister({ list, chosen, onChoose, query, onQuery, look, today, onNew }) {
 	const settings = useSettings();
 	const contacts = useCollection("contacts");
 	const { currency } = settings;
@@ -524,7 +524,7 @@ export function InvoiceRegister({ ref, list, chosen, onChoose, query, onQuery, l
 	const ctx = { settings, currency, contacts, today };
 	const order = (next) => onChoose({ sort: next === viewSort(view) ? null : next });
 	return (
-		<section ref={ref} className={styles.register} aria-label="Registrul facturilor">
+		<section className={styles.register} aria-label="Registrul facturilor">
 			<div className={styles.rail}>
 				<SearchInput value={query} onChange={onQuery} placeholder="Număr, client, sumă" aria-label="Caută o factură" className={styles.search} />
 				<Views views={views} view={view} currency={currency} onView={(next) => onChoose({ view: next, age: null, sort: null })} />
