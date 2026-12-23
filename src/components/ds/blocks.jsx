@@ -142,7 +142,8 @@ export function ViewSwitch({ value, onChange, options, label = "Cum arată pagin
 						aria-checked={on}
 						onClick={() => onChange(option.value)}
 						className={cn(
-							"inline-flex h-full items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150",
+							"relative inline-flex h-full items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150",
+							"pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1", // 44 px for a finger
 							on ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.1)]" : "text-muted-foreground hover:text-foreground",
 						)}
 					>

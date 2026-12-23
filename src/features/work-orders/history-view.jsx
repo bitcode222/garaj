@@ -15,7 +15,7 @@ import { fmtDate, fmtTime, formatAmount, formatInvoiceNumber, formatMoney, forma
 import { WORK_ORDER_STATUS } from "@/lib/labels";
 import { invoiceLook } from "@/lib/record-state";
 import { cn } from "@/lib/utils";
-import { cars, whenText } from "./shop-text";
+import { cars, reasonOf, whenText } from "./shop-text";
 import styles from "./work-orders.module.css";
 
 // "Istoric": the cars that left, by the day they left, each with its invoice and whether it was paid.
@@ -28,15 +28,17 @@ function dayTitle(day, today) {
 	return text.charAt(0).toLocaleUpperCase("ro-RO") + text.slice(1);
 }
 
-/** Its invoice: the number and whether it was paid. For a car still in the shop, where it is with the work. */
+/**
+ * Its invoice: the number and whether it was paid. For a car still in the shop, where it is with the work; for a job
+ * called off before it had one, why.
+ */
 function billOf({ order, invoice, payments, total, group }, { today, currency }) {
-	if (group === "open") {
-		const { label, tone } = WORK_ORDER_STATUS[order.status];
-		return { title: `Lucrarea #${order.number}`, text: label, color: TONE_COLOR[tone] };
-	}
-	if (!invoice) return total > 0 && group === "delivered" ? { title: "Fără factură", text: "De facturat", color: STATE.wait } : { title: "Fără factură" };
-	const { text, tone } = invoiceLook(invoice, payments, { today, currency });
-	return { title: invoice.number == null ? "Ciornă" : formatInvoiceNumber(invoice.series, invoice.number), text, color: TONE_COLOR[tone] };
+	const { label, tone } = WORK_ORDER_STATUS[order.status];
+	if (group === "open") return { title: `Lucrarea #${order.number}`, text: label, color: TONE_COLOR[tone] };
+	if (!invoice && group === "cancelled") return { title: label, text: reasonOf(order) };
+	if (!invoice) return total > 0 ? { title: "Fără factură", text: "De facturat", color: STATE.wait } : { title: "Fără factură" };
+	const look = invoiceLook(invoice, payments, { today, currency });
+	return { title: invoice.number == null ? "Ciornă" : formatInvoiceNumber(invoice.series, invoice.number), text: look.text, color: TONE_COLOR[look.tone] };
 }
 
 /** A line of the ledger: columns, or two lines beside the car's tile where they do not fit. */
@@ -71,10 +73,12 @@ function Entry({ row, ctx }) {
 				<span className={styles.main} translate="no">
 					{bill.title}
 				</span>
-				{bill.text && (
+				{bill.color ? (
 					<StatusDot color={bill.color} className={styles.dot}>
 						{bill.text}
 					</StatusDot>
+				) : (
+					bill.text && <span>{bill.text}</span>
 				)}
 			</div>
 			<strong className={styles.total}>{formatAmount(total)}</strong>

@@ -43,7 +43,7 @@ function Summary({ rows }) {
 	const ready = rows.filter((row) => row.order.status === "ready").length;
 	return (
 		<p className={styles.summary}>
-			<span className={late ? styles.count : undefined}>{cars(rows.length)}</span>
+			<span className={late ? styles.count : undefined}>{rows.length ? cars(rows.length) : "nicio mașină"}</span>
 			{late > 0 && <span className={styles.alert}>{late === 1 ? "una întârzie" : `${late} întârzie`}</span>}
 			{ready > 0 && <span className={styles.extra}>{ready} gata de predat</span>}
 		</p>

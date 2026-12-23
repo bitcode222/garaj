@@ -42,12 +42,13 @@ export function whenText(instant, today) {
 	return day === "azi" ? `la ${fmtTime(instant)}` : day === "ieri" ? day : `pe ${day}`;
 }
 
-/** What a car that waits for parts waits for, as it was said when it was put aside, else the job's note. */
-export function waitsFor(order) {
-	if (order.status !== "waiting_parts") return "";
-	const said = (order.activity ?? []).findLast((entry) => entry.type === "status" && entry.to === "waiting_parts")?.reason;
-	return String(said || order.notes || "").trim().replace(/\.$/, "");
-}
+const said = (text) => String(text ?? "").trim().replace(/\.$/, "");
+
+/** Why a job is in the state it is in, as it was said when it was moved there. */
+export const reasonOf = (order) => said((order.activity ?? []).findLast((entry) => entry.type === "status" && entry.to === order.status)?.reason);
+
+/** What a car that waits for parts waits for, else the job's note. */
+export const waitsFor = (order) => (order.status === "waiting_parts" ? reasonOf(order) || said(order.notes) : "");
 
 /** What the "…" of a car writes to its owner: that it is ready, or its estimate. */
 export function messageOf({ order, customer, vehicle }, settings) {

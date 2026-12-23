@@ -52,8 +52,8 @@ function Stage({ stage, rows, amount, ctx }) {
 					<>
 						<p>{note(rows)}</p>
 						<p className={styles.sum}>
-							{id === "ready" && amount <= 0 ? "totul e încasat" : <b>{formatMoney(amount, ctx.currency, { decimals: 0 })}</b>}
-							{id === "ready" && amount > 0 && " de încasat"}
+							{amount > 0 && <b>{formatMoney(amount, ctx.currency, { decimals: 0 })}</b>}
+							{id === "ready" && (amount > 0 ? " de încasat" : "totul e încasat")}
 						</p>
 					</>
 				)}

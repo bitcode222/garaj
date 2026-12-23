@@ -183,10 +183,11 @@
 .ledger { overflow: clip; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); box-shadow: 0 1px 2px #10141a08; }
 :global(.dark) .ledger { border-color: #c1d5ff1c; box-shadow: 0 2px 6px #0002; }
 .entry {
+	--bill: 140px;
 	position: relative;
 	isolation: isolate;
 	display: grid;
-	grid-template-columns: 36px 190px minmax(0, 1fr) 128px 140px 92px;
+	grid-template-columns: 36px 190px minmax(0, 1fr) 128px var(--bill) 92px;
 	align-items: center;
 	gap: 18px;
 	min-height: 60px;
@@ -197,6 +198,7 @@
 .client { display: none; }
 .two > .dot { display: flex; font-size: 12px; font-weight: 570; }
 .total { font-weight: 600; text-align: right; white-space: nowrap; }
+.entry[data-group=cancelled] { --bill: 220px; } /* why, instead of an invoice */
 .entry[data-group=cancelled] .total { font-weight: 520; color: var(--dim); }
 .loading { padding: 22px; font-size: 13px; color: var(--dim); text-align: center; }
 
@@ -222,7 +224,8 @@
 @container page (width <= 1020px) {
 	.shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.lanes { grid-template-columns: repeat(var(--of3), minmax(0, 1fr)); }
-	.entry { grid-template-columns: 36px 150px minmax(0, 1fr) 136px 84px; gap: 14px; }
+	.entry { --bill: 136px; grid-template-columns: 36px 150px minmax(0, 1fr) var(--bill) 84px; gap: 14px; }
+	.entry[data-group=cancelled] { --bill: 180px; }
 	.hand { display: none; }
 }
 @container page (width <= 860px) {
@@ -237,6 +240,7 @@
 	.entry .work { display: none; }
 	.client { display: inline; }
 	.bill { display: flex; grid-area: 2 / 2 / 3 / 4; align-items: center; gap: 10px; }
+	.bill > .main { flex: none; }
 	.total { grid-area: 1 / 3; align-self: start; }
 }
 /* A phone: the app's bar holds the title and "+"; what stands side by side is a row to push along. */
