@@ -82,7 +82,7 @@
 /* ── Hală ── */
 .lanes {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	grid-template-columns: repeat(var(--of4), minmax(0, 1fr));
 	gap: 16px;
 	max-width: calc(var(--n) * 396px - 16px); /* two or three lifts do not make wider cars */
 	margin-top: 22px;
@@ -111,18 +111,20 @@
 .free .button { margin-top: 14px; }
 
 .queue { margin: 10px 8px 2px; }
-.queued { position: relative; isolation: isolate; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 54px; }
+.queued { position: relative; isolation: isolate; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 11px; min-height: 54px; }
 .queued + .queued { border-top: 1px solid var(--hair); }
 .planned { display: grid; place-items: center; height: 34px; border-radius: 9px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--foreground) 30%, transparent); }
 .planned > * { width: 23px; height: 23px; color: var(--foreground); }
-.two { min-width: 0; font-size: 12.5px; line-height: 1.4; color: var(--dim); }
-.two > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.two strong { font-size: 13.5px; font-weight: 620; color: var(--foreground); }
-.when { text-align: right; white-space: nowrap; color: var(--dim); }
-.when strong { display: block; font-size: 13.5px; font-weight: 620; line-height: 1.4; color: var(--foreground); }
-.when span { font-size: 12px; font-weight: 570; }
+/* The plate shares its line with the hour and the car with its state, so a narrow lane never cuts the plate. */
+.lines > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lines > div > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lines > div > :last-child { flex: none; }
+.lines div > span:last-child { font-size: 12px; font-weight: 570; }
 
-/* A row opens its record from anywhere on it. */
+/* What a row says, in two lines. The whole row opens its record. */
+.lines, .two { min-width: 0; font-size: 12.5px; line-height: 1.4; white-space: nowrap; color: var(--dim); }
+:is(.lines, .two) strong { font-size: 13.5px; font-weight: 620; color: var(--foreground); }
+.two > * { display: block; overflow: hidden; text-overflow: ellipsis; }
 .open { outline: none; }
 .open::after { content: ""; position: absolute; inset: 0; }
 :is(.queued, .entry)::before { content: ""; position: absolute; z-index: -1; transition: background 120ms; }
@@ -140,16 +142,19 @@
 .page.outdoors { --under: 0px; display: flex; flex-direction: column; margin-bottom: calc(-1 * var(--under)); padding-bottom: 0; }
 :global(#main):has(:global([data-running-bar])) .page.outdoors { --under: 80px; }
 .outdoors > *, .outdoors > * > :last-child { display: flex; flex: 1; flex-direction: column; }
-.yard {
+.yard { display: flex; flex: 1; flex-direction: column; min-height: 300px; margin-top: 62px; }
+.yard > header { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 12px; color: color-mix(in srgb, var(--foreground) 72%, var(--background)); }
+.yard h2 { font-size: 23px; line-height: 1.24; color: var(--foreground); }
+/* From one side of the screen to the other, and up behind the last line of the title. */
+.ground {
 	--wide: max(100cqw, 1232px); /* the picture, 2400 × 857: its lines end at 0.118 of its width */
 	position: relative;
 	isolation: isolate;
 	flex: 1;
-	min-height: 300px;
-	margin: 56px calc(50% - 50cqw) 0;
-	padding: 6px calc(50cqw - 50%) calc(64px + var(--under));
+	margin: -34px calc(50% - 50cqw) 0;
+	padding: 0 calc(50cqw - 50%) calc(64px + var(--under));
 }
-.yard::before {
+.ground::before {
 	content: "";
 	position: absolute;
 	z-index: -1;
@@ -160,15 +165,13 @@
 	opacity: 0.55;
 	mask-image: linear-gradient(transparent, #000 40px);
 }
-:global(.dark) .yard::before {
+:global(.dark) .ground::before {
 	background:
 		linear-gradient(transparent calc(var(--wide) * 0.24), #232539 calc(var(--wide) * 0.35)),
 		url("../dashboard/ground-dusk.webp") center top / var(--wide) auto no-repeat;
 	opacity: 0.68;
 }
-.yard > header { display: flex; align-items: baseline; gap: 12px; color: color-mix(in srgb, var(--foreground) 72%, var(--background)); }
-.yard h2 { font-size: 23px; line-height: 1.24; color: var(--foreground); }
-.bays { display: grid; grid-template-columns: repeat(auto-fill, 208px); gap: 30px 22px; margin: calc(var(--wide) * 0.119 - 35px) 0 0 22px; }
+.bays { display: grid; grid-template-columns: repeat(auto-fill, 208px); gap: 30px 22px; padding: calc(var(--wide) * 0.119) 0 0 22px; }
 
 /* ── Istoric ── */
 .tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; }
@@ -192,7 +195,7 @@
 .entry + .entry { border-top: 1px solid var(--hair); }
 .entry .main { font-size: 13px; color: var(--foreground); }
 .client { display: none; }
-.dot { font-size: 12px; font-weight: 570; }
+.two > .dot { display: flex; font-size: 12px; font-weight: 570; }
 .total { font-weight: 600; text-align: right; white-space: nowrap; }
 .entry[data-group=cancelled] .total { font-weight: 520; color: var(--dim); }
 .loading { padding: 22px; font-size: 13px; color: var(--dim); text-align: center; }
@@ -218,12 +221,14 @@
 /* ── less room ── */
 @container page (width <= 1020px) {
 	.shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.lanes { grid-template-columns: repeat(var(--of3), minmax(0, 1fr)); }
 	.entry { grid-template-columns: 36px 150px minmax(0, 1fr) 136px 84px; gap: 14px; }
 	.hand { display: none; }
 }
-@container page (width <= 760px) {
+@container page (width <= 860px) {
 	.extra { display: none; }
 	.shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.lanes { grid-template-columns: repeat(var(--of2), minmax(0, 1fr)); }
 }
 @container page (width < 640px) {
 	/* Two lines beside the car: who it was, then its invoice. */
@@ -269,16 +274,12 @@
 
 	.page.outdoors { --under: calc(var(--tabbar-h) + var(--safe-bottom)); min-height: calc(100dvh - var(--safe-top)); }
 	:global(#main):has(:global([data-running-bar])) .page.outdoors { --under: calc(var(--tabbar-h) + var(--safe-bottom) + 80px); }
-	.yard { --wide: max(1000px, 54px + var(--cols) * 230px); min-height: 240px; margin: 40px -14px 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
-	.yard::before { right: auto; width: max(100%, 54px + var(--cols) * 230px); }
-	.yard > header { position: sticky; left: 0; flex-wrap: wrap; gap: 0 10px; width: 100cqw; padding: 2px 14px 0; }
+	.yard { min-height: 240px; margin-top: 42px; }
+	.yard > header { flex-wrap: wrap; gap: 0 10px; }
 	.yard h2 { font-size: 20px; }
-	.bays {
-		grid-template-columns: repeat(var(--cols), 208px);
-		width: max-content;
-		margin: calc(var(--wide) * 0.119 - 27px) 0 0;
-		padding: 0 14px calc(40px + var(--under)) 34px;
-	}
+	.ground { --cars: calc(54px + var(--cols) * 230px); --wide: max(1000px, var(--cars)); margin: -27px -14px 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+	.ground::before { right: auto; width: max(100%, var(--cars)); }
+	.bays { grid-template-columns: repeat(var(--cols), 208px); width: max-content; padding: calc(var(--wide) * 0.119) 14px calc(40px + var(--under)) 34px; }
 
 	.tools { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 16px; }
 	.search { width: auto; }

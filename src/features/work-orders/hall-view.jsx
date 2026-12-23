@@ -58,17 +58,19 @@ function Queue({ entries, today }) {
 								<MakeLogo make={make} />
 							</span>
 						)}
-						<div className={styles.two}>
-							<strong>
-								<RecordLink type={entry.row ? "work-order" : "appointment"} id={entry.id} className={styles.open} aria-label={label} translate="no">
-									{nameOf(entry)}
-								</RecordLink>
-							</strong>
-							<span>{modelOf(entry)}</span>
-						</div>
-						<div className={styles.when}>
-							<strong>{hourOf(entry, today)}</strong>
-							<StatusDot color={state.color}>{state.text}</StatusDot>
+						<div className={styles.lines}>
+							<div>
+								<strong>
+									<RecordLink type={entry.row ? "work-order" : "appointment"} id={entry.id} className={styles.open} aria-label={label} translate="no">
+										{nameOf(entry)}
+									</RecordLink>
+								</strong>
+								<strong>{hourOf(entry, today)}</strong>
+							</div>
+							<div>
+								<span>{modelOf(entry)}</span>
+								<StatusDot color={state.color}>{state.text}</StatusDot>
+							</div>
 						</div>
 					</li>
 				);
@@ -193,16 +195,21 @@ function Yard({ rows, amount, ctx }) {
 				<h2 id="yard">Gata, în parcare</h2>
 				<p>{rows.length ? `${cars(rows.length)} · ${money}` : "nicio mașină"}</p>
 			</header>
-			{rows.length > 0 && (
-				<div className={styles.bays}>
-					{rows.map((row) => (
-						<ParkedCar key={row.id} row={row} ctx={ctx} />
-					))}
-				</div>
-			)}
+			<div className={styles.ground}>
+				{rows.length > 0 && (
+					<div className={styles.bays}>
+						{rows.map((row) => (
+							<ParkedCar key={row.id} row={row} ctx={ctx} />
+						))}
+					</div>
+				)}
+			</div>
 		</section>
 	);
 }
+
+/** How many lanes stand side by side when `most` fit, so that four go two by two rather than three and one. */
+const side = (lanes, most) => Math.ceil(lanes / Math.ceil(lanes / most));
 
 /** `bays`: the shop's lifts. `expected`: today's bookings still to come (expectedToday). */
 export function HallView({ rows, bays, expected, now, ctx }) {
@@ -210,7 +217,7 @@ export function HallView({ rows, bays, expected, now, ctx }) {
 	return (
 		<>
 			{bays.length ? (
-				<div className={styles.lanes} style={{ "--n": bays.length }}>
+				<div className={styles.lanes} style={{ "--n": bays.length, "--of4": side(bays.length, 4), "--of3": side(bays.length, 3), "--of2": side(bays.length, 2) }}>
 					{floor.lanes.map((lane) => (
 						<Lane key={lane.bay.id} lane={lane} floor={floor} now={now} ctx={ctx} />
 					))}
