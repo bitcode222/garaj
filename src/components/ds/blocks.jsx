@@ -128,15 +128,10 @@ export function StatCard({ label, value, note, color, className }) {
 	);
 }
 
-/**
- * Where the owner kept two looks for one page (docs/DESIGN.md §4): a small segmented switch, remembered on this
- * device under `storageKey`. Returns [value, element].
- */
-export function useViewSwitch(storageKey, options) {
-	const values = options.map((option) => option.value);
-	const [value, setValue] = useLocalPreference(storageKey, values[0], values);
-	const element = (
-		<Glass preset="pill" role="radiogroup" aria-label="Cum arată pagina" className="inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10">
+/** The small segmented control that changes how a page looks: [{ value, label, icon }]. */
+export function ViewSwitch({ value, onChange, options, label = "Cum arată pagina" }) {
+	return (
+		<Glass preset="pill" role="radiogroup" aria-label={label} className="inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10">
 			{options.map((option) => {
 				const on = option.value === value;
 				return (
@@ -145,7 +140,7 @@ export function useViewSwitch(storageKey, options) {
 						type="button"
 						role="radio"
 						aria-checked={on}
-						onClick={() => setValue(option.value)}
+						onClick={() => onChange(option.value)}
 						className={cn(
 							"inline-flex h-full items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150",
 							on ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.1)]" : "text-muted-foreground hover:text-foreground",
@@ -158,7 +153,16 @@ export function useViewSwitch(storageKey, options) {
 			})}
 		</Glass>
 	);
-	return [value, element];
+}
+
+/**
+ * Where the owner kept two looks for one page (docs/DESIGN.md §4): a ViewSwitch remembered on this device under
+ * `storageKey`. Returns [value, element].
+ */
+export function useViewSwitch(storageKey, options) {
+	const values = options.map((option) => option.value);
+	const [value, setValue] = useLocalPreference(storageKey, values[0], values);
+	return [value, <ViewSwitch key={storageKey} value={value} onChange={setValue} options={options} />];
 }
 
 /** A keyboard key, as in the sidebar's "⌘K". */

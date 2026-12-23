@@ -1,6 +1,7 @@
 // The words of the Lucrări page: when a car came, when it leaves, how late it is, since when it waits.
 
 import { dayOfInstant, diffDaysISO } from "@/domain/dates";
+import { estimateMessage, readyMessage } from "@/domain/work-order";
 import { fmtDate, fmtTime, plural } from "@/lib/format";
 
 export const cars = (n) => plural(n, "mașină", "mașini");
@@ -33,6 +34,25 @@ export function sinceText(instant, today) {
 	const days = diffDaysISO(dayOfInstant(instant), today);
 	if (days <= 0) return `de la ${fmtTime(instant)}`;
 	return days === 1 ? "de ieri" : `de ${plural(days, "zi", "zile")}`;
+}
+
+/** When something happened: "la 10:45" today, "ieri", "pe 18 dec." */
+export function whenText(instant, today) {
+	const day = dayText(instant, today);
+	return day === "azi" ? `la ${fmtTime(instant)}` : day === "ieri" ? day : `pe ${day}`;
+}
+
+/** What a car that waits for parts waits for, as it was said when it was put aside, else the job's note. */
+export function waitsFor(order) {
+	if (order.status !== "waiting_parts") return "";
+	const said = (order.activity ?? []).findLast((entry) => entry.type === "status" && entry.to === "waiting_parts")?.reason;
+	return String(said || order.notes || "").trim().replace(/\.$/, "");
+}
+
+/** What the "…" of a car writes to its owner: that it is ready, or its estimate. */
+export function messageOf({ order, customer, vehicle }, settings) {
+	if (!customer) return "";
+	return order.status === "ready" ? readyMessage({ customer, vehicle, settings }) : estimateMessage({ order, customer, vehicle, settings });
 }
 
 /** Who has a car and where it stands: "Vlad Marin, Elevator 1", "Nealocată". */

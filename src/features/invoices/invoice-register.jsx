@@ -8,6 +8,7 @@ import { CoverButton, CoverIconButton, MakeTile } from "@/components/ds/car";
 import { Initials } from "@/components/ds/data";
 import { SearchInput } from "@/components/ds/inputs";
 import { useProgressive } from "@/components/ds/list";
+import { RecordLink } from "@/components/ds/record-link";
 import { SwipeRow } from "@/components/ds/swipe-row";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,7 +19,7 @@ import { vehicleName } from "@/domain/vehicle";
 import { contactSwipeActions } from "@/features/common/swipe-actions";
 import { useBeat, useTabMarker } from "@/features/dashboard/today-motion";
 import { AREA, STATE, TONE_COLOR } from "@/lib/colors";
-import { detailHref, useOpenDetail } from "@/lib/detail-mode";
+import { detailHref } from "@/lib/detail-mode";
 import { formatAmount, formatInvoiceNumber, formatMoney, formatPlate, plural } from "@/lib/format";
 import { useMediaQuery } from "@/lib/hooks";
 import { INVOICE_STATE } from "@/lib/labels";
@@ -181,23 +182,11 @@ function stateNote(row, { today, contacts }) {
 
 /** The invoice's number, as the link that covers its whole row or card. */
 function OpenLink({ row, look, currency }) {
-	const openDetail = useOpenDetail();
-	const { invoice } = row;
-	const number = numberOf(invoice);
+	const number = numberOf(row.invoice);
 	return (
-		<Link
-			href={detailHref("invoice", row.id)}
-			prefetch={false}
-			// A plain click opens it as every record opens here (a page, or its sheet); ⌘-click keeps its new tab.
-			onNavigate={(event) => {
-				event.preventDefault();
-				openDetail("invoice", row.id);
-			}}
-			className={styles.open}
-			aria-label={[number, row.name ?? "Fără client", formatMoney(row.gross, currency), look.text].join(", ")}
-		>
+		<RecordLink type="invoice" id={row.id} className={styles.open} aria-label={[number, row.name ?? "Fără client", formatMoney(row.gross, currency), look.text].join(", ")}>
 			{number}
-		</Link>
+		</RecordLink>
 	);
 }
 
