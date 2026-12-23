@@ -86,6 +86,7 @@ export function WorkOrdersPage() {
 	if (!ready || !now) return <WorkOrdersSkeleton />;
 
 	const show = (next) => {
+		if (next === view) return;
 		if (next !== HISTORY.value) setLook(next);
 		writeQuery({ view: next === HISTORY.value ? next : null, stage: null, show: null, q: null });
 	};

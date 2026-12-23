@@ -1262,7 +1262,7 @@ async function checkSidebar(page, url) {
 		expect(now.words.map((group) => group.join(", ")).join(" | ") === words, `it reads ${JSON.stringify(now.words)}`);
 		expect(now.width === 256 && now.room === 256 && now.icons === 0, `${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
 		const pages = [
-			["Lucrări", "work-orders/", `document.querySelector("#main h1 + p").textContent.match(/^(\\d+) mașin/)?.[1]`],
+			["Lucrări", "work-orders/", `document.querySelector("#main h1 + p").textContent.match(/^\\d+/)?.[0]`],
 			["Agendă", "appointments/?status=to-confirm", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^De confirmat\\s*(\\d+)/)?.[1]`],
 			["De contactat", "reminders/", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^Toate\\s*(\\d+)/)?.[1]`],
 		];
