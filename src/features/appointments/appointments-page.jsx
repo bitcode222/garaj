@@ -49,8 +49,8 @@ const PERIOD_LABEL = { upcoming: "Viitoare", today: "Azi", next7: "Următoarele 
 const SORT_LABEL = { time: "După oră", created: "După creare", customer: "După client" };
 const SORTS = Object.keys(SORT_LABEL);
 
-/** The columns from lg: # · when · car · customer · operations · mechanic · status · what to do. */
-const COLS = "lg:grid-cols-[3.5rem_9.5rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_2rem_9rem_8.5rem]";
+/** The columns, where the list has room for them (beside the sidebar): # · when · car · customer · operations · mechanic · status · what to do. */
+const COLS = "@min-[57rem]:grid-cols-[3.5rem_9.5rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_2rem_9rem_8.5rem]";
 
 /** A booking as the calendar's visits are (with its job's stage), so "what the clock says" reads as everywhere else. */
 const asVisit = (a, order) => ({ kind: "booking", appointment: a, order, stage: visitStage(a, order), start: a.start, end: a.end, day: dayOfInstant(a.start) });
@@ -309,8 +309,8 @@ export function AppointmentsPage() {
 					}
 				/>
 			) : (
-				<div className="overflow-clip rounded-xl border bg-card">
-					<div role="row" className={cn("hidden border-b bg-muted/40 px-4 py-2 text-2xs font-medium tracking-wider text-muted-foreground uppercase lg:grid lg:gap-3", COLS)}>
+				<div className="@container overflow-clip rounded-xl border bg-card">
+					<div role="row" className={cn("hidden border-b bg-muted/40 px-4 py-2 text-2xs font-medium tracking-wider text-muted-foreground uppercase @min-[57rem]:grid @min-[57rem]:gap-3", COLS)}>
 						<span>#</span>
 						<span>Când</span>
 						<span>Mașină</span>
@@ -418,10 +418,10 @@ function Row({ appointment: a, now, customer, vehicle, mechanic, order, operatio
 					onClick={(event) => !event.target.closest("button, a, [role=menuitem]") && onOpen()}
 					onKeyDown={(event) => event.target === event.currentTarget && (event.key === "Enter" || event.key === " ") && (event.preventDefault(), onOpen())}
 					aria-label={[a.number != null ? `Programarea #${a.number}` : "Programare", when, car, customer?.name, APPOINTMENT_STATUS[a.status].label, timing?.text].filter(Boolean).join(" · ")}
-					className={cn("grid cursor-pointer gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/60 lg:items-center", COLS, a.status === "cancelled" && "opacity-60")}
+					className={cn("grid cursor-pointer gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/60 @min-[57rem]:items-center", COLS, a.status === "cancelled" && "opacity-60")}
 				>
-					{/* phone and tablet: two lines and the status */}
-					<div className="flex min-w-0 items-start gap-3 lg:hidden">
+					{/* narrow: two lines and the status */}
+					<div className="flex min-w-0 items-start gap-3 @min-[57rem]:hidden">
 						<MakeTile make={vehicle?.make} size={36} />
 						<span className="min-w-0 flex-1">
 							<span className="flex items-baseline justify-between gap-2">
@@ -443,31 +443,31 @@ function Row({ appointment: a, now, customer, vehicle, mechanic, order, operatio
 							)}
 						</span>
 					</div>
-					{/* desktop columns */}
-					<span className="hidden font-mono text-xs text-muted-foreground tabular-nums lg:block">{a.number != null ? `#${a.number}` : "—"}</span>
-					<span className="hidden min-w-0 lg:block">
+					{/* wide: the columns */}
+					<span className="hidden font-mono text-xs text-muted-foreground tabular-nums @min-[57rem]:block">{a.number != null ? `#${a.number}` : "—"}</span>
+					<span className="hidden min-w-0 @min-[57rem]:block">
 						<span className="block font-medium tabular-nums">{when}</span>
 						{timing && <span className={cn("block truncate text-xs", timingClass(timing.mark))}>{timing.text}</span>}
 					</span>
-					<span className="hidden min-w-0 items-center gap-2.5 lg:flex">
+					<span className="hidden min-w-0 items-center gap-2.5 @min-[57rem]:flex">
 						<MakeTile make={vehicle?.make} size={32} />
 						<span className="min-w-0">
 							<span className="block truncate font-medium">{car || "—"}</span>
 							{vehicle?.plate && <PlateTag value={vehicle.plate} className="mt-0.5" />}
 						</span>
 					</span>
-					<span className="hidden min-w-0 lg:block">
+					<span className="hidden min-w-0 @min-[57rem]:block">
 						<span className="block truncate">{customer?.name ?? "—"}</span>
 						{customer?.phone && <span className="block truncate text-xs text-muted-foreground tabular-nums">{customer.phone}</span>}
 					</span>
-					<span className="hidden min-w-0 truncate text-muted-foreground lg:block" title={operations.join(", ")}>
+					<span className="hidden min-w-0 truncate text-muted-foreground @min-[57rem]:block" title={operations.join(", ")}>
 						{operations.join(", ") || a.title || "—"}
 					</span>
-					<span className="hidden lg:block" title={mechanic?.name ?? "Nealocat"}>
+					<span className="hidden @min-[57rem]:block" title={mechanic?.name ?? "Nealocat"}>
 						{mechanic ? <Initials name={mechanic.name} tone={mechanic.color} size="sm" /> : <span className="text-muted-foreground">–</span>}
 					</span>
-					<span className="hidden lg:block">{status}</span>
-					<span className="hidden justify-end lg:flex">{action}</span>
+					<span className="hidden @min-[57rem]:block">{status}</span>
+					<span className="hidden justify-end @min-[57rem]:flex">{action}</span>
 				</div>
 			</SwipeRow>
 		</li>

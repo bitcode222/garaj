@@ -20,10 +20,25 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
 
 ## 2. Shell
 
-Sidebar on the left, 208 px: the shop, search ⌘K, and one compact list (Azi, Atelier, Agendă, then Bani · Oameni și
-mașini · Atelier, set apart by a gap, with no titles, sub-items or recent records). Phosphor icons, outlined and grey; the
-selected one filled in its area colour, under one pane of liquid glass that glides to the picked route (`shell/nav-glide.jsx`). A thin toolbar over the content (back, page actions, the black "Nou").
-Under 700 px the web looks like the iPhone app: tab bar Azi · Atelier · Agendă · Registru · Caută.
+**The sidebar is made of words** ("Cuvinte", the owner's pick of 23 Dec 2026 from https://claude.ai/artifact/781agneA4Jb4N5sWtpZgLc;
+`shell/sidebar.jsx`, its pages in `shell/nav.js`). It replaces the narrow list with an icon and an area colour per row.
+
+- **It lies on the page**, in the page's colour (Facturi's too), with no edge between them; the top bar's line runs on over
+  it (not on Azi, which begins with its sky). 256 px wide, in Manrope.
+- **What is opened all day is big** (25 px): Azi, Lucrări, Agendă, Clienți, Mașini, De contactat. The rest is small under it
+  (15.5 px): Facturi, Rapoarte, Catalog, Pagina publică, Setări. No icons, group titles, sub-items or recent records.
+- **The open page is in full ink**, the others grey; an orange mark at the window's edge slides to the page you pick, at once.
+- **What waits there is a small number** after the word: open jobs, bookings to confirm, and, in red, who is to be contacted.
+  A lock stands by the pages that ask for the PIN.
+- **On top, the shop** and whether it is open now, until when (`src/domain/shop-hours.js`, by the hours in Setări → Program).
+  Its menu has the shop's settings, the demo data and the theme.
+- **Folded** (the button at its foot; kept on the device) it is 72 px of icons, in the same order, a dot for what waits; the
+  word comes out beside the icon under the mouse. A tablet always has the icons, with their names under them.
+- **Its width is `--sidebar-w`** (`globals.css`). What has to know it (the content's padding, the running job's bar) takes it
+  from there, never from a breakpoint: a page's columns have 256 px less than the window.
+
+Over the content, a thin bar with the search (⌘K), the black "Nou" and the account. Under 768 px there is no sidebar and the
+web looks like the iPhone app: tab bar Azi · Lucrări · Agendă · Registru · Caută.
 
 ## 3. Shapes and surfaces
 
@@ -195,7 +210,7 @@ Calendar, the week as a row of days) with the web's cards inside it, a column pe
 | `src/components/ds/glass.jsx` | `Glass` and `useGlass(preset)` (`bar`, `float`, `menu`): liquid glass on a floating surface, off with the device's switch (`garaj.glass`) |
 | `src/components/ds/blocks.jsx` | `PageTitle`, `SectionHeader` (with "›" when it links), `StatusDot`, `KindLabel`, `StatCard`, `useViewSwitch` (the A/B switch, kept per device), `KeyHint` |
 | `src/components/ui/button.jsx` | 32 px buttons (28 small, 40 on touch screens), radius 8; the default is the black one |
-| `src/components/shell/` | Sidebar groups and area colours in `nav.js`; the toolbar with "Nou"; ⌘K; the phone tab bar with Registru and Caută |
+| `src/components/shell/` | The sidebar (`sidebar.jsx`; its pages, for ⌘K too, in `nav.js`); the top bar with "Nou"; ⌘K; the phone tab bar with Registru and Caută |
 
 ## 6. Build plan (one PR each, each one shippable)
 

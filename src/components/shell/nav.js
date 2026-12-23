@@ -4,6 +4,7 @@ import {
 	CalendarDays,
 	CarFront,
 	ChartColumn,
+	Globe,
 	House,
 	LayoutGrid,
 	ReceiptText,
@@ -14,24 +15,24 @@ import {
 	Wrench,
 } from "lucide-react";
 
-import { BellRinging, CalendarDots, CarProfile, ChartBar, GearSix, Package, Receipt, Sun as SunGlyph, UsersThree, Wrench as WrenchGlyph } from "@phosphor-icons/react";
-import { AREA } from "@/lib/colors";
+import { BellRinging, CalendarDots, CarProfile, ChartBar, GearSix, Globe as GlobeGlyph, Package, Receipt, Sun as SunGlyph, UsersThree, Wrench as WrenchGlyph } from "@phosphor-icons/react";
 import { JOBS_LABEL } from "@/lib/labels";
 
-// The side nav (docs/DESIGN.md §2): one short list, its groups set apart only by a gap. `glyph` is its icon (outlined,
-// filled when selected); `icon` is what the phone and the search show. Each item's area colour is on the selected icon.
+// The sidebar (docs/DESIGN.md §2) in its order: what is opened all day, then the rest. `glyph` is the icon the folded
+// sidebar shows (filled for the open page); `icon` is what the phone and the search show.
 // `admin`: an admin area (domain/access.js); the sidebar marks it with a lock until the PIN is typed.
 export const NAV = [
-	{ href: "/", label: "Azi", icon: Sun, glyph: SunGlyph, group: "Operațiuni", area: AREA.azi },
-	{ href: "/work-orders/", label: JOBS_LABEL, icon: Wrench, glyph: WrenchGlyph, group: "Operațiuni", badge: "openOrders", area: AREA.lucrare },
-	{ href: "/calendar/", label: "Agendă", icon: CalendarDays, glyph: CalendarDots, group: "Operațiuni", badge: "toConfirm", area: AREA.programare, matches: ["/calendar", "/appointments"] },
-	{ href: "/invoices/", label: "Facturi", icon: ReceiptText, glyph: Receipt, group: "Bani", area: AREA.factura, admin: "money" },
-	{ href: "/reports/", label: "Rapoarte", icon: ChartColumn, glyph: ChartBar, group: "Bani", area: AREA.rapoarte, admin: "money" },
-	{ href: "/customers/", label: "Clienți", icon: Users, glyph: UsersThree, group: "Oameni și mașini", area: AREA.clienti },
-	{ href: "/vehicles/", label: "Mașini", icon: CarFront, glyph: CarProfile, group: "Oameni și mașini", area: AREA.masini },
-	{ href: "/reminders/", label: "De contactat", icon: BellRing, glyph: BellRinging, group: "Oameni și mașini", badge: "reminders", urgent: true, area: AREA.contact },
-	{ href: "/catalog/", label: "Catalog", icon: Boxes, glyph: Package, group: "Service", area: AREA.catalog },
-	{ href: "/settings/", label: "Setări", icon: Settings, glyph: GearSix, group: "Service", area: AREA.setari, admin: "settings" },
+	{ href: "/", label: "Azi", icon: Sun, glyph: SunGlyph, group: "daily" },
+	{ href: "/work-orders/", label: JOBS_LABEL, icon: Wrench, glyph: WrenchGlyph, group: "daily", badge: "openOrders" },
+	{ href: "/calendar/", label: "Agendă", icon: CalendarDays, glyph: CalendarDots, group: "daily", badge: "toConfirm", matches: ["/calendar", "/appointments"] },
+	{ href: "/customers/", label: "Clienți", icon: Users, glyph: UsersThree, group: "daily" },
+	{ href: "/vehicles/", label: "Mașini", icon: CarFront, glyph: CarProfile, group: "daily" },
+	{ href: "/reminders/", label: "De contactat", icon: BellRing, glyph: BellRinging, group: "daily", badge: "reminders", urgent: true },
+	{ href: "/invoices/", label: "Facturi", icon: ReceiptText, glyph: Receipt, group: "rest", admin: "money" },
+	{ href: "/reports/", label: "Rapoarte", icon: ChartColumn, glyph: ChartBar, group: "rest", admin: "money" },
+	{ href: "/catalog/", label: "Catalog", icon: Boxes, glyph: Package, group: "rest" },
+	{ href: "/storefront/", label: "Pagina publică", icon: Globe, glyph: GlobeGlyph, group: "rest", admin: "storefront" },
+	{ href: "/settings/", label: "Setări", icon: Settings, glyph: GearSix, group: "rest", admin: "settings" },
 ];
 
 /** The phone's tab bar, as the iPhone app's: Azi · Lucrări · Agendă · Registru, and Caută (opens the search). */
@@ -40,7 +41,7 @@ export const TABS = [
 	{ ...NAV[0], icon: House },
 	{ ...NAV[1], icon: Wrench },
 	{ ...NAV[2], icon: CalendarDays, badge: undefined },
-	{ href: "/more/", label: "Registru", icon: LayoutGrid, badge: "reminders", matches: ["/customers", "/vehicles", "/reminders", "/catalog", "/reports", "/settings", "/design", "/more", "/invoices"] },
+	{ href: "/more/", label: "Registru", icon: LayoutGrid, badge: "reminders", matches: ["/customers", "/vehicles", "/reminders", "/catalog", "/reports", "/settings", "/design", "/more", "/invoices", "/storefront"] },
 	{ search: true, label: "Căutare", icon: Search },
 ];
 

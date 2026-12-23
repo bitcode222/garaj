@@ -51,9 +51,10 @@
 	--go-hover: #f4f9ff;
 	--go-ink: #122347;
 }
-/* What is around the page takes its colour too (the same two values): the header, the phone's bar and what is behind its tabs. */
-:global(.light) :global(#main):has(.page) { --background: #fafafa; background: var(--background); }
-:global(.dark) :global(#main):has(.page) { --background: #101218; background: var(--background); }
+/* What is around the page takes its colour too (the same two values): the header, the phone's bar and what is behind its
+   tabs, and the sidebar, which lies on the page. */
+:global(.light) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #fafafa; background: var(--background); }
+:global(.dark) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #101218; background: var(--background); }
 .column {
 	width: min(100% - 64px, 1168px);
 	margin-inline: auto;

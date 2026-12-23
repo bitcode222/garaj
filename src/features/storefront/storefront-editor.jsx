@@ -72,7 +72,7 @@ function Editor({ settings }) {
 					</a>
 				</Button>
 			</PageTitle>
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
 				<div className="min-w-0 space-y-4">
 					<Block title="Textele paginii" description="Primul lucru pe care îl văd clienții.">
 						<Field label="Titlu" hint={left(store.headline, STOREFRONT_LIMITS.headline)}>
