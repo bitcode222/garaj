@@ -314,8 +314,9 @@ export function buildDemoData(today) {
 	const linesFor = (chosen, staffId) => {
 		const lines = [];
 		for (const service of chosen) {
+			const operationId = uid();
 			lines.push({
-				id: uid(),
+				id: operationId,
 				kind: "labor",
 				refId: service.id,
 				description: service.name,
@@ -341,6 +342,7 @@ export function buildDemoData(today) {
 					vatRate: 21,
 					cost: part.cost,
 					staffId: null,
+					operationId,
 				});
 			}
 		}

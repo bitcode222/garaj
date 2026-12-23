@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dateDelta, editableJobDates, setJobDates, visitDates } from "./visit-dates.js";
+import { dateDelta, editableJobDates, setJobDates, visitDates, visitTrip } from "./visit-dates.js";
 
 const at = (hour, day = 20) => new Date(Date.UTC(2026, 10, day, hour)).toISOString();
 const NOW = at(18, 21);
@@ -63,4 +63,19 @@ test("within 15 minutes is on time; beyond it, late or early", () => {
 	assert.deepEqual(dateDelta(at(10), at(9)), { kind: "late", minutes: 60 });
 	assert.deepEqual(dateDelta(at(8), at(9)), { kind: "early", minutes: 60 });
 	assert.equal(dateDelta(null, at(9)), null);
+});
+
+test("a job's stay as a journey: how far along, how long left, late, ready, without a promise", () => {
+	const order = { status: "in_progress", receivedAt: "2026-12-21T08:00:00.000Z", promisedAt: "2026-12-21T12:00:00.000Z" };
+	const trip = (patch, now) => visitTrip({ order: { ...order, ...patch }, now });
+	assert.deepEqual(trip({}, "2026-12-21T09:00:00.000Z"), { arrived: order.receivedAt, exit: order.promisedAt, done: false, progress: 0.25, minutesLeft: 180 });
+	const late = trip({}, "2026-12-21T13:30:00.000Z");
+	assert.equal(late.progress, 1);
+	assert.equal(late.minutesLeft, -90);
+	const ready = trip({ status: "ready", dates: { ready: "2026-12-21T11:00:00.000Z" } }, "2026-12-21T13:30:00.000Z");
+	assert.deepEqual([ready.exit, ready.progress, ready.minutesLeft], ["2026-12-21T11:00:00.000Z", 1, null]);
+	const open = trip({ promisedAt: null }, "2026-12-21T09:00:00.000Z");
+	assert.deepEqual([open.exit, open.progress, open.minutesLeft], [null, 0, null]);
+	// Taken in after its promise already passed.
+	assert.equal(trip({ receivedAt: "2026-12-21T12:30:00.000Z" }, "2026-12-21T12:40:00.000Z").progress, 1);
 });

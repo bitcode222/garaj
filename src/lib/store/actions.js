@@ -277,7 +277,7 @@ export function linesFromOperation(op, { staffId = null } = {}) {
 	const lines = [laborLineFromOperation(op, { id: uid(), vatRate: operationVatRate(op, s.settings.invoicing), staffId })];
 	for (const { partId, qty } of s.services[op.serviceId]?.parts ?? []) {
 		const line = lineFromPart(partId, qty);
-		if (line) lines.push(line);
+		if (line) lines.push({ ...line, operationId: lines[0].id });
 	}
 	return lines;
 }
