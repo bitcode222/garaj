@@ -180,6 +180,16 @@ export function takingsToday(payments, today) {
 }
 
 /**
+ * A job's money with VAT: its total and what is left of it to collect. Both come from its invoice once that is issued,
+ * and from the job's own lines until then.
+ */
+export function jobMoney(order, { invoice = null, payments = [], settings }) {
+	const billed = invoice && invoice.status !== "draft" && invoice.status !== "cancelled" && !invoice.stornoOf;
+	const total = billed ? invoice.totals.gross : orderTotals(order, settings).gross;
+	return { total, left: billed ? Math.max(0, total - sumPayments(payments)) : total };
+}
+
+/**
  * What can still come in today: the cars ready to hand over (what is left on a ready job's issued invoice, or the job's
  * total while it is not invoiced; a paid one is left out) and the other invoices that fall due today. Gross, in bani.
  *   { cars: { count, amount, ids }, invoices: { count, amount, ids }, total }
@@ -192,9 +202,8 @@ export function stillToCollectToday({ workOrders, invoices, paymentsByInvoice, t
 	for (const order of workOrders) {
 		if (order.status !== "ready") continue;
 		const invoice = order.invoiceId ? byId.get(order.invoiceId) : null;
-		const billed = invoice && invoice.status !== "draft" && invoice.status !== "cancelled" && !invoice.stornoOf;
 		if (invoice) counted.add(invoice.id);
-		const amount = billed ? Math.max(0, invoice.totals.gross - sumPayments(paymentsOf(invoice))) : orderTotals(order, settings).gross;
+		const amount = jobMoney(order, { invoice, payments: invoice ? paymentsOf(invoice) : [], settings }).left;
 		if (amount <= 0) continue;
 		cars.count += 1;
 		cars.amount += amount;

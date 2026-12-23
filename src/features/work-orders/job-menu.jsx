@@ -23,9 +23,9 @@ import { JobReasonPanel, nextLabel, useJobMoves } from "./job-state";
  * The "…" on a job's sheet (owner, 20 Nov 2026), as on its card: everything about this job in one menu. Its state
  * (every move the job allows, the next step first and cancelling last, 23 Nov 2026; they ask, name a reason and undo
  * as the job page's do), the visit's other records (booking, invoice, review), writing to the client, the full
- * page, and deleting it while it is still an estimate.
+ * page, and deleting it while it is still an estimate. `label` names the button where a page has one per car.
  */
-export function JobMenu({ order, customer, message, light }) {
+export function JobMenu({ order, customer, message, light, label = "Mai multe" }) {
 	const router = useRouter();
 	const confirm = useConfirm();
 	const walk = useWalk(true);
@@ -70,7 +70,7 @@ export function JobMenu({ order, customer, message, light }) {
 		<>
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<CoverIconButton icon={MoreHorizontal} label="Mai multe" light={light} />
+				<CoverIconButton icon={MoreHorizontal} label={label} light={light} />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-64" data-sheet-menu>
 				{items.length > 0 && (

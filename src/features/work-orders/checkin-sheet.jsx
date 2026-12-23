@@ -24,8 +24,8 @@ import { SheetDepth } from "@/components/ds/sheet";
 import { tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 
-/** "Primire mașină": the 30-second check-in that opens a work order. */
-export default function CheckInSheet({ open, onOpenChange, appointmentId, vehicleId, status = "estimate", centered = false }) {
+/** "Primire mașină": the 30-second check-in that opens a work order. `bayId`: the lift the car goes on, whatever was booked. */
+export default function CheckInSheet({ open, onOpenChange, appointmentId, vehicleId, bayId, status = "estimate", centered = false }) {
 	const router = useRouter();
 	const depth = useContext(SheetDepth);
 	const appointment = useEntity("appointments", appointmentId);
@@ -40,7 +40,7 @@ export default function CheckInSheet({ open, onOpenChange, appointmentId, vehicl
 		fuelLevel: 2,
 		operations: resolveOperations(appointment ?? {}),
 		staffId: appointment?.staffId ?? null,
-		bayId: appointment?.bayId ?? null,
+		bayId: bayId ?? appointment?.bayId ?? null,
 		// Opened from the visit bar's Lucrare it starts the work at once; from its Deviz (and everywhere else), as a Deviz.
 		status,
 	}));

@@ -73,3 +73,20 @@ export function setJobDates(order, patch, { now, by = null, appointment = null }
 	};
 	return appendJobLog(next, changed.map((field) => ({ type: "date_changed", field, from: was[field] ?? null, to: patch[field] })), { now, by });
 }
+
+/**
+ * A job's stay as a journey: when it came in, when it leaves (the moment it was ready, else the promise), how far
+ * along it is (0–1) and the minutes left until the promise (negative when late; null when ready or without one).
+ */
+export function visitTrip({ order, appointment = null, now }) {
+	const { arrived, promised, ready } = visitDates({ order, appointment });
+	const done = FINISHED.includes(order.status);
+	const exit = done ? (ready ?? promised) : promised;
+	if (done) return { arrived, exit, done, progress: 1, minutesLeft: null };
+	if (!promised) return { arrived, exit, done, progress: 0, minutesLeft: null };
+	const at = Date.parse(now);
+	const start = arrived ? Date.parse(arrived) : at;
+	const end = Date.parse(promised);
+	const progress = at >= end ? 1 : Math.max(0, (at - start) / (end - start));
+	return { arrived, exit, done, progress, minutesLeft: Math.round((end - at) / 60_000) };
+}

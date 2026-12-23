@@ -1,19 +1,8 @@
-/* Facturi in Azi's look (features/dashboard: dashboard.module.css, today-section.module.css): its page colours, column,
-   rail and tickets, without its artwork. What is owed stands first, then a register made to be scanned. */
+/* Facturi in Azi's look (ds/azi-page.jsx) and with the pieces of its dashboard: the rail and the tickets, without its
+   artwork. What is owed stands first, then a register made to be scanned. */
 .page {
 	container: page / inline-size;
-	min-height: calc(100dvh - 48px);
 	padding: 30px 0 80px;
-	font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	font-size: 14px;
-	font-weight: 500;
-	line-height: 1.45;
-	letter-spacing: -0.012em;
-	font-variant-numeric: tabular-nums;
-	color: var(--foreground);
-	background: var(--background);
-	--hair: color-mix(in srgb, var(--foreground) 12%, transparent);
-	--dim: color-mix(in srgb, var(--muted-foreground) 90%, var(--foreground));
 	--selected: #315a96;
 	--icon: #77869b;
 	--steel: #315a96;
@@ -27,20 +16,7 @@
 	--gutter: min(5.2cqw, 61px);
 	--stick: 0px;
 }
-:global(.light) .page {
-	--background: #fafafa;
-	--foreground: #1a1b1e;
-	--muted-foreground: #73747c;
-}
 :global(.dark) .page {
-	--background: #101218;
-	--foreground: #f0f3fa;
-	--muted-foreground: #a2a9bb;
-	--card: #1a1e27;
-	--accent: #272d3b;
-	--primary: #dceaff;
-	--primary-foreground: #12213b;
-	--ring: #88bcff;
 	--selected: #9dc5ff;
 	--icon: #94a5bf;
 	--steel: #5b93dd;
@@ -50,18 +26,6 @@
 	--go: #ddecff;
 	--go-hover: #f4f9ff;
 	--go-ink: #122347;
-}
-/* What is around the page takes its colour too (the same two values): the header, the phone's bar and what is behind its
-   tabs, and the sidebar, which lies on the page. */
-:global(.light) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #fafafa; background: var(--background); }
-:global(.dark) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #101218; background: var(--background); }
-.column {
-	width: min(100% - 64px, 1168px);
-	margin-inline: auto;
-}
-.page :is(h1, h2, h3) {
-	font-weight: 620;
-	letter-spacing: -0.025em;
 }
 
 /* ── the head ── */
@@ -523,7 +487,6 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
 	.tab small { font-size: 12px; }
 }
 @container page (width <= 950px) {
-	.column { width: 92%; }
 	.money, .register { --gutter: 3.4cqw; }
 	.money { grid-template-columns: 27% minmax(0, 1fr) 27%; }
 	.register { grid-template-columns: 27% minmax(0, 1fr); }
@@ -642,11 +605,9 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
    a column is one piece (at this size what is owed of it says the register). */
 @media (width < 768px) {
 	.page {
-		min-height: calc(100dvh - var(--safe-top) - var(--tabbar-h) - var(--safe-bottom));
 		padding: 58px 0 24px;
 		--stick: calc(44px + var(--safe-top));
 	}
-	.column { width: calc(100% - 28px); }
 	.head { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	.head > :not(h1) { display: none; }
 	.money {

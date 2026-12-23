@@ -24,7 +24,7 @@ import { queryTokens } from "@/domain/search";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { visitStage, visitTiming } from "@/domain/visit";
 import { fmtDate, fmtHours, fmtNumber, fmtTime, fmtWorkOrder, plural } from "@/lib/format";
-import { useNowMinute } from "@/lib/hooks";
+import { useNowMinute, writeQuery } from "@/lib/hooks";
 import { bookingLook } from "@/lib/record-state";
 import { APPOINTMENT_STATUS } from "@/lib/labels";
 import { useOpenDetail } from "@/lib/detail-mode";
@@ -68,16 +68,6 @@ function undoTo(previous) {
 	};
 }
 
-/** Writes the filters into the address without a navigation (useSearchParams follows the history API). */
-function writeParams(next) {
-	const params = new URLSearchParams(window.location.search);
-	for (const [key, value] of Object.entries(next)) {
-		if (value == null || value === "" || value === DEFAULTS[key]) params.delete(key);
-		else params.set(key, value);
-	}
-	const query = params.toString();
-	window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-}
 const DEFAULTS = { status: "all", period: "upcoming", staff: "all", sort: "time", q: "", from: "", to: "" };
 
 function Picker({ icon: Icon, label, value, options, onChange, disabled, hint }) {
@@ -162,7 +152,7 @@ export function AppointmentsPage() {
 	if (!ready || !now) return <ListPageSkeleton stats rows={8} />;
 
 	const stats = appointmentStats(appointments, { today, now, staff, hours: settings.hours });
-	const set = (next) => writeParams(next);
+	const set = (next) => writeQuery(next, DEFAULTS);
 	const filtered = status !== "all" || period !== "upcoming" || staffFilter !== "all" || deferred;
 	const groups = sort === "time" ? groupByDay(visible) : [{ day: null, items: visible, minutes: 0 }];
 	const staffOptions = [{ value: "all", label: "Toți mecanicii" }, ...staff.map((s) => ({ value: s.id, label: s.name })), { value: "none", label: "Nealocat" }];

@@ -103,7 +103,14 @@ export function orderTotals(order, settings) {
 /** The job's lines as they go on its invoice (new ids; the VAT rate the shop charges). Lines the client refused never do. */
 export function invoiceLinesFromOrder(order, { settings }) {
 	const { vatPayer, vatRate } = settings.invoicing;
-	return order.lines.filter((line) => !line.refused).map((line) => ({ ...line, id: uid(), vatRate: vatPayer ? (line.vatRate ?? vatRate) : 0 }));
+	return order.lines
+		.filter((line) => !line.refused)
+		.map((line) => {
+			const copy = { ...line, id: uid(), vatRate: vatPayer ? (line.vatRate ?? vatRate) : 0 };
+			// It names a line of the job, and the ids here are new.
+			delete copy.operationId;
+			return copy;
+		});
 }
 
 const LINE_FIELDS = ["kind", "refId", "description", "qty", "unit", "unitPrice", "discountPct", "vatRate"];

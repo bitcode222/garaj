@@ -2,7 +2,8 @@ import { divRound, percentOf } from "./money.js";
 
 // A line is shared by work orders and invoices:
 // { id, kind: "labor" | "part" | "fee", refId, description, qty, unit,
-//   unitPrice (bani, net), discountPct, vatRate, cost (bani per unit, parts), staffId }
+//   unitPrice (bani, net), discountPct, vatRate, cost (bani per unit, parts), staffId,
+//   operationId (a job's part: the labor line it was used for, line-parts.js) }
 
 export const LINE_KINDS = ["labor", "part", "fee"];
 

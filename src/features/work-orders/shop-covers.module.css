@@ -1,0 +1,202 @@
+/* The cars of Lucrări, in the look of Azi's covers. Corners nest: a card's 14px less its 8px inset gives the art's 6px.
+   Two text colours only: --ink for what matters, --soft (the ink sunk into the card's colour) for the rest. */
+.card {
+	--base: var(--cover);
+	--soft: color-mix(in srgb, var(--ink) 66%, var(--base));
+	--rule: color-mix(in srgb, var(--ink) 24%, var(--base));
+	container-type: inline-size;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 8px;
+	border-radius: 14px;
+	background: var(--base);
+	color: var(--soft);
+	font-size: 12px;
+	font-weight: 530;
+	line-height: 1.35;
+	letter-spacing: 0;
+}
+:global(.dark) .card { --base: color-mix(in srgb, var(--cover) 84%, #151923); }
+.card :is(strong, time) { font-weight: 620; color: var(--ink); }
+
+/* The plate opens the job, from anywhere on the card; the buttons lie over it. */
+.open { outline: none; }
+.open::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.open:focus-visible::after { outline: 2px solid var(--ring); outline-offset: 2px; }
+.card :is(button, a:not(.open)) { position: relative; }
+
+/* ── the art ── */
+.art {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 158px;
+	padding: 10px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--base) 91%, white);
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; white-space: nowrap; }
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 24px;
+	padding: 0 10px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	font-weight: 600;
+	color: var(--ink);
+	background: linear-gradient(color-mix(in srgb, var(--ink) 22%, transparent), color-mix(in srgb, var(--ink) 11%, transparent));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.pill::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+	box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent);
+}
+.logo { width: 54px; height: 54px; margin-block: -4px; color: var(--ink); transition: transform 180ms ease-out; }
+.wide { width: 70px; height: 70px; margin-block: -12px; }
+span.logo { border-width: 2px; font-size: 22px; } /* a make without a logo: its letter */
+.who { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; }
+.vehicle { flex: none; max-width: 62%; }
+.vehicle > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vehicle strong { font-size: 13px; letter-spacing: 0.03em; }
+.owner {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	min-width: 0;
+	text-align: right;
+}
+
+/* ── the stay ── */
+.trip {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	margin: 0 6px;
+	padding: 12px 0;
+	border-bottom: 1px dashed var(--rule);
+	font-size: 11.5px;
+	white-space: nowrap;
+}
+.stop { display: flex; flex: none; flex-direction: column; }
+.stop:last-child { text-align: right; }
+.stop time { font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; }
+/* The line is level with the big times, its words with the days under them. */
+.route { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+.way { --car: 16px; position: relative; display: block; width: 100%; height: 25px; color: var(--ink); }
+.way::before, .way::after { content: ""; position: absolute; top: calc(50% - 0.75px); height: 1.5px; border-radius: 1px; }
+.way::before { left: 0; width: max(0px, calc((100% - var(--car)) * var(--at) - 4px)); background: currentColor; }
+.way::after { right: 0; width: max(0px, calc((100% - var(--car)) * (1 - var(--at)) - 4px)); background: var(--rule); }
+.way svg {
+	position: absolute;
+	top: calc(50% - var(--car) / 2 - 0.5px);
+	left: calc((100% - var(--car)) * var(--at));
+	width: var(--car);
+	height: var(--car);
+}
+.late { padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--base); font-weight: 690; }
+.mini {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 6px;
+	padding: 9px 0;
+	border-bottom: 1px dashed var(--rule);
+	font-size: 12.5px;
+	white-space: nowrap;
+}
+.mini .way { --car: 14px; flex: 1; width: auto; height: 18px; }
+
+/* ── what is done to it ── */
+.body { display: flex; flex-direction: column; gap: 3px; padding: 11px 6px 0; }
+.operation { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.operation strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	min-width: 0;
+	font-size: 14px;
+	line-height: 1.32;
+	letter-spacing: -0.01em;
+	text-wrap: pretty;
+}
+.one strong { display: block; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.operation > span { flex: none; }
+.more { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pair { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pair > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pair > strong { flex: none; }
+.foot { margin-top: auto; padding: 10px 6px 0; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 6px 4px; color: var(--ink); }
+.card [data-step] { padding-inline: 15px; font-weight: 690; letter-spacing: -0.012em; white-space: nowrap; }
+.card [data-step] + :last-child { flex: none; }
+.actions > :only-child { margin-left: auto; }
+.card :is(:global(.lucide-play), :global(.lucide-pause)) { width: 14px; height: 14px; fill: currentColor; }
+.card [data-step]:hover { filter: brightness(0.96); }
+:global(.dark) .card [data-step] { background: #e8ecf5; color: #141721; }
+
+/* ── the sizes ── */
+.tall { min-height: 372px; }
+
+.short .art { min-height: 100px; }
+.short .logo { width: 42px; height: 42px; margin-block: -2px; }
+.short .wide { width: 56px; height: 56px; margin-block: -12px; }
+.short .body { gap: 4px; }
+.short .actions { margin-top: auto; }
+.reason { display: flex; gap: 5px; font-size: 11.5px; font-weight: 590; letter-spacing: -0.012em; color: var(--ink); }
+.reason svg { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.reason span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+.ticket { container-type: normal; display: grid; grid-template-columns: 68px minmax(0, 1fr) 108px auto; align-items: center; gap: 14px; }
+.stamp { display: grid; place-items: center; height: 64px; border-radius: 6px; background: color-mix(in srgb, var(--base) 91%, white); }
+.ticket .logo { width: 38px; height: 38px; margin: 0; }
+.ticket .wide { width: 48px; height: 48px; }
+.id > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.id strong { font-size: 13px; letter-spacing: 0.03em; }
+.price { padding-left: 14px; border-left: 1px dashed var(--rule); white-space: nowrap; }
+.price > strong { display: block; font-size: 18px; line-height: 1.25; letter-spacing: -0.025em; }
+.go { display: flex; align-items: center; gap: 8px; padding-right: 6px; }
+.go > a { display: none; }
+
+.parked { box-shadow: 0 22px 22px -14px #0009, 0 3px 6px #0003; }
+.parked .art { min-height: 92px; }
+.parked .logo { width: 40px; height: 40px; margin-block: 0; }
+.parked .wide { width: 50px; height: 50px; margin-block: -8px; }
+.owes { padding: 10px 6px 0; }
+.owes strong { font-size: 18px; letter-spacing: -0.025em; white-space: nowrap; }
+.parked .actions { padding-top: 10px; }
+
+/* A ticket has the width of its list, not of the page: less room for the words, then the buttons on their own line. */
+@container (width < 540px) {
+	.ticket { grid-template-columns: 60px minmax(0, 1fr) 104px auto; gap: 11px; }
+	.price { padding-left: 11px; }
+	.go { padding-right: 2px; }
+}
+@container (width < 480px) {
+	.ticket { grid-template-columns: 60px minmax(0, 1fr) 106px; gap: 10px 12px; }
+	.stamp { height: 58px; }
+	.price { padding: 0 6px 0 12px; }
+	.go { grid-column: 1 / -1; padding: 0; }
+	.go > button { flex: 1; justify-content: center; }
+	.go > a { display: inline-flex; }
+}
+/* A lift among many: as Azi's shelf does it. */
+@container (width < 215px) {
+	.trip { gap: 6px; font-size: 10.5px; }
+	.stop time { font-size: 18px; line-height: 1.4; }
+	.card [data-step] { padding-inline: 10px; font-size: 12px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.card:hover .art .logo { transform: scale(1.045); }
+}
