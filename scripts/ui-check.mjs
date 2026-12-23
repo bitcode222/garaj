@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Browser checks for the sidebar, Agendă, the calendar page, and Facturi, the register (docs/DESIGN.md), and for the
-// dashboard (docs/DASHBOARD-CALENDAR.md).
+// Browser checks for the sidebar, Agendă, the calendar page, Facturi, the register, and Lucrări, the cars in the shop
+// (docs/DESIGN.md), and for the dashboard (docs/DASHBOARD-CALENDAR.md).
 // Serves the built app (out/), drives it in headless Chrome over the DevTools
 // protocol with real mouse and key input, and asserts what a user would see.
 //
@@ -34,6 +34,7 @@ const TYPES = {
 	".txt": "text/plain",
 	".svg": "image/svg+xml",
 	".png": "image/png",
+	".webp": "image/webp",
 	".ico": "image/x-icon",
 	".woff2": "font/woff2",
 	".webmanifest": "application/manifest+json",
@@ -1765,6 +1766,162 @@ async function checkInvoicesPhone(page, url) {
 	});
 }
 
+/** Lucrări (docs/DESIGN.md): the cars by stage and by lift, the next step and its undo, the ones that left. */
+const JOBS_READY = `document.querySelectorAll("[role=radio]").length === 3`;
+const jobsLook = (page, label) => page.click(byText("[role=radio]", label), `the look ${label}`);
+
+async function checkJobs(page, url) {
+	const fresh = (name, query, run) =>
+		check(`Lucrări: ${name}`, async () => {
+			await page.goto(`${url}work-orders/${query}`);
+			await page.waitFor(JOBS_READY, "the page", 60000);
+			await sleep(400);
+			await run();
+		});
+	const read = () =>
+		page.eval(`(() => { const job = (el) => new URL(el.href).searchParams.get("id"); return {
+			query: location.search,
+			look: document.querySelector("[role=radio][aria-checked=true]").textContent,
+			said: parseInt(document.querySelector("h1 + p").textContent),
+			jobs: [...document.querySelectorAll('[data-key] a[href*="/work-orders/detail"]')].map(job).sort(),
+			places: Object.fromEntries([...document.querySelectorAll("section:has(h2)")].map((place) => [place.querySelector("h2").textContent, [...place.querySelectorAll("article")].map((car) => car.dataset.key)])),
+			rows: [...document.querySelectorAll("li[data-group]")].map((row) => row.textContent),
+		}; })()`);
+	const stepOf = (car) => q(`[data-key="${car}"] [data-step]`);
+	const undo = () => page.click(q("[data-sonner-toast] button[data-button]"), "Anulează in the toast");
+	const backTo = async (element) => {
+		await page.click(element, "the job");
+		await page.waitFor(`location.pathname.startsWith("/work-orders/detail")`, "the job's page");
+		await page.eval("history.back()");
+		await page.waitFor(JOBS_READY, "the list");
+		await sleep(400);
+		return read();
+	};
+
+	await fresh("Etape and Hală hold the same cars, as many as the head says", "", async () => {
+		await jobsLook(page, "Etape");
+		const stages = await read();
+		await jobsLook(page, "Hală");
+		const hall = await read();
+		expect(stages.said > 0 && stages.jobs.length === stages.said && hall.jobs.join() === stages.jobs.join(), `the head says ${stages.said}, Etape has ${stages.jobs.length}, Hală ${hall.jobs.length}`);
+	});
+	await fresh("the device keeps the look, Istoric is an address", "", async () => {
+		await jobsLook(page, "Istoric");
+		expect((await read()).query === "?view=history", `Istoric is at "${(await read()).query}"`);
+		await page.goto(`${url}work-orders/`);
+		await page.waitFor(JOBS_READY, "the page again");
+		expect((await read()).look === "Hală", `it opened on ${(await read()).look}`);
+		await jobsLook(page, "Etape");
+	});
+	await fresh("the next step takes a waiting car into work, one click takes it back", "", async () => {
+		const car = (await read()).places["Așteaptă"][0];
+		if (!car) skip("no car waits in today's demo data");
+		await page.click(stepOf(car), "its next step");
+		const after = (await read()).places;
+		expect(after["În lucru"].includes(car) && !after["Așteaptă"].includes(car), `it is under ${Object.keys(after).filter((place) => after[place].includes(car))}`);
+		await undo();
+		expect((await read()).places["Așteaptă"][0] === car, "the undo did not put it back where it was");
+	});
+	await fresh("a car leaving without an invoice asks first; once it left, it is in Istoric", "", async () => {
+		const DIALOG = "[role=alertdialog] button";
+		const asks = () => page.waitFor(`${byText(DIALOG, "Renunță")} ? "yes" : document.querySelector("[data-sonner-toast]") && "no"`, "a question or the car gone");
+		for (const car of (await read()).places["De predat"]) {
+			await page.click(stepOf(car), "Predă");
+			if ((await asks()) === "yes") {
+				await page.click(byText(DIALOG, "Renunță"), "Renunță");
+				expect((await read()).places["De predat"].includes(car), "it left after a no");
+				await page.click(stepOf(car), "Predă, again");
+				await asks();
+				await page.click(byText(DIALOG, "Predă fără factură"), "Predă fără factură");
+				expect(!(await read()).jobs.includes(car), "it is still in the shop after a yes");
+				await jobsLook(page, "Istoric");
+				const today = (await read()).rows[0];
+				expect(/Fără factură/.test(today), `the first in Istoric is: ${today}`);
+				await undo();
+				await jobsLook(page, "Etape");
+				expect((await read()).places["De predat"].includes(car), "the undo did not bring it back");
+				return;
+			}
+			await undo();
+		}
+		skip("every finished car has its invoice in today's demo data");
+	});
+	await fresh("a stage is in the address, and a job opened from it comes back to it", "", async () => {
+		await page.click(`[...document.querySelectorAll("[aria-pressed]")].find((el) => el.textContent.startsWith("De predat"))`, "De predat");
+		const only = await read();
+		expect(only.query === "?stage=ready" && Object.keys(only.places).join() === "De predat", `${only.query}: ${Object.keys(only.places).join(", ")}`);
+		const back = await backTo(q("article a"));
+		expect(back.query === only.query && back.jobs.join() === only.jobs.join(), `came back to "${back.query}"`);
+	});
+	await fresh("a car put on a free lift is there, in work, and one click takes it back", "", async () => {
+		await jobsLook(page, "Hală");
+		const free = q('button[aria-label^="Pune o mașină pe"]');
+		if (!(await page.eval(`Boolean(${free})`))) skip("no lift is free in today's demo data");
+		const lift = await page.eval(`${free}.closest("section").getAttribute("aria-label")`);
+		const before = await read();
+		await page.click(free, "Pune o mașină");
+		const car = `[...document.querySelectorAll("[role=menuitem]")].find((el) => !/Programare|Întârzie|Primește/.test(el.textContent))`;
+		if (!(await page.eval(`Boolean(${car})`))) skip("no car waits for a lift in today's demo data");
+		await page.click(car, "a car that waits");
+		const after = await read();
+		expect(after.places[lift].length === 1 && after.jobs.join() === before.jobs.join(), `${lift} has ${after.places[lift].length} cars`);
+		expect((await page.eval(`document.querySelector('section[aria-label="${lift}"] article').textContent`)).includes("În lucru"), "it is not in work");
+		await undo();
+		expect((await read()).places[lift].length === 0, "the undo left it on the lift");
+		await jobsLook(page, "Etape");
+	});
+	await fresh("an invoice's number finds its car in Istoric, and the search is there on the way back", "?view=history", async () => {
+		const number = await page.eval(`[...document.querySelectorAll("li[data-group] span")].map((el) => el.textContent).find((text) => /^[A-Z]+ \\d{3,}$/.test(text))`);
+		await page.click(q('input[aria-label="Caută în istoric"]'), "the search");
+		await page.send("Input.insertText", { text: number });
+		await sleep(500);
+		const found = await read();
+		expect(found.rows.length > 0 && found.rows.every((row) => row.includes(number)), `${number} finds ${found.rows.length}: ${found.rows.slice(0, 3).join(" | ")}`);
+		const back = await backTo(q("li[data-group] a"));
+		expect(back.query === found.query && back.rows.length === found.rows.length, `left "${found.query}", came back to "${back.query}" with ${back.rows.length} rows`);
+	});
+}
+
+async function checkJobsPhone(page, url) {
+	await check("phone, Lucrări: nothing wider than the screen and every target 44 px, in each look", async () => {
+		await page.goto(`${url}work-orders/`);
+		await page.waitFor(JOBS_READY, "the page", 60000);
+		for (const label of ["Hală", "Istoric", "Etape"]) {
+			await jobsLook(page, label);
+			await sleep(400);
+			// What a finger hits 21 px above and under the middle of each target, not how tall it is drawn.
+			const seen = await page.eval(`(() => {
+				const targets = [...document.querySelectorAll('[role=radio], [aria-pressed], article button, article a[href^="tel:"], [aria-label="Caută în istoric"], section button, li[data-key], li[data-group]:nth-child(-n + 3)')].filter((el) => el.offsetParent);
+				const small = targets.filter((el) => {
+					el.scrollIntoView({ block: "center", inline: "center" });
+					const r = el.getBoundingClientRect();
+					return ![-21, 21].every((away) => el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + away)));
+				});
+				scrollTo(0, 0);
+				return { targets: targets.length, small: small.map((el) => el.getAttribute("aria-label") ?? el.textContent.slice(0, 40)), overflow: document.documentElement.scrollWidth - innerWidth };
+			})()`);
+			expect(seen.targets > 5 && !seen.small.length && seen.overflow <= 0, `${label}: ${JSON.stringify(seen)}`);
+		}
+	});
+	await check("phone, Lucrări: a swipe brings the next lift to the edge and leaves the page where it is", async () => {
+		await jobsLook(page, "Hală");
+		const lanes = () => page.eval(`[...document.querySelectorAll("section[aria-label]")].map((lane) => Math.round(lane.getBoundingClientRect().left))`);
+		const before = await lanes();
+		if (before.length < 3) skip("too few lifts in today's demo data");
+		const from = await page.eval(`(() => { const r = document.querySelector("section[aria-label] h2").getBoundingClientRect(); return { x: innerWidth * 0.8, y: r.top + r.height / 2 }; })()`);
+		await page.touch("touchStart", from);
+		for (let step = 1; step <= 10; step++) {
+			await page.touch("touchMove", { x: from.x - step * 22, y: from.y });
+			await sleep(20);
+		}
+		await page.touch("touchEnd");
+		await sleep(900);
+		const after = await lanes();
+		expect(after[1] === before[0] && (await page.eval("scrollY")) === 0, `the lifts stood at ${before.join(", ")} and stand at ${after.join(", ")}`);
+		await jobsLook(page, "Etape");
+	});
+}
+
 /** The same shop at 15:45: cars booked for earlier that have not arrived are late. */
 async function checkAfternoon(page) {
 	await check("a booked car that has not arrived a quarter of an hour on is marked late", async () => {
@@ -1963,6 +2120,17 @@ try {
 	const pocketRegister = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
 	await checkInvoicesPhone(pocketRegister, url);
 	pocketRegister.close();
+
+	console.log("Lucrări, desktop 1440 × 900");
+	const shop = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkJobs(shop, url);
+	await check("Lucrări: no script errors on the page", async () => expect(shop.errors.length === 0, shop.errors.join("\n      ")));
+	shop.close();
+
+	console.log("Lucrări, phone 430 × 932");
+	const pocketShop = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
+	await checkJobsPhone(pocketShop, url);
+	pocketShop.close();
 
 	console.log("Dashboard calendar, desktop 1440 × 900");
 	const desktop = await Page.open(port, { width: 1440, height: 900, clockOffset });

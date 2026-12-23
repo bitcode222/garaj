@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal, Pause, Phone, Play, Plus, Rows3, Search, Columns3 } from "lucide-react";
+import { LayoutGrid, MoreHorizontal, Pause, Phone, Play, Plus, Rows3, Search } from "lucide-react";
 import { CarCover, CarHeader, CoverButton, CoverIconButton, MakeArt, MakeTile } from "@/components/ds/car";
 import { KeyHint, KindLabel, PageTitle, SectionHeader, StatCard, StatusDot, useViewSwitch } from "@/components/ds/blocks";
 import { Page } from "@/components/ds/page";
@@ -60,8 +60,8 @@ function Block({ title, subtitle, children }) {
 
 export function DesignPage() {
 	const [view, viewSwitch] = useViewSwitch("garaj.design.view", [
-		{ value: "a", label: "Etape", icon: Rows3 },
-		{ value: "b", label: "Tablă", icon: Columns3 },
+		{ value: "a", label: "Tabel", icon: Rows3 },
+		{ value: "b", label: "Plăci", icon: LayoutGrid },
 	]);
 	return (
 		<Page className="space-y-10">
@@ -124,7 +124,7 @@ export function DesignPage() {
 						<Search className="size-3.5" aria-hidden /> Caută <KeyHint>⌘K</KeyHint>
 					</span>
 					{viewSwitch}
-					<span className="text-xs text-muted-foreground">(comutatorul ține minte: {view === "a" ? "Etape" : "Tablă"})</span>
+					<span className="text-xs text-muted-foreground">(comutatorul ține minte: {view === "a" ? "Tabel" : "Plăci"})</span>
 				</div>
 				<div className="flex flex-wrap items-center gap-4">
 					<StatusDot color={STATE.ok}>Plătită</StatusDot>
