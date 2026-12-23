@@ -3,11 +3,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { FilePlus2, LayoutGrid, Plus, Rows3 } from "lucide-react";
+import { AziPage } from "@/components/ds/azi-page";
 import { useViewSwitch } from "@/components/ds/blocks";
 import { NavIcon, PHONE, PhoneNavBar } from "@/components/ds/nav-bar";
 import { INVOICE_AGES, INVOICE_SORTS, INVOICE_VIEWS, invoiceRows, invoiceSearch, listInvoices } from "@/domain/invoice-list";
 import { plural } from "@/lib/format";
-import { useMediaQuery } from "@/lib/hooks";
+import { useMediaQuery, writeQuery } from "@/lib/hooks";
 import { createInvoiceDraft } from "@/lib/store/actions";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectInvoicesSorted, selectPaymentsByInvoice } from "@/lib/store/selectors";
@@ -39,16 +40,7 @@ function readChosen(params) {
 	);
 }
 
-/** Writes the choices into the address without a navigation (useSearchParams follows the history API). */
-function writeChosen(changes) {
-	const params = new URLSearchParams(window.location.search);
-	for (const [key, value] of Object.entries(changes)) {
-		if (!value || value === DEFAULTS[key]) params.delete(key);
-		else params.set(key, value);
-	}
-	const query = params.toString();
-	window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
-}
+const writeChosen = (changes) => writeQuery(changes, DEFAULTS);
 
 export function InvoicesPage() {
 	const ready = useIsReady();
@@ -110,35 +102,33 @@ export function InvoicesPage() {
 					}
 				/>
 			)}
-			<div className={styles.page}>
-				<div className={styles.column}>
-					<header className={styles.head}>
-						<h1>Facturi</h1>
-						<p>
-							{plural(rows.length, "document", "documente")} · seria {series}
-						</p>
-						<div className={styles.headActions}>
-							{lookSwitch}
-							<button type="button" className={styles.go} onClick={newInvoice}>
-								<FilePlus2 aria-hidden /> Factură nouă
-							</button>
-						</div>
-					</header>
-					<InvoiceMoney
-						rows={rows}
-						payments={payments}
-						today={today}
-						currency={settings.currency}
-						year={year}
-						month={month}
-						age={age}
-						onYear={(next) => writeChosen({ year: next, month: null })}
-						onMonth={(next) => writeChosen({ month: next === month ? null : next })}
-						onAge={chooseAge}
-					/>
-					<InvoiceRegister ref={register} list={list} chosen={chosen} onChoose={writeChosen} query={query} onQuery={search} look={phone ? "table" : look} today={today} onNew={newInvoice} />
-				</div>
-			</div>
+			<AziPage className={styles.page}>
+				<header className={styles.head}>
+					<h1>Facturi</h1>
+					<p>
+						{plural(rows.length, "document", "documente")} · seria {series}
+					</p>
+					<div className={styles.headActions}>
+						{lookSwitch}
+						<button type="button" className={styles.go} onClick={newInvoice}>
+							<FilePlus2 aria-hidden /> Factură nouă
+						</button>
+					</div>
+				</header>
+				<InvoiceMoney
+					rows={rows}
+					payments={payments}
+					today={today}
+					currency={settings.currency}
+					year={year}
+					month={month}
+					age={age}
+					onYear={(next) => writeChosen({ year: next, month: null })}
+					onMonth={(next) => writeChosen({ month: next === month ? null : next })}
+					onAge={chooseAge}
+				/>
+				<InvoiceRegister ref={register} list={list} chosen={chosen} onChoose={writeChosen} query={query} onQuery={search} look={phone ? "table" : look} today={today} onNew={newInvoice} />
+			</AziPage>
 		</>
 	);
 }

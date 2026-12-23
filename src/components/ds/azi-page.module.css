@@ -1,0 +1,51 @@
+/* A page in Azi's look (docs/DESIGN.md §4): Azi's colours, type and column. What stands on it and the room around it
+   are the page's own; one that asks how wide it is names the container in its own stylesheet (`container-name`). */
+.page {
+	container-type: inline-size;
+	min-height: calc(100dvh - 48px);
+	font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.45;
+	letter-spacing: -0.012em;
+	font-variant-numeric: tabular-nums;
+	color: var(--foreground);
+	background: var(--background);
+	--hair: color-mix(in srgb, var(--foreground) 12%, transparent);
+	--dim: color-mix(in srgb, var(--muted-foreground) 90%, var(--foreground));
+}
+:global(.light) .page {
+	--background: #fafafa;
+	--foreground: #1a1b1e;
+	--muted-foreground: #73747c;
+}
+:global(.dark) .page {
+	--background: #101218;
+	--foreground: #f0f3fa;
+	--muted-foreground: #a2a9bb;
+	--card: #1a1e27;
+	--accent: #272d3b;
+	--primary: #dceaff;
+	--primary-foreground: #12213b;
+	--ring: #88bcff;
+}
+/* What is around the page takes its colour too (the same two values): the header, the phone's bar and what is behind its
+   tabs, and the sidebar, which lies on the page. */
+:global(.light) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #fafafa; background: var(--background); }
+:global(.dark) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #101218; background: var(--background); }
+.page :is(h1, h2, h3) {
+	font-weight: 620;
+	letter-spacing: -0.025em;
+}
+
+.column {
+	width: min(100% - 64px, 1168px);
+	margin-inline: auto;
+}
+@container (width <= 950px) {
+	.column { width: 92%; }
+}
+@media (width < 768px) {
+	.page { min-height: calc(100dvh - var(--safe-top) - var(--tabbar-h) - var(--safe-bottom)); }
+	.column { width: calc(100% - 28px); }
+}

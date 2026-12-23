@@ -8,6 +8,17 @@ export function useQueryId() {
 	return useSearchParams().get("id");
 }
 
+/** Writes choices into the address without a navigation (useSearchParams follows the history API). One with no value, or with its value in `defaults`, is left out. */
+export function writeQuery(changes, defaults = {}) {
+	const params = new URLSearchParams(window.location.search);
+	for (const [key, value] of Object.entries(changes)) {
+		if (!value || value === defaults[key]) params.delete(key);
+		else params.set(key, value);
+	}
+	const query = params.toString();
+	window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+}
+
 const noopSubscribe = () => () => {};
 
 /** False during server render and hydration, true after — without an effect + setState. */

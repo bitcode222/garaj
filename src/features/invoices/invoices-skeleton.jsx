@@ -1,3 +1,4 @@
+import { AziPage } from "@/components/ds/azi-page";
 import { PhoneNavBar } from "@/components/ds/nav-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -14,42 +15,40 @@ export function InvoicesSkeleton() {
 	return (
 		<>
 			<PhoneNavBar title="Facturi" collapsed actions={null} />
-			<div className={styles.page} aria-busy="true">
-				<div className={styles.column}>
-					<div className={styles.head}>
-						<Skeleton className="h-7 w-60" />
-					</div>
-					<div className={styles.money}>
-						{Object.entries(DETAIL).map(([block, detail]) => (
-							<div key={block} className={cn(styles.block, styles[block])}>
-								<div className={styles.caption}>
-									<Skeleton className="h-3.5 w-32" />
-								</div>
-								<div className={styles.figure}>
-									<Skeleton className="my-[0.15em] h-[0.9em] w-32" />
-								</div>
-								<div className={cn(styles.note, block === "owed" && "max-md:self-end")}>
-									<Skeleton className="h-3 w-36" />
-								</div>
-								<Skeleton className={detail} />
+			<AziPage className={styles.page} aria-busy="true">
+				<div className={styles.head}>
+					<Skeleton className="h-7 w-60" />
+				</div>
+				<div className={styles.money}>
+					{Object.entries(DETAIL).map(([block, detail]) => (
+						<div key={block} className={cn(styles.block, styles[block])}>
+							<div className={styles.caption}>
+								<Skeleton className="h-3.5 w-32" />
 							</div>
-						))}
-					</div>
-					<div className={styles.register}>
-						<div className={styles.rail}>
-							<Skeleton className={cn(styles.search, "h-9 pointer-coarse:h-11")} />
-							<Skeleton className="h-79 max-[860px]:mb-5 max-[860px]:h-11 max-md:mb-1.5" />
-						</div>
-						<div className={styles.panel}>
-							<div className={styles.heading}>
-								<Skeleton className="h-7 w-64" />
+							<div className={styles.figure}>
+								<Skeleton className="my-[0.15em] h-[0.9em] w-32" />
 							</div>
-							<div className={styles.columns} />
-							<Skeleton className="h-[34rem] rounded-[14px]" />
+							<div className={cn(styles.note, block === "owed" && "max-md:self-end")}>
+								<Skeleton className="h-3 w-36" />
+							</div>
+							<Skeleton className={detail} />
 						</div>
+					))}
+				</div>
+				<div className={styles.register}>
+					<div className={styles.rail}>
+						<Skeleton className={cn(styles.search, "h-9 pointer-coarse:h-11")} />
+						<Skeleton className="h-79 max-[860px]:mb-5 max-[860px]:h-11 max-md:mb-1.5" />
+					</div>
+					<div className={styles.panel}>
+						<div className={styles.heading}>
+							<Skeleton className="h-7 w-64" />
+						</div>
+						<div className={styles.columns} />
+						<Skeleton className="h-[34rem] rounded-[14px]" />
 					</div>
 				</div>
-			</div>
+			</AziPage>
 		</>
 	);
 }
