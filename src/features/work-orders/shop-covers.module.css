@@ -179,7 +179,7 @@ span.logo { border-width: 2px; font-size: 22px; } /* a make without a logo: its 
 
 /* A ticket has the width of its list, not of the page: less room for the words, then the buttons on their own line. */
 @container (width < 540px) {
-	.ticket { grid-template-columns: 60px minmax(0, 1fr) 100px auto; gap: 11px; }
+	.ticket { grid-template-columns: 60px minmax(0, 1fr) 104px auto; gap: 11px; }
 	.price { padding-left: 11px; }
 	.go { padding-right: 2px; }
 }

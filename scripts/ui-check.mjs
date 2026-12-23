@@ -1262,7 +1262,7 @@ async function checkSidebar(page, url) {
 		expect(now.words.map((group) => group.join(", ")).join(" | ") === words, `it reads ${JSON.stringify(now.words)}`);
 		expect(now.width === 256 && now.room === 256 && now.icons === 0, `${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
 		const pages = [
-			["Lucrări", "work-orders/", `document.querySelector("#main").innerText.match(/(\\d+) lucrări deschise/)?.[1]`],
+			["Lucrări", "work-orders/", `document.querySelector("#main h1 + p").textContent.match(/^(\\d+) mașin/)?.[1]`],
 			["Agendă", "appointments/?status=to-confirm", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^De confirmat\\s*(\\d+)/)?.[1]`],
 			["De contactat", "reminders/", `document.querySelector("#main [aria-pressed=true]").textContent.match(/^Toate\\s*(\\d+)/)?.[1]`],
 		];
@@ -1324,11 +1324,14 @@ async function checkSidebar(page, url) {
 		}
 	});
 	await fresh("it has the colour of the page it lies on", "customers/", async () => {
-		const plain = (await read()).colours;
+		const seen = { Clienți: (await read()).colours };
 		await page.goto(`${url}invoices/`);
 		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoices", 20000);
-		const invoices = (await read()).colours;
-		expect(plain[0] === plain[1] && invoices[0] === invoices[1], `Clienți: ${plain.join(" and ")}; Facturi: ${invoices.join(" and ")}`);
+		seen.Facturi = (await read()).colours;
+		await page.goto(`${url}work-orders/`);
+		await page.waitFor(`Boolean(document.querySelector("#main article"))`, "the cars in the shop", 20000);
+		seen.Lucrări = (await read()).colours;
+		expect(Object.values(seen).every(([side, main]) => side === main), JSON.stringify(seen));
 	});
 	await fresh("a tablet has the icons with their names under them; a phone has no sidebar", "customers/", async () => {
 		await page.resize(820, 1180);
