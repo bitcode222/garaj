@@ -175,8 +175,9 @@ export function Segmented({ value, onValueChange, options, collapse = false, cla
 }
 
 /**
- * Horizontally scrolling single-select pills with counts. An option's `tone` is its dot (`outline`: an empty ring, for
- * what is only planned); `onPoint` hears the mouse over an option (its value, then null). A finger reaches 44 px.
+ * Horizontally scrolling single-select pills with counts. An option's `tone` is its dot (`color`: any CSS colour;
+ * `outline`: an empty ring, for what is only planned); `onPoint` hears the mouse over an option (its value, then null).
+ * A finger reaches 44 px.
  */
 export function FilterChips({ value, onChange, options, onPoint, label, className }) {
 	return (
@@ -197,7 +198,11 @@ export function FilterChips({ value, onChange, options, onPoint, label, classNam
 							active ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground",
 						)}
 					>
-						{option.outline ? <span className="size-2 shrink-0 rounded-full border-[1.5px] border-current opacity-70" aria-hidden /> : option.tone && <span className={cn("size-2 rounded-full", toneOf(option.tone).solid)} aria-hidden />}
+						{option.outline ? (
+							<span className="size-2 shrink-0 rounded-full border-[1.5px] border-current opacity-70" aria-hidden />
+						) : (
+							(option.color || option.tone) && <span className={cn("size-2 rounded-full", !option.color && toneOf(option.tone).solid)} style={{ background: option.color }} aria-hidden />
+						)}
 						{option.label}
 						{option.count != null && <span className={cn("tabular-nums", active ? "opacity-70" : "opacity-60")}>{option.count}</span>}
 					</button>

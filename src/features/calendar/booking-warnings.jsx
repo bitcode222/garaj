@@ -78,21 +78,6 @@ export function alertSummary(alert) {
 	return `Atenție: ${alert.list.map((w) => SHORT[w.kind]?.(w) ?? w.kind).join("; ")}`;
 }
 
-/** The card's small sign at the end of its top line: the clock for a car that is not here, the triangle otherwise. */
-export function AlertSign({ alert, className }) {
-	if (!alert || alert.severity === "info") return null;
-	const Icon = alert.list[0].kind === "late" || alert.list[0].kind === "missed" ? Clock : TriangleAlert;
-	// A small solid badge with a rim in the card's colour: it reads on the white blocks and on a sheet.
-	return (
-		<span aria-hidden data-alert={alert.severity} className={cn("inline-flex size-3.5 shrink-0 items-center justify-center rounded-full ring-1 ring-card", tone(SEVERITY_TONE[alert.severity]).vivid, className)}>
-			<Icon className="size-2.5" strokeWidth={2.5} />
-		</span>
-	);
-}
-
-/** The outline a card gets for its most severe warning (nothing for info). */
-export const alertOutline = (alert) => (alert && alert.severity !== "info" ? cn("outline-2 outline-offset-[-2px]", tone(SEVERITY_TONE[alert.severity]).outline) : null);
-
 const dayWord = (instant, today) => {
 	const day = dayOfInstant(instant);
 	if (day === today) return "azi";
@@ -254,7 +239,7 @@ function fixMaker({ appointment, order, data, now, onPanel, inJob }) {
 /**
  * The words (title, detail lines) and the buttons for each warning of a booking or a job.
  * `onPanel(name)` opens a panel of the booking's sheet (reschedule · no_show); without it (the
- * hover card) the sheet opens on that panel. `inJob`: shown in the job's own sheet (no "Vezi lucrarea").
+ * calendar's details) the sheet opens on that panel. `inJob`: shown in the job's own sheet (no "Vezi lucrarea").
  */
 function describe(warnings, { appointment, order, data, now, onPanel, inJob }) {
 	const { staff, bays } = data;
@@ -322,7 +307,7 @@ function describe(warnings, { appointment, order, data, now, onPanel, inJob }) {
 
 /**
  * One fix as a button (a link for a call or a message). `variant` and `size` as Button's; `onDone`
- * runs after it (the hover card closes).
+ * runs after it (the calendar's details close).
  */
 export function FixButton({ fix, variant = "outline", size = "sm", onDone, className }) {
 	const Icon = fix.icon;
@@ -355,7 +340,7 @@ export function FixButton({ fix, variant = "outline", size = "sm", onDone, class
 	);
 }
 
-/** The list itself: one tinted box per warning (sheet), or compact lines (hover card). */
+/** The list itself: one tinted box per warning (`size` "sheet"), or compact ones ("peek", the calendar's details). */
 export function WarningItems({ items, size, onDone, more = 0, className }) {
 	if (!items.length) return null;
 	const compact = size === "peek";
@@ -412,17 +397,6 @@ export function useBookingWarnings(appointment, { onPanel } = {}) {
 	});
 	const context = { appointment, order, data, now, onPanel, inJob: false };
 	return { warnings, items: describe(warnings, context), fixOf: fixMaker(context), order };
-}
-
-/**
- * A booking's warnings, worded, with their fixes. `size`: "sheet" (full, 44 px buttons on the
- * phone) or "peek" (the hover card: compact, at most `limit`). `onPanel` opens a panel of the
- * booking's sheet; `onDone` runs after a fix (the hover card closes).
- */
-export function BookingWarnings({ appointment, size = "sheet", limit = Infinity, onPanel, onDone, className }) {
-	const { items } = useBookingWarnings(appointment, { onPanel });
-	if (!appointment) return null;
-	return <WarningItems items={items.slice(0, limit)} more={Math.max(0, items.length - limit)} size={size} onDone={onDone} className={className} />;
 }
 
 /** A job's warnings (ready but not collected, waiting for parts, an estimate not approved, past its booking), in its sheet. */

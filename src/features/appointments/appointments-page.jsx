@@ -38,7 +38,7 @@ import { contactSwipeActions } from "@/features/common/swipe-actions";
 import { APPOINTMENT_ACTIONS, quickMoveAppointment } from "@/features/calendar/status";
 import { atMinute } from "@/features/calendar/utils";
 import { timingClass, timingText } from "@/features/dashboard/visit-ui";
-import { ProgramariSwitch } from "./programari-switch";
+import { AgendaSwitch } from "./agenda-switch";
 import { PhoneAppointments } from "./phone-appointments";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
@@ -219,7 +219,7 @@ export function AppointmentsPage() {
 	return (
 		<Page>
 			<PageTitle title="Toate programările" subtitle={plural(result.counts.all ?? 0, "programare", "programări") + ` · ${PERIOD_LABEL[period].toLowerCase()}`} className="mb-6">
-				<ProgramariSwitch current="/appointments/" className="max-sm:w-full" />
+				<AgendaSwitch value="list" className="max-sm:w-full" />
 				<Button onClick={() => openSheet("appointment")} className="max-md:hidden">
 					<CalendarPlus /> Programare nouă
 				</Button>

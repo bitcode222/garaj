@@ -51,9 +51,9 @@ function Group({ title, first = false, children }) {
 /**
  * The booking's form, in the order of its sheet (docs/APPOINTMENT-SHEET.md, A6): who comes, what is done,
  * when, who does it, notes; a summary of the whole booking in the footer.
- * `start` (and `end`, when the interval was drawn on a calendar) and `staffId` prefill a new booking.
+ * `start` (and `end`, when the interval was drawn on a calendar), `staffId` and `bayId` prefill a new booking.
  */
-export default function AppointmentSheet({ open, onOpenChange, id, start, end, staffId, vehicleId }) {
+export default function AppointmentSheet({ open, onOpenChange, id, start, end, staffId, bayId, vehicleId }) {
 	const confirm = useConfirm();
 	const settings = useSettings();
 	const existing = useEntity("appointments", id);
@@ -76,7 +76,7 @@ export default function AppointmentSheet({ open, onOpenChange, id, start, end, s
 			time: startISO ? fmtTime(startISO) : nextSlot(settings),
 			duration,
 			staffId: base.staffId ?? staffId ?? null,
-			bayId: base.bayId ?? null,
+			bayId: base.bayId ?? bayId ?? null,
 		};
 	});
 	const [touched, setTouched] = useState(false);
