@@ -1721,44 +1721,27 @@ async function checkInvoices(page, url) {
 }
 
 async function checkInvoicesPhone(page, url) {
-	const open = async (query = "") => {
-		await page.goto(`${url}invoices/${query}`);
-		await page.waitFor(`Boolean(document.querySelector("#invoices-panel li"))`, "the invoices", 60000);
+	const open = async () => {
+		await page.goto(`${url}invoices/`);
+		await page.waitFor(`Boolean(document.querySelector("#main li")) && document.querySelector("#main").innerText.includes("GRJ")`, "the invoices", 60000);
 		await sleep(400);
 	};
-	await check("phone, Registru facturi: nothing wider than the screen, targets of 44 px", async () => {
+	await check("phone, Registru facturi: the iPhone's list, nothing wider than the screen", async () => {
 		await open();
-		const seen = await page.eval(`(() => { const targets = [...document.querySelectorAll('[role=tab], [aria-label="De încasat, după întârziere"] button:not(:disabled), [aria-label="Caută o factură"], [aria-label="Ordonează"], #invoices-panel li')].filter((el) => el.offsetParent).map((el) => Math.round(el.getBoundingClientRect().height)); return { targets: targets.length, smallest: Math.min(...targets), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
-		expect(seen.targets > 8 && seen.smallest >= 44 && seen.overflow <= 0, JSON.stringify(seen));
+		const seen = await page.eval(`({ list: [...document.querySelectorAll("#main button")].some((b) => b.textContent.startsWith("Neîncasate")), register: Boolean(document.querySelector("#invoices-panel")), overflow: document.documentElement.scrollWidth - innerWidth })`);
+		expect(seen.list && !seen.register && seen.overflow <= 0, JSON.stringify(seen));
 	});
-	await check("phone, Registru facturi: a month changes the figures in place; how late goes down to its invoices", async () => {
-		const tap = async (element) => {
-			const point = await page.eval(`(() => { const r = document.querySelector(${JSON.stringify(element)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-			await page.touch("touchStart", point);
-			await sleep(40);
-			await page.touch("touchEnd");
-			await sleep(1000);
-			return page.eval(`({ y: scrollY, query: location.search, billed: [...document.querySelectorAll('[aria-label="Bani"] h2')].map((h) => h.textContent)[1], list: document.querySelector('[aria-label="Registrul facturilor"]').getBoundingClientRect().top })`);
-		};
+	await check("phone, Registru facturi: the list opens with a draft in it", async () => {
 		await open();
-		const before = await page.eval(`document.querySelectorAll('[aria-label="Bani"] h2')[1].textContent`);
-		const month = await tap('[aria-label="Facturat pe luni"] button:nth-child(10)');
-		expect(month.y === 0 && month.billed !== before && month.query.includes("month="), `scrolled to ${month.y}, "${before}" became "${month.billed}"`);
-		await open();
-		const term = await tap('[aria-label="De încasat, după întârziere"] button:nth-child(1)');
-		expect(term.query === "?view=due&age=current" && term.list < 120, `${term.query}: the list is at ${Math.round(term.list)}px`);
-	});
-	await check("phone, Registru facturi: a draft started from here is in the list", async () => {
-		await open();
-		await page.click(q('[data-nav-bar] button[aria-label="Factură nouă"]'), "+ in the nav row");
+		await page.click(q('button[aria-label="Factură nouă"]'), "+ in the nav row");
 		await page.waitFor(`location.pathname.startsWith("/invoices/detail")`, "the draft", 20000);
 		await sleep(600);
-		await open("?view=draft");
-		expect((await page.eval(`document.querySelector("#invoices-panel li").textContent`)).includes("Ciornă"), "the draft is not in the list");
+		await open();
+		expect((await page.eval(`document.querySelector("#main li").textContent`)).includes("Ciornă"), "the draft is not the first in the list");
 	});
 	await check("phone, Registru facturi: a full swipe to the right collects", async () => {
-		await open("?view=due");
-		const from = await page.eval(`(() => { const row = document.querySelector("#invoices-panel li"); row.scrollIntoView({ block: "center" }); const r = row.getBoundingClientRect(); return { x: r.left + 50, y: r.top + r.height / 2, number: row.querySelector("a").textContent }; })()`);
+		await open();
+		const from = await page.eval(`(() => { const row = [...document.querySelectorAll("#main li")].find((li) => li.textContent.includes("scadentă")); row.scrollIntoView({ block: "center" }); const r = row.getBoundingClientRect(); return { x: r.left + 50, y: r.top + r.height / 2, number: row.textContent.match(/GRJ \\d{4}/)[0] }; })()`);
 		await page.touch("touchStart", from);
 		for (let step = 1; step <= 10; step++) {
 			await page.touch("touchMove", { x: from.x + step * 26, y: from.y });

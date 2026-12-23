@@ -3,28 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowUpDown, Car, Check, ChevronRight, CircleAlert, FileText, Hand, MessageCircle, MessageSquare, Moon, Package, Phone, Plus, Users, Wrench } from "lucide-react";
+import { ArrowUpDown, Banknote, Car, Check, ChevronRight, CircleAlert, FileText, Hand, MessageCircle, MessageSquare, Moon, Package, Phone, Plus, Users, Wrench } from "lucide-react";
 import { PageTitle } from "@/components/ds/blocks";
-import { IosCaps, IosEmpty, IosHeader, IosPill, IosSearchField, IosSegmented, IosSortMenu } from "@/components/ds/ios";
+import { IosCaps, IosChip, IosChipRow, IosEmpty, IosHeader, IosPill, IosSearchField, IosSegmented, IosSortMenu, IosStat } from "@/components/ds/ios";
 import { useProgressive } from "@/components/ds/list";
 import { MakeLogo } from "@/components/ds/make-logo";
 import { NavIcon } from "@/components/ds/nav-bar";
 import { Page } from "@/components/ds/page";
 import { SwipeRow } from "@/components/ds/swipe-row";
 import { formatPhone, initials, smsHref, telHref, whatsappHref } from "@/domain/customer";
+import { dayOfInstant } from "@/domain/dates";
 import { stockLevel } from "@/domain/inventory";
-import { invoiceState, sumPayments } from "@/domain/invoice";
-import { laborPrice } from "@/domain/lines";
+import { formatInvoiceNumber, invoiceState, sumPayments } from "@/domain/invoice";
+import { computeTotals, laborPrice } from "@/domain/lines";
 import { formatQuantity } from "@/domain/money";
 import { reminderMessage } from "@/domain/reminders";
 import { fold, matchesTokens, queryTokens } from "@/domain/search";
 import { deadline, estimateKm, formatPlate, lastReading, normalizePlate, serviceDue, vehicleName } from "@/domain/vehicle";
-import { STATE, makeColor } from "@/lib/colors";
+import { STATE, TONE_COLOR, makeColor } from "@/lib/colors";
 import { fmtDate, fmtTime, formatMoney } from "@/lib/format";
 import { useLocalPreference } from "@/lib/hooks";
-import { REMINDER_TYPES, SERVICE_CATEGORIES } from "@/lib/labels";
+import { INVOICE_STATE, REMINDER_TYPES, SERVICE_CATEGORIES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
-import { logContact } from "@/lib/store/actions";
+import { createInvoiceDraft, logContact } from "@/lib/store/actions";
 import { useCollection, useSettings, useToday } from "@/lib/store/hooks";
 import { selectReminders, selectReserved } from "@/lib/store/selectors";
 import { toast } from "@/lib/toast";
@@ -33,7 +34,7 @@ import { activeCount, matchesListFilters } from "@/domain/vehicle-filters";
 import { PhoneVehicleFilters, useFilterOptions, useVehicleFilters } from "@/features/vehicles/vehicle-filters";
 
 // Registru's lists on a phone, as the iPhone app's (ios-native/Garaj/Views: CustomersViews, VehiclesViews,
-// RemindersView, CatalogView): a large title with ⇅ and "+", the search, then inset grouped rows.
+// RemindersView, InvoicesView, CatalogView): a large title with ⇅ and "+", the search, then inset grouped rows.
 
 const ro = (a, b) => String(a ?? "").localeCompare(String(b ?? ""), "ro");
 const count = (n) => n.toLocaleString("ro-RO");
@@ -412,6 +413,149 @@ export function PhoneReminders() {
 					</section>
 				);
 			})}
+		</Page>
+	);
+}
+
+// ── Facturi ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const INVOICE_FILTERS = [
+	["all", "Toate", () => true],
+	["due", "Neîncasate", (s) => ["issued", "partial", "overdue"].includes(s)],
+	["overdue", "Restante", (s) => s === "overdue"],
+	["drafts", "Ciorne", (s) => s === "draft"],
+	["paid", "Plătite", (s) => s === "paid"],
+];
+
+export function PhoneInvoices() {
+	const router = useRouter();
+	const today = useToday();
+	const settings = useSettings();
+	const { vatPayer } = settings.invoicing;
+	const invoices = useCollection("invoices");
+	const payments = useCollection("payments");
+	const customers = useCollection("customers");
+	const [query, setQuery] = useState("");
+	const [filter, setFilter] = useState("all");
+	const [sort, setSort] = useLocalPreference("garaj.invoices.sort", "new", ["new", "old", "amount", "client"]);
+	const [group, setGroup] = useLocalPreference("garaj.invoices.group", "month", ["month", "state", "none"]);
+	const money = (minor, decimals = 2) => formatMoney(minor, settings.currency, { decimals });
+
+	const all = useMemo(() => {
+		const byInvoice = new Map();
+		for (const p of Object.values(payments)) byInvoice.set(p.invoiceId, [...(byInvoice.get(p.invoiceId) ?? []), p]);
+		const q = fold(query.trim());
+		return Object.values(invoices)
+			.map((inv) => {
+				const pays = byInvoice.get(inv.id) ?? [];
+				const label = inv.number == null ? "Ciornă" : formatInvoiceNumber(inv.series, inv.number);
+				// A draft has no totals of its own until it is issued.
+				const { gross } = inv.totals ?? computeTotals(inv.lines ?? [], { vatPayer });
+				return { inv, label, customer: customers[inv.customerId], state: today ? invoiceState(inv, pays, today) : "issued", gross, balance: gross - sumPayments(pays) };
+			})
+			.filter((r) => !q || fold(`${r.label} ${r.customer?.name ?? ""}`).includes(q));
+	}, [invoices, payments, customers, today, query, vatPayer]);
+	const keep = INVOICE_FILTERS.find((f) => f[0] === filter)[2];
+	const rows = useMemo(() => {
+		const list = all.filter((r) => keep(r.state));
+		const newest = (a, b) => (a.inv.number == null) !== (b.inv.number == null) ? (a.inv.number == null ? -1 : 1) : (b.inv.number ?? 0) - (a.inv.number ?? 0) || ro(b.inv.createdAt, a.inv.createdAt);
+		return list.sort((a, b) => (sort === "old" ? -newest(a, b) : sort === "amount" ? b.gross - a.gross : sort === "client" ? ro(a.customer?.name, b.customer?.name) : newest(a, b)));
+	}, [all, keep, sort]);
+	const flat = useMemo(() => {
+		if (group === "none") return rows.map((r, i) => ({ ...r, head: i === 0 ? "" : null }));
+		// By month: drafts first, then the months newest first (whatever the sort inside them); by state: in the rows' order.
+		const month = (r) => String(r.inv.issueDate ?? dayOfInstant(r.inv.createdAt) ?? "").slice(0, 7);
+		const keyOf = (r) => (group === "state" ? r.state : r.state === "draft" ? "~draft" : month(r));
+		const order = [];
+		const map = new Map();
+		for (const r of rows) {
+			const k = keyOf(r);
+			if (!map.has(k)) (map.set(k, []), order.push(k));
+			map.get(k).push(r);
+		}
+		// By character, not localeCompare, which would put "~draft" last.
+		if (group === "month") order.sort((a, b) => (a < b ? 1 : -1));
+		const year = today?.slice(0, 4);
+		const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+		const title = (k) => (group === "state" ? (INVOICE_STATE[k]?.label ?? k) : k === "~draft" ? "Ciorne" : cap(fmtDate(`${k}-01`, k.startsWith(year) ? "MMMM" : "MMMM yyyy")));
+		return order.flatMap((k) => map.get(k).map((r, i) => ({ ...r, head: i === 0 ? title(k) : null })));
+	}, [rows, group, today]);
+	const { visible, hasMore, sentinelRef } = useProgressive(flat, 60);
+	const sections = [];
+	for (const r of visible) {
+		if (r.head != null) sections.push([r.head, []]);
+		sections.at(-1)[1].push(r);
+	}
+	const dueRows = all.filter((r) => ["issued", "partial", "overdue"].includes(r.state));
+	const due = dueRows.reduce((n, r) => n + r.balance, 0);
+	const overdue = all.filter((r) => r.state === "overdue").length;
+	const monthStart = today ? `${today.slice(0, 7)}-01` : "";
+	const monthPayments = Object.values(payments).filter((p) => p.date >= monthStart);
+	const short = (d) => (d ? fmtDate(d, "d MMM") : "");
+	const detail = (r) =>
+		r.state === "draft" ? `ciornă din ${short(dayOfInstant(r.inv.createdAt))}` : ["paid", "cancelled", "storno"].includes(r.state) ? short(r.inv.issueDate) : [short(r.inv.issueDate), r.inv.dueDate && `scadentă ${short(r.inv.dueDate)}`].filter(Boolean).join(" · ");
+
+	return (
+		<Page width="narrow" className="space-y-4">
+			<PageTitle
+				title="Facturi"
+				actions={
+					<>
+						<IosSortMenu sorts={[["new", "Cele mai noi"], ["old", "Cele mai vechi"], ["amount", "Valoare"], ["client", "Client (A–Z)"]]} sort={sort} onSort={setSort} groups={[["month", "Lună"], ["state", "Stare"], ["none", "Fără grupare"]]} group={group} onGroup={setGroup}>
+							{sortButton("Sortează și grupează")}
+						</IosSortMenu>
+						<NavIcon label="Factură nouă" onClick={() => router.push(`/invoices/detail/?id=${createInvoiceDraft().id}`)}>
+							<Plus />
+						</NavIcon>
+					</>
+				}
+			/>
+			<IosSearchField value={query} onChange={setQuery} placeholder="Număr sau client" />
+			<div className="grid grid-cols-2 gap-3">
+				<IosStat label="De încasat" value={money(due, 0)} detail={`${dueRows.length} ${dueRows.length === 1 ? "factură" : "facturi"}${overdue ? `, ${overdue} ${overdue === 1 ? "restantă" : "restante"}` : ""}`} detailColor={overdue ? STATE.late : undefined} onClick={() => setFilter("due")} />
+				<IosStat label={`Încasat în ${monthStart ? fmtDate(monthStart, "MMMM") : ""}`} value={money(monthPayments.reduce((n, p) => n + p.amount, 0), 0)} detail={`${monthPayments.length} ${monthPayments.length === 1 ? "plată" : "plăți"}`} />
+			</div>
+			<IosChipRow label="Stare">
+				{INVOICE_FILTERS.map(([key, label, k]) => (
+					<IosChip key={key} title={label} count={all.filter((r) => k(r.state)).length} on={filter === key} onClick={() => setFilter(key)} />
+				))}
+			</IosChipRow>
+			{!flat.length ? (
+				<IosEmpty icon={FileText} title={query ? `Niciun rezultat pentru „${query}”` : "Nicio factură"} className="pt-8">
+					{filter === "all" ? "Facturile se fac din lucrări, cu butonul „Fă factura”, sau de aici." : filter === "overdue" ? "Toți clienții au plătit la termen." : "Nimic aici acum."}
+				</IosEmpty>
+			) : (
+				sections.map(([title, list]) => (
+					<section key={title || "all"} className="space-y-1.5 pt-1">
+						{title && <IosHeader title={title} />}
+						<Rows>
+							{list.map((r) => {
+								const state = INVOICE_STATE[r.state];
+								const collectable = ["issued", "partial", "overdue"].includes(r.state);
+								return (
+									<li key={r.inv.id}>
+										<SwipeRow leading={collectable ? [{ key: "pay", label: "Încasează", icon: Banknote, tone: "green", onSelect: () => openSheet("payment", { invoiceId: r.inv.id }) }] : []}>
+											<button type="button" onClick={() => router.push(`/invoices/detail/?id=${r.inv.id}`)} className="flex w-full items-center gap-3 bg-card px-4 py-2.5 text-left active:bg-foreground/[0.06]">
+												<span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+													<span className="truncate text-[17px] leading-[22px]">{r.label} · {r.customer?.name ?? "Fără client"}</span>
+													<span className="truncate text-[15px] text-muted-foreground">{detail(r)}</span>
+													{state && <IosPill color={TONE_COLOR[state.tone]} className="mt-0.5 h-5 self-start rounded-full text-[12px] font-semibold">{state.label}</IosPill>}
+												</span>
+												<span className="flex shrink-0 flex-col items-end gap-0.5">
+													<span className="text-[17px] font-semibold tabular-nums">{money(r.gross)}</span>
+													{(r.state === "partial" || r.state === "overdue") && <span className="text-[12px] tabular-nums" style={{ color: TONE_COLOR[state.tone] }}>rest {money(r.balance)}</span>}
+												</span>
+												<ChevronRight className="size-[18px] shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden />
+											</button>
+										</SwipeRow>
+									</li>
+								);
+							})}
+						</Rows>
+					</section>
+				))
+			)}
+			<More hasMore={hasMore} sentinelRef={sentinelRef} />
 		</Page>
 	);
 }
