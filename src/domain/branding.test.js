@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+import { runInThisContext } from "node:vm";
+import { COLORS, contrast, hex, LOGOS, PHOTOS, readSettings } from "../../public/branding/brand.js";
+
+// The brand guide (docs/BRANDING.md) is plain files that no build looks at: a photo or a font that is named but not there
+// would show up as a hole in the page, or as a kit that never comes down.
+const file = (path) => new URL(`../../public/branding/${path}`, import.meta.url);
+const page = readFileSync(file("index.html"), "utf8");
+
+/** Width and height of a WebP picture, from its header. */
+function sizeOf(webp) {
+	const kind = webp.toString("latin1", 12, 16);
+	if (kind === "VP8X") return [webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1];
+	if (kind === "VP8L") return [(webp.readUInt32LE(21) & 0x3fff) + 1, ((webp.readUInt32LE(21) >> 14) & 0x3fff) + 1];
+	return [webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff];
+}
+
+describe("the brand guide's files", () => {
+	test("every photo is there, in the size the page keeps for it", () => {
+		for (const [id, [name, width, height, alt]] of Object.entries(PHOTOS)) {
+			assert.deepEqual(sizeOf(readFileSync(file(`images/${id}.webp`))), [width, height], id);
+			assert.ok(name && alt, id);
+		}
+		const known = Object.keys(PHOTOS).map((id) => `${id}.webp`);
+		assert.deepEqual(readdirSync(file("images")).filter((name) => !known.includes(name)), []);
+	});
+
+	test("the photo walls ask only for photos that exist, each once", () => {
+		const asked = [...page.matchAll(/data-photos="([^"]+)"/g)].flatMap(([, ids]) => ids.split(/,? /));
+		assert.deepEqual(asked.filter((id) => !PHOTOS[id]), []);
+		assert.equal(new Set(asked).size, asked.length);
+	});
+
+	test("the fonts of the kit are there", () => {
+		const [, list] = readFileSync(file("app.js"), "utf8").match(/const FONTS = \[([^\]]+)\]/);
+		const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
+		assert.equal(names.length, 6);
+		for (const name of names) assert.ok(existsSync(file(`fonts/${name}`)), name);
+	});
+});
+
+describe("the brand's colours", () => {
+	test("a hundred nuts, one for each percent", () => {
+		assert.equal(COLORS.reduce((sum, { share }) => sum + share, 0), 100);
+	});
+
+	test("what the guide says about contrast is so", () => {
+		assert.match(page, /portocaliul are doar 2,9 : 1/);
+		assert.equal(contrast(hex.orange, hex.paper).toFixed(1), "2.9");
+		assert.ok(contrast(hex.oxide, hex.paper) >= 4.5, "text and links on paper");
+		assert.ok(contrast(hex.asphalt, hex.orange) >= 4.5, "text on orange");
+	});
+});
+
+describe("the logo", () => {
+	test("settings copied from the studio, by its versions", () => {
+		assert.equal(readSettings('NC logo settings (v3): {"nRound":true}').nRound, true);
+		assert.equal(readSettings('NC logo settings (v3): {"nRound":true}').cForm, "wrench");
+		assert.equal(readSettings("NC logo settings (v2): {}").hTilt, 13);
+		assert.equal(readSettings('NC logo settings: {"stroke":33.5}').cForm, "letter");
+		assert.equal(readSettings("salut"), null);
+		assert.equal(readSettings('{"other":1}'), null);
+	});
+
+	test("every form in every colour is drawn, with either C", async () => {
+		globalThis.window ??= globalThis; // geometry.js is the studio's file, made for a page
+		runInThisContext(readFileSync(file("geometry.js"), "utf8"));
+		const { drawLogo, FORMS, logoFile, VARIANTS } = await import("../../public/branding/logo.js");
+		for (const settings of Object.values(LOGOS)) {
+			const logo = drawLogo(settings);
+			const files = Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(logo, form, variant)));
+			assert.equal(new Set(files.map(({ name }) => name)).size, 15);
+			for (const { name, src, w, h } of files) {
+				assert.ok(w > h && h > 90, name);
+				assert.doesNotMatch(src, /NaN|undefined|Infinity/, name);
+			}
+		}
+	});
+});

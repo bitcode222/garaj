@@ -139,6 +139,20 @@
 	background: var(--brand);
 }
 
+/* ── the brand guide: a row under the pages that stays put when they scroll ── */
+.side .apart {
+	flex: none;
+	margin-top: 6px;
+}
+.out {
+	flex: none;
+	align-self: center;
+	width: 11px;
+	height: 11px;
+	margin-left: 4px;
+	color: var(--dim);
+}
+
 /* ── the foot ── */
 .foot {
 	display: flex;
@@ -184,6 +198,7 @@
 /* A tablet has room only for the icons, so there is nothing to fold. */
 @media (width < 64rem) {
 	.foot { display: none; }
+	.apart { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ── wide: words ─────────────────────────────────────────────────────────── */
@@ -320,7 +335,7 @@
 			opacity: 1;
 			translate: 0;
 		}
-		.lock { color: inherit; }
+		.lock, .out { color: inherit; }
 		.count {
 			margin-left: 6px;
 			font-size: 12.5px;
@@ -348,7 +363,7 @@
 			text-align: center;
 		}
 		.word { white-space: normal; }
-		.lock, .count { display: none; }
+		.lock, .count, .out { display: none; }
 	}
 }
 
