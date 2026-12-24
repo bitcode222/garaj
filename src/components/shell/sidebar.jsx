@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useServerInsertedHTML } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { CaretUpDown, SidebarSimple } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretUpDown, SidebarSimple, Swatches } from "@phosphor-icons/react";
 import { Database, LockKeyhole, Palette, Store } from "lucide-react";
 import {
 	DropdownMenu,
@@ -196,6 +196,21 @@ function Row({ item, count, locked, picked, open, onPick }) {
 	);
 }
 
+/** The brand guide (docs/BRANDING.md): not a page of the app, so it stands apart from them and opens in its own tab. */
+function Branding() {
+	return (
+		<div className={cn(styles.rest, styles.apart)}>
+			<a href="/branding/" target="_blank" rel="noreferrer" aria-label="Branding, în filă nouă" className={styles.row}>
+				<Swatches className={styles.glyph} aria-hidden />
+				<span className={styles.label}>
+					<span className={styles.word}>Branding</span>
+					<ArrowUpRight weight="bold" className={styles.out} aria-hidden />
+				</span>
+			</a>
+		</div>
+	);
+}
+
 const GROUPS = [
 	["daily", "Zi de zi"],
 	["rest", "Administrare"],
@@ -233,6 +248,7 @@ export function Sidebar({ pathname, badges }) {
 					<span ref={mark} aria-hidden className={styles.mark} />
 				</div>
 			</nav>
+			<Branding />
 			<div className={styles.foot}>
 				<button type="button" className={styles.fold} onClick={toggleFold} aria-label={foldText} title={foldText}>
 					<SidebarSimple aria-hidden />

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Browser checks for the sidebar, Agendă, the calendar page, Facturi, the register, and Lucrări, the cars in the shop
-// (docs/DESIGN.md), and for the dashboard (docs/DASHBOARD-CALENDAR.md).
+// (docs/DESIGN.md), for the brand guide (docs/BRANDING.md) and for the dashboard (docs/DASHBOARD-CALENDAR.md).
 // Serves the built app (out/), drives it in headless Chrome over the DevTools
 // protocol with real mouse and key input, and asserts what a user would see.
 //
@@ -1346,6 +1346,64 @@ async function checkSidebar(page, url) {
 	});
 }
 
+/** The brand guide (docs/BRANDING.md): the way to it at the bottom of the sidebar, then the page itself. */
+async function checkBranding(page, url) {
+	const LINK = '[data-shell="sidebar"] a[href="/branding/"]';
+	const fresh = (name, run) =>
+		check(`Branding: ${name}`, async () => {
+			await page.goto(`${url}branding/`);
+			await page.waitFor(`document.querySelectorAll("#chapters .chap").length > 0 && Boolean(document.querySelector("[data-hero] svg"))`, "the guide", 20000);
+			await sleep(300);
+			await page.eval(`document.documentElement.style.scrollBehavior = "auto"`); // a click must find its target where it is
+			await run();
+		});
+	const toast = (text) => page.waitFor(`document.querySelector("#toast.on")?.textContent === ${JSON.stringify(text)}`, `"${text}"`);
+
+	await check("Branding: the link is under the pages, at the bottom, and opens in its own tab", async () => {
+		await page.goto(url);
+		await page.waitFor(`Boolean(document.querySelector('${LINK}'))`, "the link", 60000);
+		const read = () => page.eval(`(() => { const a = document.querySelector('${LINK}'); const nav = document.querySelector('[data-shell="sidebar"] nav').getBoundingClientRect(); const r = a.getBoundingClientRect(); return { word: a.textContent, target: a.target, under: r.top >= nav.bottom, below: innerHeight - r.bottom, seen: r.width > 0 && r.bottom <= innerHeight }; })()`);
+		const wide = await read();
+		expect(wide.word === "Branding" && wide.target === "_blank" && wide.under && wide.seen && wide.below < 60, `at 1440 px: ${JSON.stringify(wide)}`);
+		await page.resize(820, 700);
+		const tablet = await read();
+		expect(tablet.under && tablet.seen && tablet.below < 20, `on a tablet: ${JSON.stringify(tablet)}`);
+		await page.resize(430, 932);
+		const phone = await read();
+		expect(!phone.seen, "the phone's look is frozen (docs/PHONE-LATER.md), but the link shows there");
+		await page.resize(1440, 900);
+	});
+	await fresh("nine chapters, a menu that follows the page, every card drawn", async () => {
+		const now = await page.eval(`(() => ({ chapters: document.querySelectorAll("#chapters .chap").length, pages: document.querySelectorAll("main article").length, links: document.querySelectorAll("#chapters .subs a").length, empty: [...document.querySelectorAll("[data-w], [data-photos], [data-logo]")].filter((el) => !el.children.length).map((el) => Object.values(el.dataset).join()) }))()`);
+		expect(now.chapters === 9 && now.pages === 30 && now.links === 30 && now.empty.length === 0, JSON.stringify(now));
+		await page.click(q('[data-chapter="culoare"]'), "Culoare in the menu");
+		await page.waitFor(`document.querySelector('#chapters [aria-current="location"]')?.textContent === "Paleta" && Math.abs(document.querySelector("#culoare .open-chapter").getBoundingClientRect().top) < 40`, "the chapter at the top, Paleta lit in the menu");
+	});
+	await fresh("the search copies a colour, a colour copies itself", async () => {
+		await page.press("/", "Slash");
+		for (const letter of "caisa") await page.send("Input.insertText", { text: letter });
+		await page.waitFor(`document.querySelectorAll("#found [data-hit]").length === 1`, "one thing found");
+		await page.press("Enter", "Enter", 13);
+		await toast("Caisă copiat: #FF9361");
+		await page.click(q('[data-w="palette"] [data-id="orange"]'), "the orange");
+		await toast("Portocaliu NC copiat: #FF5809");
+	});
+	await fresh("another logo redraws the whole guide and is kept", async () => {
+		const mark = () => page.eval(`[document.querySelector("[data-hero] svg path").getAttribute("d"), document.querySelector(".brand .tile path").getAttribute("d")].join("|")`);
+		const current = await mark();
+		try {
+			await page.click(q('[data-seg="pick"] [data-id="cheie"]'), "C ca o cheie");
+			const wrench = await mark();
+			expect(wrench !== current && new Set(wrench.split("|")).size === 1, "the opening and the menu do not show the same new logo");
+			await page.goto(`${url}branding/`);
+			await page.waitFor(`Boolean(document.querySelector("[data-hero] svg"))`, "the guide again");
+			expect((await mark()) === wrench, "after a reload it is the old logo");
+		} finally {
+			await page.eval(`localStorage.removeItem("nc.branding.logo")`);
+		}
+	});
+}
+
 /** Agendă, the calendar page (docs/DESIGN.md): Zi, Săptămână and Lună with a mouse and the keys. */
 async function checkCalendar(page, url) {
 	const GRID = "[data-time-grid]";
@@ -2092,6 +2150,12 @@ try {
 	await checkSidebar(shell, url);
 	await check("Bara laterală: no script errors on the page", async () => expect(shell.errors.length === 0, shell.errors.join("\n      ")));
 	shell.close();
+
+	console.log("Branding, desktop 1440 × 900");
+	const brand = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkBranding(brand, url);
+	await check("Branding: no script errors on the page", async () => expect(brand.errors.length === 0, brand.errors.join("\n      ")));
+	brand.close();
 
 	console.log("Agendă, desktop 1440 × 900");
 	const agenda = await Page.open(port, { width: 1440, height: 900, clockOffset });

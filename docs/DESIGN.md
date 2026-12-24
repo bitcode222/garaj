@@ -32,6 +32,8 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
   A lock stands by the pages that ask for the PIN.
 - **On top, the shop** and whether it is open now, until when (`src/domain/shop-hours.js`, by the hours in Setări → Program).
   Its menu has the shop's settings, the demo data and the theme.
+- **At the bottom, "Branding"** opens the company's brand guide in its own tab ([`BRANDING.md`](BRANDING.md)). It is not a page
+  of the app: it stands apart, stays put when the pages scroll and never has the mark.
 - **Folded** (the button at its foot; kept on the device) it is 72 px of icons, in the same order, a dot for what waits; the
   word comes out beside the icon under the mouse. A tablet always has the icons, with their names under them.
 - **Its width is `--sidebar-w`** (`globals.css`). What has to know it (the content's padding, the running job's bar) takes it

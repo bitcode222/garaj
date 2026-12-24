@@ -29,6 +29,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Facturi | The filters stay when you open an invoice and come back | #158 | `invoices/invoices-page.jsx` |
 | Facturi | Call or write to the client from the invoice's row | #158 | `invoices/invoice-register.jsx` |
 | Menu | "Deschis până la 18:00" under the shop's name | 23 Dec 2026, #159 | `shell/sidebar.jsx` |
+| Menu | "Branding", the way to the brand guide (its page already fits a phone, at `/branding/`) | 25 Dec 2026 | `shell/sidebar.jsx` |
 | Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |
 | Rapoarte | "Activitate" | before the freeze | `reports/reports-page.jsx` |
 
