@@ -63,7 +63,9 @@ describe("the brand's colours", () => {
 
 describe("the logo", () => {
 	test("settings copied from the studio, by its versions", () => {
-		assert.deepEqual(readSettings("NC logo settings (v5): {}"), LOGOS.actual);
+		assert.deepEqual(readSettings("NC logo settings (v6): {}"), LOGOS.actual);
+		assert.deepEqual(readSettings('NC logo settings (v5): {"nEnd":50,"nDrop":12,"gap":9,"hOpen":40,"hBack":37.5,"hRound":81}'), LOGOS.actual);
+		assert.deepEqual([8.5, 0, 3], ["nTilt", "nDrop", "gap"].map((key) => readSettings("NC logo settings (v5): {}")[key]));
 		assert.equal(readSettings('NC logo settings (v5): {"nRound":true}').nRound, true);
 		assert.equal(readSettings("NC logo settings (v4): {}").nTilt, 7);
 		assert.deepEqual([9, 0, "wrench"], ["slant", "nTilt", "cForm"].map((key) => readSettings('NC logo settings (v3): {"nRound":true}')[key]));
@@ -78,7 +80,7 @@ describe("the logo", () => {
 		for (const settings of [...Object.values(LOGOS), FIRST]) {
 			const logo = drawLogo(settings);
 			const files = Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(logo, form, variant)));
-			assert.equal(new Set(files.map(({ name }) => name)).size, 15);
+			assert.equal(new Set(files.map(({ name }) => name)).size, 12); // the one for black is also the one for orange
 			for (const { name, src, w, h } of files) {
 				assert.ok(w > h && h > 90, name);
 				assert.doesNotMatch(src, /NaN|undefined|Infinity/, name);

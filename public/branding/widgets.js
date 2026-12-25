@@ -3,7 +3,7 @@
 
 import { COLORS, contrast, hex, ICONS, iconSvg, PHOTOS, readSettings, rgbOf, VOICE } from "./brand.js";
 import { photoToJpg, save, svgToPng } from "./files.js";
-import { EDGE, FORMS, logoFile, logoSvg, METAL, VARIANTS } from "./logo.js";
+import { EDGE, FORMS, logoFile, logoSvg, VARIANTS } from "./logo.js";
 import { cut, paletteNuts, nut, PATTERN_COLORS, patternSvg, PATTERNS, ring } from "./shapes.js";
 import { $, $$, between, copy, draggable, esc, fileButton, icon, inside, nutIcon, onDo, onLogo, onSeg, seg, setSeg, slider, state, toast, useLogo } from "./ui.js";
 
@@ -68,14 +68,14 @@ export const WIDGETS = {
 
 	viewer(el) {
 		let form = "stacked";
-		let variant = "silver";
+		let variant = "black";
 		const NOTE = {
 			actual: "Ales pe 25 decembrie 2026. În poze apare încă cel dinainte.",
 			studio: "Adus din NC logo studio. Tot ghidul e redesenat cu el, în afară de poze.",
 		};
 		el.innerHTML = `<div class="which">${seg("pick", "Care logo", [["actual", "Actual"], ["studio", "Din studio…"]], state.pick)}<p></p></div>
 			<div class="stage"></div>
-			<div class="tools">${seg("form", "Forma", Object.entries(FORMS).map(([id, { name }]) => [id, name]), form)}${seg("variant", "Culoarea", Object.entries(VARIANTS).filter(([id]) => id !== "flat").map(([id, { name }]) => [id, name]), variant)}<div class="files"><button type="button" class="file" data-do="copy" aria-label="Copiază SVG-ul">${icon("copy")}</button>${fileButton("svg", "SVG")}${fileButton("png", "PNG")}</div></div>`;
+			<div class="tools">${seg("form", "Forma", Object.entries(FORMS).map(([id, { name }]) => [id, name]), form)}${seg("variant", "Culoarea", Object.entries(VARIANTS).filter(([id]) => id !== "asphalt").map(([id, { name }]) => [id, name]), variant)}<div class="files"><button type="button" class="file" data-do="copy" aria-label="Copiază SVG-ul">${icon("copy")}</button>${fileButton("svg", "SVG")}${fileButton("png", "PNG")}</div></div>`;
 		const paint = () => {
 			const stage = $(".stage", el);
 			stage.style.background = VARIANTS[variant].on;
@@ -119,7 +119,7 @@ export const WIDGETS = {
 			["n", "N", "Urcă, coboară și urcă iar, dintr-o singură mișcare."],
 			["link", "Puntea", "Leagă literele. E mânerul cheii."],
 			["c", "Cheia", "C-ul e capul unei chei. Prinde piulița, iar de aici vine forma brandului."],
-			["edge", "Marginea argintie", "Metal lustruit. O punem doar pe negru."],
+			["edge", "Marginea albă", "O punem pe negru și pe portocaliu. Pe hârtie, nu."],
 			["slant", "Înclinarea", "N-ul împinge din primul picior, ca la pornire. Restul stă drept."],
 		];
 		let on = "n";
@@ -137,8 +137,8 @@ export const WIDGETS = {
 				? `<g fill="none" stroke="${hex.steel}" stroke-width=".8"><path stroke-dasharray="3 2.4" d="${d.upright}"/><path d="M0 112V-14M${-k * 112} 112L${k * 14} -14" stroke="#fff"/></g>${degrees(slant, -k * 60 - 5, 122, "end")}`
 				: `<g fill="none" stroke="#fff" stroke-width=".8"><path stroke-dasharray="3 2.4" d="M${edgeAt(100)} 112V-14"/><path d="M${edgeAt(112)} 112L${edgeAt(-14)} -14"/></g>${degrees(tilt, Math.max(edgeAt(100), edgeAt(-14)) + 4, -6, "start")}`;
 			$(".stage", el).innerHTML = `<svg viewBox="${x0 - 14} -18 ${box.mark.w + 28} 146" role="img" aria-label="${PARTS.find(([id]) => id === on)[1]}">
-				<defs><linearGradient id="means-metal" x1="0" y1="0" x2="1" y2="1">${METAL}</linearGradient>${lit ? `<clipPath id="means-part"><path transform="${lean}" d="${lit}"/></clipPath>` : ""}</defs>
-				${on === "edge" ? `<path fill="url(#means-metal)" stroke="url(#means-metal)" stroke-width="${EDGE * 2}" stroke-linejoin="round" d="${d.mark}"/>` : ""}
+				<defs>${lit ? `<clipPath id="means-part"><path transform="${lean}" d="${lit}"/></clipPath>` : ""}</defs>
+				${on === "edge" ? `<path fill="#fff" stroke="#fff" stroke-width="${EDGE * 2}" stroke-linejoin="round" d="${d.mark}"/>` : ""}
 				<path fill="${ink === quiet ? quiet : on === "edge" ? "#26282B" : ink}" d="${d.mark}"/>
 				${lit ? `<g clip-path="url(#means-part)"><path fill="${hex.orange}" d="${d.mark}"/></g>` : ""}
 				${on === "c" ? `<g transform="${lean}"><path fill="${hex.steel}" fill-rule="evenodd" d="${ring(held.x, held.y, held.r, held.turn)}"/></g>` : ""}
@@ -204,7 +204,7 @@ export const WIDGETS = {
 		el.innerHTML = `<div class="stage"></div><p class="says" role="status"></p><div class="set">${seg("form", "Forma", Object.entries(FORMS).map(([id, { name }]) => [id, name]), form)}${slider("width", "Lățime pe ecran", 12, 260, width, " px")}</div>`;
 		const paint = () => {
 			const { min, mm } = FORMS[form];
-			const drawing = logoSvg(state.logo, form, "orange", { attrs: `width="${width}" height="1"` });
+			const drawing = logoSvg(state.logo, form, "paper", { attrs: `width="${width}" height="1"` });
 			$(".stage", el).innerHTML = drawing.src.replace('height="1"', `height="${((width * drawing.h) / drawing.w).toFixed(2)}"`);
 			const small = width < min;
 			$(".says", el).className = `says${small ? " no" : ""}`;
@@ -224,20 +224,20 @@ export const WIDGETS = {
 	wrong(el) {
 		// What is wrong, and how it is once repaired. The numbers are the style's: .w1 to .w8.
 		const WRONG = [
-			["Nu-l întinde.", "Proporțiile rămân.", "stacked", "orange"],
-			["Nu-l roti.", "Stă drept, pe linia lui.", "stacked", "orange"],
-			["Nu-i schimba culorile.", "Portocaliu și asfalt.", "stacked", "orange"],
-			["Fără umbre și efecte.", "Plat, curat.", "stacked", "orange"],
-			["Nu pe un fundal care îl înghite.", "Pe negru, cu margine argintie.", "stacked", "silver"],
-			["Fără contur desenat.", "Pe hârtie stă fără margine.", "stacked", "orange"],
-			["Nu lipi text de el.", "Lasă un X liber în jur.", "stacked", "orange"],
-			["Nu direct pe o poză încărcată.", "Pune-l pe un fundal plin.", "stacked", "silver"],
+			["Nu-l întinde.", "Proporțiile rămân.", "stacked", "paper"],
+			["Nu-l roti.", "Stă drept, pe linia lui.", "stacked", "paper"],
+			["Nu-i schimba culorile.", "Portocaliu și asfalt.", "stacked", "paper"],
+			["Fără umbre și efecte.", "Plat, curat.", "stacked", "paper"],
+			["Nu pe un fundal care îl înghite.", "Pe negru, cu margine albă.", "stacked", "black"],
+			["Fără contur desenat.", "Pe hârtie stă fără margine.", "stacked", "paper"],
+			["Nu lipi text de el.", "Lasă un X liber în jur.", "stacked", "paper"],
+			["Nu direct pe o poză încărcată.", "Pune-l pe un fundal plin.", "stacked", "black"],
 		];
 		el.innerHTML = WRONG.map(([no], i) => `<button type="button" class="wrong w${i + 1}" aria-pressed="false"><span class="stage"><span></span>${i === 6 ? "<em>Reduceri la frâne</em>" : ""}</span><small>${no}</small></button>`).join("");
 		onLogo((logo) => {
 			$$(".stage > span", el).forEach((spot, i) => {
 				const [, , form, variant] = WRONG[i];
-				const shown = i === 4 ? "orange" : i === 7 ? "white" : variant;
+				const shown = i === 4 ? "paper" : i === 7 ? "white" : variant;
 				const drawing = logoSvg(logo, form, shown);
 				spot.innerHTML = i === 5 ? drawing.src.replace("<path fill", `<path class="edge" fill="none" stroke-linejoin="round" d="${logo.d.mark}"/><path fill`) : drawing.src.replace(/<path fill="(#[0-9A-F]+)" d/, '<path class="ink" fill="$1" d');
 			});
@@ -250,7 +250,7 @@ export const WIDGETS = {
 			card.setAttribute("aria-pressed", String(fixed));
 			$("small", card).textContent = WRONG[i][fixed ? 1 : 0];
 			// Two of them need the other version of the logo, not only another ground.
-			if (i === 4 || i === 7) $(".stage > span", card).innerHTML = logoSvg(state.logo, "stacked", fixed ? "silver" : i === 4 ? "orange" : "white").src;
+			if (i === 4 || i === 7) $(".stage > span", card).innerHTML = logoSvg(state.logo, "stacked", fixed ? "black" : i === 4 ? "paper" : "white").src;
 		});
 	},
 

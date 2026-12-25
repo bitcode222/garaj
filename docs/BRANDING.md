@@ -33,8 +33,11 @@ downloaded from where it is shown; the kit is one `.zip` made in the browser. "/
 | Texts, chapters, pages | `index.html`: a `<section>` is a chapter, an `<article>` a page; the menu and the search are made from them |
 | What a card does | `widgets.js`, `canvas.js` (what ends as a picture), `motion.js` (the animation); `app.js` has the menu, the search, the photos and the kit |
 
-- **The logo is upright, its C is a wrench and only the N's first stroke leans, by 8.5°** (owner, 25 Dec 2026). It is chosen
-  once for the whole guide (Logo principal: Actual, or settings pasted from the studio) and kept on the device.
+- **The logo is upright, its C is a wrench, the N's first stroke leans by 8.5° and its last one is shorter and round** (owner,
+  25 Dec 2026). It is chosen once for the whole guide (Logo principal: Actual, or settings pasted from the studio) and kept on
+  the device.
+- **On black and on orange it is orange with a white border**, the same file (owner, 25 Dec 2026; before: a silver border on
+  black, a black logo on orange). On paper it has no border. White alone and asphalt alone are for one-colour prints.
 - **The photos still show the logo of 24 Dec**, slanted and with a plain C: the owner wanted only the logo and its variations
   redone. The card in Logo principal says so; change that text with the photos.
 - **`geometry.js` is the studio's own file**, copied as it is: the same settings give the same outlines in both. Do not edit it here.

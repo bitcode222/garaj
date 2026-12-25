@@ -2,7 +2,7 @@
 
 import { hex, PHOTOS } from "./brand.js";
 import { loadPhoto, newCanvas, save, toBlob } from "./files.js";
-import { EDGE, METAL, VARIANTS } from "./logo.js";
+import { EDGE, VARIANTS } from "./logo.js";
 import { cut, DEPTH, dice, nut } from "./shapes.js";
 import { $, $$, between, draggable, fileButton, icon, onDo, onLogo, onSeg, seg, slider, state, toast } from "./ui.js";
 
@@ -67,9 +67,7 @@ export function paintLogo(ctx, form, variant, x, y, width) {
 	ctx.translate(-left, e - box.mark.y);
 	const mark = new Path2D(d.mark);
 	if (e) {
-		const metal = ctx.createLinearGradient(box.mark.x, box.mark.y, box.mark.x + box.mark.w, box.mark.y + box.mark.h);
-		for (const [, at, color] of METAL.matchAll(/offset="([\d.]+)" stop-color="(#\w+)"/g)) metal.addColorStop(+at, color);
-		Object.assign(ctx, { strokeStyle: v.edge === "metal" ? metal : v.edge, lineWidth: 2 * e, lineJoin: "round" });
+		Object.assign(ctx, { strokeStyle: v.edge, lineWidth: 2 * e, lineJoin: "round" });
 		ctx.stroke(mark);
 	}
 	ctx.fillStyle = v.ink;
@@ -111,9 +109,9 @@ function own(el, pick) {
 // ── the poster ─────────────────────────────────────────────────────────────
 const FORMATS = { "4x5": ["4 : 5", 1080, 1350], "1x1": ["1 : 1", 1080, 1080], "9x16": ["9 : 16", 1080, 1920], a3: ["A3", 2339, 3307] };
 const GROUNDS = {
-	orange: { name: "Portocaliu", ground: hex.orange, text: hex.asphalt, small: hex.asphalt, art: hex.asphalt, logo: "asphalt" },
-	dark: { name: "Asfalt", ground: hex.asphalt, text: hex.paper, small: hex.steel, art: hex.orange, logo: "silver" },
-	paper: { name: "Hârtie", ground: hex.paper, text: hex.asphalt, small: hex.oxide, art: hex.orange, logo: "orange" },
+	orange: { name: "Portocaliu", ground: hex.orange, text: hex.asphalt, small: hex.asphalt, art: hex.asphalt, logo: "orange" },
+	dark: { name: "Asfalt", ground: hex.asphalt, text: hex.paper, small: hex.steel, art: hex.orange, logo: "black" },
+	paper: { name: "Hârtie", ground: hex.paper, text: hex.asphalt, small: hex.oxide, art: hex.orange, logo: "paper" },
 };
 async function drawPoster(canvas, now) {
 	await fonts;
@@ -143,13 +141,11 @@ async function drawPoster(canvas, now) {
 		ctx.scale(scale, scale);
 		ctx.translate(-box.mark.x, -box.mark.y);
 		const mark = new Path2D(d.mark);
-		if (now.ground === "dark") {
-			const metal = ctx.createLinearGradient(0, 0, box.mark.w * 0.8, box.mark.h);
-			for (const [, at, color] of METAL.matchAll(/offset="([\d.]+)" stop-color="(#\w+)"/g)) metal.addColorStop(+at, color);
-			Object.assign(ctx, { strokeStyle: metal, lineWidth: 3.2, lineJoin: "round" });
+		if (now.ground !== "paper") {
+			Object.assign(ctx, { strokeStyle: "#FFFFFF", lineWidth: 3.2, lineJoin: "round" });
 			ctx.stroke(mark);
 		}
-		ctx.fillStyle = c.art;
+		ctx.fillStyle = hex.orange;
 		ctx.fill(mark);
 		ctx.restore();
 	}
@@ -268,7 +264,7 @@ function sticker(el) {
 		const km = +now.km.replace(/\D/g, "");
 		ctx.fillStyle = hex.asphalt;
 		ctx.fillRect(0, 0, W, H);
-		paintLogo(ctx, "horizontal", "flat", m, m, 420);
+		paintLogo(ctx, "horizontal", "black", m, m, 420);
 		const row = (label, value, y, size) => {
 			ctx.fillStyle = hex.steel;
 			line(ctx, label, m, y, { size: 24, weight: 500 });
