@@ -178,6 +178,7 @@ export function historyRows({ workOrders, ...records }) {
 				customer?.name,
 				invoice?.number != null && `${formatInvoiceNumber(invoice.series, invoice.number)} ${invoice.number}`,
 				work,
+				order.title,
 				order.complaint,
 			];
 			return { ...row, at, group, work, hay: fold(words.filter(Boolean).join(" ")) };

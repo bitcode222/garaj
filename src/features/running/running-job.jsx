@@ -6,7 +6,7 @@ import { Check, Pause } from "lucide-react";
 import { MakeTile } from "@/components/ds/car";
 import { Glass } from "@/components/ds/glass";
 import { useAccount } from "@/components/shell/account-menu";
-import { runningEntry, runningJobs, steps, workedMs } from "@/domain/work-clock";
+import { runningEntry, runningJobs, runningLineId, steps, workedMs } from "@/domain/work-clock";
 import { formatPlate } from "@/domain/vehicle";
 import { setLineDone, stopWork } from "@/lib/store/actions";
 import { useCollection } from "@/lib/store/hooks";
@@ -43,7 +43,8 @@ export function RunningJobBar() {
 	const phone = useMediaQuery("(max-width: 767px)");
 	if (!order) return null;
 	const vehicle = vehicles[order.vehicleId];
-	const { current } = steps(order);
+	// A desktop starts the clock on an operation of its own choosing; the phone's bar follows their order.
+	const current = phone ? steps(order).current : (order.lines.find((l) => l.id === runningLineId(order)) ?? null);
 	const step = stepText(order);
 	const attempt = (fn) => (event) => {
 		event.stopPropagation();
@@ -85,7 +86,7 @@ export function RunningJobBar() {
 					<Pause className="size-4 fill-current" aria-hidden />
 				</button>
 				{current && (
-					<button type="button" onClick={attempt(() => setLineDone(order.id, current.id, true))} aria-label={`Gata: ${current.description || "pasul"}`} className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-current/15">
+					<button type="button" onClick={attempt(() => setLineDone(order.id, current.id, true, phone ? undefined : { clock: "next" }))} aria-label={`Gata: ${current.description || "pasul"}`} className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-current/15">
 						<Check className="size-4" aria-hidden />
 					</button>
 				)}

@@ -24,7 +24,8 @@ import { saveReception } from "@/domain/reception";
 import { dropLastRequest, logRequest, markReceived, newReview, noteCustomer } from "@/domain/review";
 import { appendJobLog, recordJobChanges } from "@/domain/job-log";
 import { setJobDates as correctJobDates } from "@/domain/visit-dates";
-import { setEntrySpan, setLineDone as markLineDone, startWork as startClock, stopClock } from "@/domain/work-clock";
+import { recordApproval } from "@/domain/lucrare";
+import { isRunning, resumeLineId, runningEntry, runningLineId, setEntrySpan, setLineDone as markLineDone, startWork as startClock, steps, stopClock } from "@/domain/work-clock";
 import { mergeSettings } from "./defaults";
 import { COLLECTIONS, atomic, commit, getState, replaceAllData, snapshotForBackup } from "./store";
 
@@ -662,7 +663,10 @@ export function restoreWorkOrder(previous, previousAppointment = null) {
 export function setWorkOrderStatus(id, to, { reason = "" } = {}) {
 	const order = mustGet("workOrders", id, "Lucrarea");
 	const t = now();
-	const next = transition(order, to, { now: t, reason });
+	let next = transition(order, to, { now: t, reason });
+	// What the client said yes to is kept, so the job can say when its lines are no longer that.
+	if (order.status === "estimate" && to === "approved") next = recordApproval(next, { now: t });
+	if (to === "estimate") next = { ...next, approval: null };
 	const changes = { workOrders: { put: [next] } };
 	const appointment = order.appointmentId ? getState().appointments[order.appointmentId] : null;
 	const follow = (status) => ({ put: [{ ...appointment, status, activity: [...(appointment.activity ?? []), { at: t, type: "status", from: appointment.status, to: status }], updatedAt: t }] });
@@ -677,12 +681,12 @@ export function setWorkOrderStatus(id, to, { reason = "" } = {}) {
 /**
  * Starts work on a job for the mechanic at this device: moves it to "in progress" first when it is
  * elsewhere (its booking follows, as with any status change), opens a time entry, and stops the same
- * mechanic's other running job.
+ * mechanic's other running job. `lineId`: the operation worked on; without one, where work stopped.
  */
-export function startWork(id, { staffId = null } = {}) {
+export function startWork(id, { staffId = null, lineId = null } = {}) {
 	let order = mustGet("workOrders", id, "Lucrarea");
 	if (order.status !== "in_progress") order = setWorkOrderStatus(id, "in_progress");
-	const { order: started, stopped } = startClock(order, { staffId, now: now(), orders: values("workOrders") });
+	const { order: started, stopped } = startClock(order, { staffId, lineId: lineId ?? (isRunning(order) ? null : resumeLineId(order)), now: now(), orders: values("workOrders") });
 	const next = logged(order, started);
 	const others = stopped.map((other) => logged(getState().workOrders[other.id] ?? other, other));
 	commit({ workOrders: { put: [next, ...others] } });
@@ -708,10 +712,19 @@ export function stopWork(id) {
 	return next;
 }
 
-/** Ticks one of a job's lines off as done, or back. */
-export function setLineDone(id, lineId, done) {
+/**
+ * Ticks one of a job's lines off as done, or back. When the clock ran on it: `clock` "next" moves it to the next
+ * operation, "stop" stops it; without, it runs on as it was.
+ */
+export function setLineDone(id, lineId, done, { clock = null } = {}) {
 	const order = mustGet("workOrders", id, "Lucrarea");
-	const next = logged(order, markLineDone(order, lineId, done, { now: now() }));
+	const t = now();
+	let marked = markLineDone(order, lineId, done, { now: t });
+	if (done && clock && runningLineId(order) === lineId) {
+		const next = steps(marked).current;
+		marked = clock === "next" && next ? startClock(marked, { staffId: runningEntry(order).staffId ?? null, lineId: next.id, now: t }).order : stopClock(marked, { now: t });
+	}
+	const next = logged(order, marked);
 	commit({ workOrders: { put: [next] } });
 	return next;
 }

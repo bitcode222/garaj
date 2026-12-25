@@ -5,16 +5,16 @@ import { canTransition, isOpen, transition } from "./work-order.js";
 // The running job (docs/IOS-NATIVE.md §9, look 3 part 4): a job keeps a time log of who worked on
 // it and when, `timeLog: [{ id, staffId, start, end }]` (instants; `end` null while running), and
 // its lines can be ticked off as done (`line.done`). A mechanic works on one job at a time:
-// starting another stops theirs.
+// starting another stops theirs. `lineId` in an entry (optional) is the operation it was worked on: each has its own time.
 
 /** The open entry of a job's time log, or null. */
 export const runningEntry = (order) => (order.timeLog ?? []).find((e) => !e.end) ?? null;
 
 export const isRunning = (order) => runningEntry(order) != null;
 
-/** Milliseconds worked on a job; a running entry counts up to `now`. */
-export function workedMs(order, now) {
-	return (order.timeLog ?? []).reduce((sum, e) => sum + Math.max(0, Date.parse(e.end ?? now) - Date.parse(e.start)), 0);
+/** Milliseconds worked on a job, or on one of its operations (`lineId`); a running entry counts up to `now`. */
+export function workedMs(order, now, lineId = null) {
+	return (order.timeLog ?? []).filter((e) => !lineId || e.lineId === lineId).reduce((sum, e) => sum + Math.max(0, Date.parse(e.end ?? now) - Date.parse(e.start)), 0);
 }
 
 /**
@@ -42,17 +42,18 @@ export function stopClock(order, { now }) {
 /**
  * Starts work on a job: moves it to "in progress" when it is elsewhere, opens a time entry for
  * the mechanic, and stops the same mechanic's other running job. Returns `{ order, stopped }`,
- * `stopped` being the other jobs as they are after their clock stopped.
+ * `stopped` being the other jobs as they are after their clock stopped. `lineId`: the operation
+ * worked on; a job already running on another one moves its clock there.
  */
-export function startWork(order, { staffId = null, now, orders = [], id = uid() }) {
+export function startWork(order, { staffId = null, now, orders = [], id = uid(), lineId = null }) {
 	if (!isOpen(order)) throw new DomainError("job_closed", "Lucrarea e închisă. Redeschide-o ca să lucrezi la ea.");
-	if (isRunning(order)) return { order, stopped: [] };
-	let next = order;
+	if (isRunning(order) && (!lineId || runningEntry(order).lineId === lineId)) return { order, stopped: [] };
+	let next = stopClock(order, { now });
 	if (order.status !== "in_progress") {
 		if (!canTransition(order.status, "in_progress")) throw new DomainError("invalid_transition", "Lucrarea nu poate trece în lucru.");
 		next = transition(order, "in_progress", { now });
 	}
-	next = { ...next, timeLog: [...(next.timeLog ?? []), { id, staffId, start: now, end: null }], updatedAt: now };
+	next = { ...next, timeLog: [...(next.timeLog ?? []), { id, staffId, start: now, end: null, ...(lineId ? { lineId } : null) }], updatedAt: now };
 	const stopped = orders
 		.filter((o) => o.id !== order.id && isRunning(o) && (runningEntry(o).staffId ?? null) === staffId)
 		.map((o) => stopClock(o, { now }));
@@ -65,6 +66,20 @@ export function steps(order) {
 	const labor = lines.filter((l) => l.kind === "labor");
 	const list = labor.length ? labor : lines;
 	return { total: list.length, done: list.filter((l) => l.done).length, current: list.find((l) => !l.done) ?? null };
+}
+
+/** The operation being worked on: the one the clock was started for, else the first one not done. Null when not running. */
+export function runningLineId(order) {
+	const entry = runningEntry(order);
+	if (!entry) return null;
+	const own = (order.lines ?? []).find((l) => l.id === entry.lineId);
+	return own?.id ?? steps(order).current?.id ?? null;
+}
+
+/** The operation work goes on with: the last one worked on if it is not done, else the first not done. */
+export function resumeLineId(order) {
+	const last = (order.timeLog ?? []).at(-1)?.lineId;
+	return (order.lines ?? []).find((l) => l.id === last && !l.done && !l.refused)?.id ?? steps(order).current?.id ?? null;
 }
 
 /** Ticks a line off as done, or back. */

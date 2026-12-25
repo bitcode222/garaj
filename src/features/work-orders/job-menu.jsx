@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, CircleX, ExternalLink, FilePlus2, FileText, MessageCircle, MessageSquareText, MoreHorizontal, PackageSearch, RotateCcw, Star, Trash2 } from "lucide-react";
 import { CoverIconButton } from "@/components/ds/car";
 import { useConfirm } from "@/components/ds/confirm";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { smsHref, whatsappHref } from "@/domain/customer";
 import { formatInvoiceNumber } from "@/domain/invoice";
@@ -17,7 +16,7 @@ import { toast } from "@/lib/toast";
 import { useVisit } from "@/features/flow/visit-bar";
 import { useWalk } from "@/features/flow/visit-links";
 import { detailHref } from "@/lib/detail-mode";
-import { JobReasonPanel, nextLabel, useJobMoves } from "./job-state";
+import { JobReasonDialog, nextLabel, useJobMoves } from "./job-state";
 
 /**
  * The "…" on a job's sheet (owner, 20 Nov 2026), as on its card: everything about this job in one menu. Its state
@@ -31,7 +30,7 @@ export function JobMenu({ order, customer, message, light, label = "Mai multe" }
 	const walk = useWalk(true);
 	const visit = useVisit("work-order", order);
 	const jobMoves = useJobMoves({ order, invoice: visit?.invoice ?? null, appointment: visit?.appointment ?? null, beforeMove: flushEdits });
-	const { flow, perform, apply, panel, setPanel } = jobMoves;
+	const { flow, perform, apply } = jobMoves;
 	const rank = { next: 0, pause: 1, skip: 2, back: 3 };
 	const items = flow.moves
 		.map((move, index) => ({ move, index }))
@@ -133,12 +132,7 @@ export function JobMenu({ order, customer, message, light, label = "Mai multe" }
 				)}
 			</DropdownMenuContent>
 		</DropdownMenu>
-		<Dialog open={Boolean(panel)} onOpenChange={(open) => !open && setPanel(null)}>
-			<DialogContent showCloseButton={false} className="border-0 bg-transparent p-0 shadow-none sm:max-w-md [&>div]:bg-popover">
-				<DialogTitle className="sr-only">{{ cancel: "Anulează lucrarea", pause: "Așteaptă piese", reopen: "Redeschide lucrarea" }[panel] ?? "Lucrare"}</DialogTitle>
-				<JobReasonPanel moves={jobMoves} />
-			</DialogContent>
-		</Dialog>
+		<JobReasonDialog moves={jobMoves} />
 		</>
 	);
 }
