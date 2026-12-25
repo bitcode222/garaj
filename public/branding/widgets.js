@@ -70,11 +70,10 @@ export const WIDGETS = {
 		let form = "stacked";
 		let variant = "silver";
 		const NOTE = {
-			actual: "Logo-ul din poze și din fișierele folosite până acum.",
-			cheie: "În lucru: C-ul e capul unei chei. Tot ghidul e redesenat cu el; pozele rămân cu cel actual.",
-			studio: "Adus din NC logo studio. Tot ghidul e redesenat cu el; pozele rămân cu cel actual.",
+			actual: "Ales pe 25 decembrie 2026. În poze apare încă cel dinainte.",
+			studio: "Adus din NC logo studio. Tot ghidul e redesenat cu el, în afară de poze.",
 		};
-		el.innerHTML = `<div class="which">${seg("pick", "Care logo", [["actual", "Actual"], ["cheie", "C ca o cheie"], ["studio", "Din studio…"]], state.pick)}<p></p></div>
+		el.innerHTML = `<div class="which">${seg("pick", "Care logo", [["actual", "Actual"], ["studio", "Din studio…"]], state.pick)}<p></p></div>
 			<div class="stage"></div>
 			<div class="tools">${seg("form", "Forma", Object.entries(FORMS).map(([id, { name }]) => [id, name]), form)}${seg("variant", "Culoarea", Object.entries(VARIANTS).filter(([id]) => id !== "flat").map(([id, { name }]) => [id, name]), variant)}<div class="files"><button type="button" class="file" data-do="copy" aria-label="Copiază SVG-ul">${icon("copy")}</button>${fileButton("svg", "SVG")}${fileButton("png", "PNG")}</div></div>`;
 		const paint = () => {
@@ -93,7 +92,7 @@ export const WIDGETS = {
 				return ask.showModal();
 			}
 			useLogo(id);
-			toast(id === "actual" ? "Logo-ul actual, în tot ghidul" : "C-ul ca o cheie, în tot ghidul");
+			toast("Logo-ul actual, în tot ghidul");
 		});
 		$("form", ask).addEventListener("submit", (event) => {
 			if (event.submitter?.value !== "use") return;
@@ -117,21 +116,26 @@ export const WIDGETS = {
 
 	means(el) {
 		const PARTS = [
-			["n", "N", "Pornește drept și coboară dintr-o mișcare."],
+			["n", "N", "Urcă, coboară și urcă iar, dintr-o singură mișcare."],
 			["link", "Puntea", "Leagă literele. E mânerul cheii."],
-			["c", "Deschiderea", "C-ul prinde piulița. De aici vine forma brandului."],
+			["c", "Cheia", "C-ul e capul unei chei. Prinde piulița, iar de aici vine forma brandului."],
 			["edge", "Marginea argintie", "Metal lustruit. O punem doar pe negru."],
-			["slant", "Înclinarea", "Semnul stă aplecat înainte, ca o mașină care pleacă."],
+			["slant", "Înclinarea", "N-ul împinge din primul picior, ca la pornire. Restul stă drept."],
 		];
 		let on = "n";
 		el.innerHTML = `<div class="stage dark"></div><div class="card parts">${PARTS.map(([id, name, text]) => `<button type="button" data-part="${id}"><b>${name}</b><span>${text}</span></button>`).join("")}</div>`;
 		const paint = () => {
-			const { d, parts, k, box, nut: held, slant } = state.logo;
+			const { m, d, parts, k, box, nut: held, slant, tilt } = state.logo;
 			const lean = `matrix(1 0 ${-k} 1 0 0)`;
-			const lit = parts[on];
-			const [quiet, ink] = ["#393C40", on === "slant" || on === "edge" ? hex.orange : "#393C40"];
+			// A logo from the studio may lean as a whole; the shop's own leans only in the N's first stroke.
+			const lit = on === "slant" ? !slant && parts.leg : parts[on];
+			const [quiet, ink] = ["#393C40", (on === "slant" && slant) || on === "edge" ? hex.orange : "#393C40"];
 			const x0 = box.mark.x;
-			const guide = `<g fill="none" stroke="${hex.steel}" stroke-width=".8"><path stroke-dasharray="3 2.4" d="${d.upright}"/><path d="M0 112V-14M${-k * 112} 112L${k * 14} -14" stroke="#fff"/></g><text x="${-k * 60 - 5}" y="122" fill="#fff" font-family="IBM Plex Mono" font-size="8" text-anchor="end">${String(slant).replace(".", ",")}°</text>`;
+			const degrees = (value, x, y, end) => `<text x="${x}" y="${y}" fill="#fff" font-family="IBM Plex Mono" font-size="8" text-anchor="${end}">${String(value).replace(".", ",")}°</text>`;
+			const edgeAt = (y) => m.at.leg(y)[0];
+			const guide = slant
+				? `<g fill="none" stroke="${hex.steel}" stroke-width=".8"><path stroke-dasharray="3 2.4" d="${d.upright}"/><path d="M0 112V-14M${-k * 112} 112L${k * 14} -14" stroke="#fff"/></g>${degrees(slant, -k * 60 - 5, 122, "end")}`
+				: `<g fill="none" stroke="#fff" stroke-width=".8"><path stroke-dasharray="3 2.4" d="M${edgeAt(100)} 112V-14"/><path d="M${edgeAt(112)} 112L${edgeAt(-14)} -14"/></g>${degrees(tilt, Math.max(edgeAt(100), edgeAt(-14)) + 4, -6, "start")}`;
 			$(".stage", el).innerHTML = `<svg viewBox="${x0 - 14} -18 ${box.mark.w + 28} 146" role="img" aria-label="${PARTS.find(([id]) => id === on)[1]}">
 				<defs><linearGradient id="means-metal" x1="0" y1="0" x2="1" y2="1">${METAL}</linearGradient>${lit ? `<clipPath id="means-part"><path transform="${lean}" d="${lit}"/></clipPath>` : ""}</defs>
 				${on === "edge" ? `<path fill="url(#means-metal)" stroke="url(#means-metal)" stroke-width="${EDGE * 2}" stroke-linejoin="round" d="${d.mark}"/>` : ""}
@@ -221,7 +225,7 @@ export const WIDGETS = {
 		// What is wrong, and how it is once repaired. The numbers are the style's: .w1 to .w8.
 		const WRONG = [
 			["Nu-l întinde.", "Proporțiile rămân.", "stacked", "orange"],
-			["Nu-l roti.", "Are deja înclinarea lui.", "stacked", "orange"],
+			["Nu-l roti.", "Stă drept, pe linia lui.", "stacked", "orange"],
 			["Nu-i schimba culorile.", "Portocaliu și asfalt.", "stacked", "orange"],
 			["Fără umbre și efecte.", "Plat, curat.", "stacked", "orange"],
 			["Nu pe un fundal care îl înghite.", "Pe negru, cu margine argintie.", "stacked", "silver"],

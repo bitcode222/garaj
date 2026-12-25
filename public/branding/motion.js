@@ -25,10 +25,14 @@ export function motion(el) {
 		const [left, right] = [Math.min(box.mark.x, box.below.x) - e, Math.max(box.mark.x + box.mark.w, box.below.x + box.below.w) + e];
 		svg.setAttribute("viewBox", `${left} ${-e - 2} ${right - left} ${box.below.y + box.below.h + 2 * e + 6}`);
 		const lean = `matrix(1 0 ${-k} 1 0 0)`;
-		// Thick lines that grow over the letters and uncover them: up the first stem of the N, down between the two, up
-		// the second; across the bridge; then two half turns around the middle of the C, from its back to its tips.
+		// Thick lines that grow over the letters and uncover them: up the first stem of the N, along its tilt, down between
+		// the two, up the second; across the bridge; then two half turns around the middle of the C, from its back to its tips.
 		const line = (name, to, width) => `<path data-step="${name}" pathLength="1" fill="none" stroke="#fff" stroke-width="${width}" stroke-dasharray="1 1" stroke-dashoffset="1" d="${to}"/>`;
 		const down = (name, from, to, way) => line(name, `M${(from + to) / 2} ${way > 0 ? -12 : 112}V${way > 0 ? 112 : -12}`, to - from);
+		const [foot, head] = [at.leg(112), at.leg(-12)]; // where the first stem starts and ends, each from left to right
+		const wide = foot[1] - foot[0] + 20;
+		const stem = `M${foot[1] - wide / 2} 112L${head[1] - wide / 2} -12`;
+		const beside = Math.min(at.leg(0)[1], at.leg(100)[1]) - 0.3;
 		const [cx, cy] = [(m.x0 + m.width) / 2, at.mid];
 		const r = Math.hypot(m.width - cx, 50) * 0.55;
 		const half = (sweep) => `M${cx - r} ${cy + (sweep ? 0.6 : -0.6)}A${r} ${r} 0 0 ${sweep} ${cx + r} ${cy}`;
@@ -36,7 +40,7 @@ export function motion(el) {
 				<linearGradient id="motion-metal" x1="0" y1="0" x2="1" y2="1">${METAL}</linearGradient>
 				<clipPath id="motion-c"><path d="M${m.x0} -20H400V120H${m.x0}Z"/></clipPath>
 				<mask id="motion-mask" maskUnits="userSpaceOnUse" x="-60" y="-20" width="460" height="160"><g transform="${lean}">
-					${down("up", -20, w, -1)}${down("across", w - 0.3, Nw - w - 0.3, 1)}${down("last", Nw - w - 0.3, Nw + 0.3, -1)}
+					${line("up", stem, wide * Math.cos(Math.atan2(head[0] - foot[0], 124)))}${down("across", beside, Nw - w - 0.1, 1)}${down("last", Nw - w - 0.6, Nw + 0.3, -1)}
 					${line("link", `M${Nw} ${m.yMid}H${m.x0 + 8}`, m.t + 2 * at.r + 6)}
 					<g clip-path="url(#motion-c)">${line("c", half(1), 2 * r)}${line("c", half(0), 2 * r)}</g>
 				</g></mask>

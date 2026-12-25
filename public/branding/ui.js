@@ -1,6 +1,6 @@
 // What every part of the guide shares: the logo it is drawn with, toasts, copying, groups of buttons and sliders.
 
-import { LOGOS } from "./brand.js";
+import { FIRST, LOGOS } from "./brand.js";
 import { copyText } from "./files.js";
 import { drawLogo } from "./logo.js";
 import { ring } from "./shapes.js";
@@ -117,7 +117,7 @@ export const state = { pick: "actual", settings: LOGOS.actual, logo: null };
 try {
 	const kept = JSON.parse(localStorage.getItem(KEY));
 	if (kept?.pick in LOGOS) Object.assign(state, { pick: kept.pick, settings: LOGOS[kept.pick] });
-	else if (kept?.settings) Object.assign(state, { pick: "studio", settings: { ...LOGOS.cheie, ...kept.settings } });
+	else if (kept?.settings) Object.assign(state, { pick: "studio", settings: { ...FIRST, ...kept.settings } });
 } catch {
 	// nothing kept, or storage is off: the current logo
 }

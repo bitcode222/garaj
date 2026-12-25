@@ -1392,12 +1392,14 @@ async function checkBranding(page, url) {
 		const mark = () => page.eval(`[document.querySelector("[data-hero] svg path").getAttribute("d"), document.querySelector(".brand .tile path").getAttribute("d")].join("|")`);
 		const current = await mark();
 		try {
-			await page.click(q('[data-seg="pick"] [data-id="cheie"]'), "C ca o cheie");
-			const wrench = await mark();
-			expect(wrench !== current && new Set(wrench.split("|")).size === 1, "the opening and the menu do not show the same new logo");
+			await page.click(q('[data-seg="pick"] [data-id="studio"]'), "Din studio…");
+			await page.eval(`(() => { document.querySelector("#paste textarea").value = 'NC logo settings (v5): {"nRound":true}'; })()`);
+			await page.click(q("#paste [value=use]"), "Folosește-l");
+			const round = await mark();
+			expect(round !== current && new Set(round.split("|")).size === 1, "the opening and the menu do not show the same new logo");
 			await page.goto(`${url}branding/`);
 			await page.waitFor(`Boolean(document.querySelector("[data-hero] svg"))`, "the guide again");
-			expect((await mark()) === wrench, "after a reload it is the old logo");
+			expect((await mark()) === round, "after a reload it is the old logo");
 		} finally {
 			await page.eval(`localStorage.removeItem("nc.branding.logo")`);
 		}
