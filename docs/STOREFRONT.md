@@ -44,7 +44,7 @@ One `index.html`, hash-routed by `public/service/app.js`. The home is light; the
 
 | Address | Page |
 | --- | --- |
-| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking card, the work and its prices, how a visit goes, questions, address and hours |
+| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking bar, the work and its prices, how a visit goes, questions, address and hours |
 | `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
 | `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
 | `#/despre` | The shop's own "Despre noi" text and highlights |
@@ -60,9 +60,9 @@ One `index.html`, hash-routed by `public/service/app.js`. The home is light; the
 
 Owner, 25 Dec 2026: more professional, easier to read, less dark, very easy to book, good for search. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
 
-- **Order:** what the shop is and where, with the booking card; the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
-- **Booking card** (`paintCard` in `app.js`): service, day and hour on the first screen, on the same draft and API as the booking pages. The hours are faint until a service is picked. The first day with a free hour is chosen, and an hour stays chosen when one more service still fits there. "Programează" beside any service picks it and returns to the card. With an hour chosen, the button goes straight to the phone login.
-- **Look:** a white page, bone panels, black for what is chosen, orange only for the next step of a booking. Titles in two lines, grey then black. In a short window the title takes one line, so the booking button stays on the first screen.
+- **Order:** a wide photo, then what the shop is and where, with the booking bar (the owner's pick A6 of the first-section board, 25 Dec 2026); the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
+- **Booking bar** (`paintCard` in `app.js`): service, day and hour as three menus in one row on the first screen, on the same draft and API as the booking pages. The orange button opens what is still missing, and goes straight to the phone login once an hour is chosen. After a service is picked, the first day with a free hour is chosen; an hour stays chosen when the new service still fits there. The bar changes one service; more are added with "Programează" beside a service in the list, or on the booking page, and the bar then reads "2 servicii".
+- **Look:** a white page, bone panels, black for what is chosen, orange only for the next step of a booking. Titles in two lines, grey then black. The first title is one black line. The photo takes the height that is left, so the booking button is always on the first screen.
 - **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
 - **Phone:** under 768 px the page keeps the dark home of 23 Dec 2026 (`home-phone.js`, `home-phone.css`) while the phone is frozen ([PHONE-LATER.md](PHONE-LATER.md)).
 

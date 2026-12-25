@@ -78,7 +78,7 @@ export function questions({ shop, prices, offline }) {
 
 // ── the parts ────────────────────────────────────────────────────────────────
 
-/** Two lines, grey then black, as in "Cum decurge / o vizită". "Service auto" also says where. */
+/** Two parts, grey then black on two lines everywhere but in the first title. "Service auto" also says where. */
 export function titleLines(headline, city) {
 	const { big, small } = splitHeadline(headline);
 	if (city && /^service auto$/i.test(big) && !headline.includes(city)) return { lines: [big, `în ${city}`], tagline: small };
@@ -88,44 +88,32 @@ export function titleLines(headline, city) {
 }
 
 const title = (lines, tag = "h2", attributes = "") => `<${tag} class="title"${attributes}>${lines.map((line) => `<span>${line}</span>`).join(" ")}</${tag}>`;
-export const pick = (service, on = false) => `<button type="button" data-pick="${esc(service.id)}" aria-pressed="${on}">${CHECK}<span>${esc(service.name)}</span></button>`;
-const step = (n, text, aside = "") => `<div class="ask"><i>${n}</i><h3>${text}</h3>${aside}</div>`;
-const turn = (id, label, path) => `<button type="button" id="${id}" aria-label="${label}">${svg(`<path d="${path}"/>`)}</button>`;
+const choose = (id, label, options) => `<label for="${id}"><span>${label}</span><select id="${id}" autocomplete="off">${options}</select></label>`;
+export const NO_SERVICE = '<option value>Alege serviciul</option>';
 
-/** Service, day and hour in one place. The days, the hours and the button are painted by the page (paintCard in app.js). */
-function bookingCard({ shop, services, offline }) {
+/** The booking bar: service, day and hour in one row. The days, the hours and the line under them are painted by the page (paintCard in app.js). */
+function bookingBar({ shop, services, offline }) {
 	const phone = esc(phoneText(shop.phone));
-	if (!services.length) return `<section class="book" id="rezervare"><div class="top"><h2>Programări</h2></div><p>Momentan nu sunt servicii disponibile pentru programări online.</p>${shop.phone ? go(`tel:${esc(shop.phone)}`, `Sună la ${phone}`) : ""}</section>`;
-	const lead = featured(services);
-	const check = services.find((service) => kindOf(service)?.id === "diagnoza");
-	return `<section class="book" id="rezervare" aria-labelledby="book-title">
-		<div class="top"><h2 id="book-title" tabindex="-1">${offline ? "Vezi orele libere" : "Programează-te online"}</h2>${shop.phone ? `<a class="tel" href="tel:${esc(shop.phone)}">sau sună la <b>${phone}</b></a>` : ""}</div>
-		${step(1, "De ce are nevoie mașina?", check ? `<p>Nu știi ce are? <button type="button" data-pick="${esc(check.id)}" aria-pressed="false">Alege diagnoza</button></p>` : "")}
-		<div class="chips" role="group" aria-label="Servicii">${lead.map((service) => pick(service)).join("")}<div id="book-more"></div>${services.length > lead.length ? `<a href="#/programare" aria-label="Toate cele ${plural(services.length)}">Toate cele ${services.length}</a>` : ""}</div>
-		${step(2, "Când vii?", `<div class="turn">${turn("book-back", "Zilele dinainte", "m14.5 6-6 6 6 6")}${turn("book-on", "Zilele următoare", "m9.5 6 6 6-6 6")}</div>`)}
-		<div class="week" id="book-days" role="group" aria-label="Ziua"></div>
-		<div class="times" id="book-hours" role="group" aria-label="Ora"></div>
-		<div class="sum"><p id="book-sum" aria-live="polite"></p><button type="button" class="go" id="book-go"><span>${offline ? "Alege serviciile" : "Programează-te"}</span><span>${ARROW}</span></button></div>
+	if (!services.length) return `<section class="book none" id="rezervare"><p>Momentan nu sunt servicii disponibile pentru programări online.</p>${shop.phone ? go(`tel:${esc(shop.phone)}`, `Sună la ${phone}`) : ""}</section>`;
+	return `<section class="book" id="rezervare" aria-label="${offline ? "Vezi orele libere" : "Programează-te online"}">
+		<div class="fields">${choose("book-service", "De ce are nevoie mașina?", NO_SERVICE + services.map((service) => `<option value="${esc(service.id)}">${esc(service.name)}</option>`).join(""))}${choose("book-day", "Ziua", '<option value>Alege ziua</option>')}${choose("book-hour", "Ora", '<option value>Alege ora</option>')}
+			<button type="button" class="go" id="book-go"><span>${offline ? "Continuă" : "Programează-te"}</span></button></div>
+		<div class="under"><p id="book-sum" aria-live="polite"></p>${shop.phone ? `<a class="tel" href="tel:${esc(shop.phone)}">sau sună la <b>${phone}</b></a>` : ""}</div>
 	</section>`;
 }
 
+/** The photo opens the page; the title and the booking stand together under it (the owner's pick A6, 25 Dec 2026). */
 function hero(view) {
-	const { shop, hours, content } = view;
+	const { shop, content } = view;
 	const { lines, tagline } = titleLines(content.headline, shop.city);
-	const longest = Math.max(...lines.map((line) => line.length));
-	const address = addressText(shop);
+	const long = lines.join(" ").length;
 	return `<section class="hello">
+		<picture class="view">${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>
 		<div class="words">
-			${shop.city && !lines.join(" ").includes(shop.city) ? `<p class="where-line">Service auto în ${esc(shop.city)}</p>` : ""}
-			${title(lines.map(esc), "h1", ` tabindex="-1" data-fit="${longest > 26 ? "s" : longest > 15 ? "m" : "l"}"`)}
-			<p class="intro">${tagline ? `<b>${esc(tagline)}</b> ` : ""}${esc(introText(view))}</p>
-			<a class="upcoming" id="upcoming" href="#/cont" hidden></a>
-			${bookingCard(view)}
+			<div>${shop.city && !lines.join(" ").includes(shop.city) ? `<p class="where-line">Service auto în ${esc(shop.city)}</p>` : ""}${title(lines.map(esc), "h1", ` tabindex="-1" data-fit="${long > 48 ? "s" : long > 26 ? "m" : "l"}"`)}</div>
+			<div class="intro"><p>${tagline ? `<b>${esc(tagline)}</b> ` : ""}${esc(introText(view))}</p><a class="upcoming" id="upcoming" href="#/cont" hidden></a></div>
 		</div>
-		<figure class="view">
-			<picture>${NOT_ON_A_PHONE}<img src="${imagePath("atelier")}" srcset="${imagePath("atelier-720")} 720w, ${imagePath("atelier")} 1280w" sizes="(min-width: 1100px) 38vw, 100vw" width="1280" height="1917" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>
-			<figcaption><b class="status" data-until></b><span>${esc(hoursText(hours))}</span>${address ? `<a href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">${esc(address)}${ARROW}</a>` : ""}</figcaption>
-		</figure>
+		${bookingBar(view)}
 	</section>`;
 }
 

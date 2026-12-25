@@ -77,10 +77,10 @@ describe("home page", () => {
 
 describe("what search engines read", () => {
 	test("title and description: what, where, who, and only what this host can do", () => {
-		assert.equal(pageTitle(online), "Service auto în Cluj-Napoca, programare online · Garaj Auto Pro");
-		assert.equal(pageTitle(byPhone), "Service auto în Cluj-Napoca: prețuri și ore libere · Garaj Auto Pro");
+		assert.equal(pageTitle(online), "Service auto în Sibiu, programare online · Garaj Auto Pro");
+		assert.equal(pageTitle(byPhone), "Service auto în Sibiu: prețuri și ore libere · Garaj Auto Pro");
 		assert.equal(pageTitle(without({ shop: {} })), "Service auto, programare online");
-		assert.equal(pageDescription(online), "Garaj Auto Pro, service auto în Cluj-Napoca. Schimb ulei și filtre, diagnoză computerizată. Vezi prețurile și orele libere și programează-te online.");
+		assert.equal(pageDescription(online), "Garaj Auto Pro, service auto în Sibiu. Schimb ulei și filtre, diagnoză computerizată. Vezi prețurile și orele libere și programează-te online.");
 		assert.ok(!pageDescription(byPhone).includes("online"));
 		for (const view of [online, byPhone, without({ services: [] })]) assert.ok(pageDescription(view).length <= 158);
 	});
@@ -89,7 +89,7 @@ describe("what search engines read", () => {
 		const url = "https://garaj.example/service/";
 		const data = structuredData(online, url);
 		assert.equal(data["@type"], "AutoRepair");
-		assert.deepEqual(data.address, { "@type": "PostalAddress", streetAddress: "Str. Atelierului 12", addressLocality: "Cluj-Napoca", addressCountry: "RO" });
+		assert.deepEqual(data.address, { "@type": "PostalAddress", streetAddress: "Str. Atelierului 12", addressLocality: "Sibiu", addressCountry: "RO" });
 		assert.deepEqual(data.openingHoursSpecification[0].dayOfWeek.length, DEMO_PROFILE.hours.days.length);
 		const [first] = data.hasOfferCatalog.itemListElement;
 		assert.deepEqual([first.itemOffered.name, first.priceSpecification.minPrice], ["Schimb ulei și filtre", 180]);
@@ -116,6 +116,6 @@ describe("what search engines read", () => {
 		const html = readFileSync(file("index.html"), "utf8");
 		for (const place of ["<title>", '<meta name="description"', 'id="brand"', 'id="call"', '<div id="home">']) assert.ok(html.includes(place), place);
 		for (const [, path] of html.matchAll(/"\/service\/([^" ]+\.\w+)"/g)) assert.ok(existsSync(file(path)), path);
-		for (const path of ["images/share.jpg", "images/atelier-720.webp"]) assert.ok(existsSync(file(path)), path);
+		for (const path of ["images/share.jpg", "images/atelier-lat.webp", "images/atelier-lat-1200.webp"]) assert.ok(existsSync(file(path)), path);
 	});
 });
