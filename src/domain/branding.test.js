@@ -17,6 +17,13 @@ function sizeOf(webp) {
 	return [webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff];
 }
 
+/** The guide's logo.js, which draws with geometry.js: the studio's file, made for a page. */
+function drawing() {
+	globalThis.window ??= globalThis;
+	if (!globalThis.NCGeometry) runInThisContext(readFileSync(file("geometry.js"), "utf8"));
+	return import("../../public/branding/logo.js");
+}
+
 describe("the brand guide's files", () => {
 	test("every photo is there, in the size the page keeps for it", () => {
 		for (const [id, [name, width, height, alt]] of Object.entries(PHOTOS)) {
@@ -67,9 +74,7 @@ describe("the logo", () => {
 	});
 
 	test("every form in every colour is drawn, from the studio's first settings too", async () => {
-		globalThis.window ??= globalThis; // geometry.js is the studio's file, made for a page
-		runInThisContext(readFileSync(file("geometry.js"), "utf8"));
-		const { drawLogo, FORMS, logoFile, VARIANTS } = await import("../../public/branding/logo.js");
+		const { drawLogo, FORMS, logoFile, VARIANTS } = await drawing();
 		for (const settings of [...Object.values(LOGOS), FIRST]) {
 			const logo = drawLogo(settings);
 			const files = Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(logo, form, variant)));
@@ -78,6 +83,13 @@ describe("the logo", () => {
 				assert.ok(w > h && h > 90, name);
 				assert.doesNotMatch(src, /NaN|undefined|Infinity/, name);
 			}
+		}
+	});
+
+	test("the app has the same one, in its sidebar and in the browser's tab", async () => {
+		const { d } = (await drawing()).drawLogo(LOGOS.actual);
+		for (const place of ["components/shell/logo.jsx", "app/icon.svg"]) {
+			assert.ok(readFileSync(new URL(`../${place}`, import.meta.url), "utf8").includes(d.mark), `src/${place} has another logo`);
 		}
 	});
 });

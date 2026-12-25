@@ -109,7 +109,7 @@ function statusText(status, today) {
 	return `Închis până ${days === 1 ? "mâine" : fmtDate(status.day, "EEEE")}, ${status.from}`;
 }
 
-/** The shop: its name, open or closed by its hours (Setări → Program), and a menu for what belongs to it. */
+/** The shop: its logo and its name, open or closed by its hours (Setări → Program), and a menu for what belongs to it. */
 function Shop({ demo, folded }) {
 	const { shop, hours } = useSettings();
 	const ready = useIsReady();
@@ -129,7 +129,7 @@ function Shop({ demo, folded }) {
 					aria-label={known ? [shop.name, text, "meniul service-ului"].filter(Boolean).join(", ") : "Meniul service-ului"}
 					title={known && folded ? [shop.name, text].filter(Boolean).join(" · ") : undefined}
 				>
-					<LogoMark className="rounded-[10px]" />
+					<LogoMark className={styles.logo} />
 					{/* The name is the shop's own, so nothing is written until its data is here. */}
 					{known && (
 						<span className={styles.who}>

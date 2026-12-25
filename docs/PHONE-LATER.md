@@ -37,6 +37,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Facturi | Call or write to the client from the invoice's row | #158 | `invoices/invoice-register.jsx` |
 | Menu | "Deschis până la 18:00" under the shop's name | 23 Dec 2026, #159 | `shell/sidebar.jsx` |
 | Menu | "Branding", the way to the brand guide (its page already fits a phone, at `/branding/`) | 25 Dec 2026 | `shell/sidebar.jsx` |
+| Menu | The NC Motors logo, on top of the menu and in the browser's tab (the phone: the orange G on the home screen) | 25 Dec 2026 | `shell/logo.jsx`, `src/app/icon.svg` |
 | Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |
 | Pagina publică | The light home page with the booking card on its first screen (the phone: the dark one of 23 Dec 2026) | 25 Dec 2026 | `public/service/home.js` |
 | Rapoarte | "Activitate" | before the freeze | `reports/reports-page.jsx` |

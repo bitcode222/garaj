@@ -50,12 +50,13 @@
 	to { opacity: 0; }
 }
 
-/* ── the shop ── */
+/* ── the shop: its logo has around it the free space the brand guide asks for, the opening of its C ── */
 .shop {
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 	height: 41px;
 	margin-block: 3px 4px;
 	border-radius: 12px;
@@ -73,6 +74,7 @@
 .who b {
 	display: block;
 	overflow: hidden;
+	padding-right: 19px;
 	font-size: 14.5px;
 	font-weight: 660;
 	line-height: 18px;
@@ -91,11 +93,13 @@
 	width: 6px;
 	height: 6px;
 }
+/* In line with the name, so that the line under it has the whole width: "Închis până duminică, 08:00". */
 .caret {
-	flex: none;
+	position: absolute;
+	top: 5px;
+	right: 8px;
 	width: 15px;
 	height: 15px;
-	margin-left: auto;
 	color: var(--dim);
 }
 
@@ -207,6 +211,7 @@
 		margin-inline: 8px;
 		padding: 0 8px 0 12px;
 	}
+	.logo { width: 52px; }
 	.nav { padding-top: 22px; }
 	.rest { margin-top: 20px; }
 	.glyph { display: none; }
@@ -267,8 +272,9 @@
 @container side (width < 10rem) {
 	.shop {
 		justify-content: center;
-		margin-inline: 12px;
+		margin-inline: 6px;
 	}
+	.logo { width: 46px; }
 	.who, .caret, .demo { display: none; }
 	.nav { padding-top: 12px; }
 	.rest { margin-top: 10px; }

@@ -27,7 +27,7 @@ downloaded from where it is shown; the kit is one `.zip` made in the browser. "/
 
 | To change | Where |
 |---|---|
-| The current logo | `LOGOS.actual` in `brand.js`: the settings copied from the NC logo studio. The guide, its files and its kit are drawn from them; `icon.svg` and the photos are not |
+| The current logo | `LOGOS.actual` in `brand.js`: the settings copied from the NC logo studio. The guide, its files and its kit are drawn from them; `icon.svg` and the photos are not, nor the app's own copies: `src/components/shell/logo.jsx` (the sidebar) and `src/app/icon.svg` (the browser's tab) |
 | Colours, messages, icons, the list of photos | `brand.js` |
 | A photo | The `.webp` in `images/` and its line in `PHOTOS` (title, size, what it shows, author). Where it stands: `data-photos` in `index.html`, a comma for a new row |
 | Texts, chapters, pages | `index.html`: a `<section>` is a chapter, an `<article>` a page; the menu and the search are made from them |
@@ -41,5 +41,5 @@ downloaded from where it is shown; the kit is one `.zip` made in the browser. "/
 - **The photos are mockups** (the logo set on Unsplash photos, and 3D objects). Their authors are in `PHOTOS` and `MODELS_3D` and
   are shown at the end of the page; the 3D models ask for it (CC BY 4.0). The fonts are under the SIL Open Font License,
   which goes with them.
-- `src/domain/branding.test.js` checks that everything the guide names is there. `UI_CHECK_ONLY="Branding" node
-  scripts/ui-check.mjs` opens the built page and uses it.
+- `src/domain/branding.test.js` checks that everything the guide names is there and that the app has the guide's logo.
+  `UI_CHECK_ONLY="Branding" node scripts/ui-check.mjs` opens the built page and uses it.
