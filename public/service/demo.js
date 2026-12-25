@@ -1,6 +1,6 @@
 // Local Worker sample and fresh localhost preview.
 export const DEMO_PROFILE = {
-	shop: { name: "Garaj Auto Pro", phone: "+40722000111", address: "Str. Atelierului 12", city: "Sibiu" },
+	shop: { name: "NC Motors", phone: "+40722000111", address: "Str. Atelierului 12", city: "Sibiu" },
 	hours: { open: "08:00", close: "18:00", days: [1, 2, 3, 4, 5, 6] },
 	capacity: 3,
 	services: [

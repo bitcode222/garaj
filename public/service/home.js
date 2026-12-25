@@ -102,13 +102,16 @@ function bookingBar({ shop, services, offline }) {
 	</section>`;
 }
 
+/** Half a nut, the brand's own shape (public/branding/shapes.js), with its echoes: the edge between a photo and the orange beside it. */
+const HALF_NUT = '<svg class="half-nut" viewBox="0 0 64 100" aria-hidden="true"><path d="M64 0 20.7 25v50L64 100Z"/><path class="echo" d="M58 0 14.7 25v50L58 100M52 0 8.7 25v50L52 100M46 0 2.7 25v50L46 100"/></svg>';
+
 /** The photo opens the page; the title and the booking stand together under it (the owner's pick A6, 25 Dec 2026). */
 function hero(view) {
 	const { shop, content } = view;
 	const { lines, tagline } = titleLines(content.headline, shop.city);
 	const long = lines.join(" ").length;
 	return `<section class="hello">
-		<picture class="view">${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>
+		<div class="view"><picture>${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>${HALF_NUT}<div class="mark"><img src="/service/brand/mark-asphalt.svg" alt="" width="213" height="100"></div></div>
 		<div class="words">
 			<div>${shop.city && !lines.join(" ").includes(shop.city) ? `<p class="where-line">Service auto în ${esc(shop.city)}</p>` : ""}${title(lines.map(esc), "h1", ` tabindex="-1" data-fit="${long > 48 ? "s" : long > 26 ? "m" : "l"}"`)}</div>
 			<div class="intro"><p>${tagline ? `<b>${esc(tagline)}</b> ` : ""}${esc(introText(view))}</p><a class="upcoming" id="upcoming" href="#/cont" hidden></a></div>
@@ -171,7 +174,7 @@ function answers(view) {
 
 function last({ shop, offline }) {
 	const book = bookLabel(offline);
-	return `<section class="last"><img src="${imagePath("hero")}" alt="Mecanic care citește erorile unei mașini cu laptopul așezat pe motor" width="1920" height="1282" loading="lazy" decoding="async">
+	return `<section class="last"><div class="cutout"><img src="${imagePath("hero")}" alt="Mecanic care citește erorile unei mașini cu laptopul așezat pe motor" width="1920" height="1282" loading="lazy" decoding="async"></div>
 		<div>${title(["Nu știi ce are mașina?", shop.phone ? "Sună-ne." : "Începe cu o programare."])}
 			<div class="ways">${shop.phone ? `${go(`tel:${esc(shop.phone)}`, esc(phoneText(shop.phone)))}<a class="quiet" href="#rezervare">${book}</a>` : go("#rezervare", book)}</div></div>
 	</section>`;

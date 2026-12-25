@@ -77,10 +77,10 @@ describe("home page", () => {
 
 describe("what search engines read", () => {
 	test("title and description: what, where, who, and only what this host can do", () => {
-		assert.equal(pageTitle(online), "Service auto în Sibiu, programare online · Garaj Auto Pro");
-		assert.equal(pageTitle(byPhone), "Service auto în Sibiu: prețuri și ore libere · Garaj Auto Pro");
+		assert.equal(pageTitle(online), "Service auto în Sibiu, programare online · NC Motors");
+		assert.equal(pageTitle(byPhone), "Service auto în Sibiu: prețuri și ore libere · NC Motors");
 		assert.equal(pageTitle(without({ shop: {} })), "Service auto, programare online");
-		assert.equal(pageDescription(online), "Garaj Auto Pro, service auto în Sibiu. Schimb ulei și filtre, diagnoză computerizată. Vezi prețurile și orele libere și programează-te online.");
+		assert.equal(pageDescription(online), "NC Motors, service auto în Sibiu. Schimb ulei și filtre, diagnoză computerizată, plăcuțe de frână. Vezi prețurile și orele libere și programează-te online.");
 		assert.ok(!pageDescription(byPhone).includes("online"));
 		for (const view of [online, byPhone, without({ services: [] })]) assert.ok(pageDescription(view).length <= 158);
 	});
