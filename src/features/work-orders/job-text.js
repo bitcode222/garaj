@@ -2,8 +2,10 @@
 
 import { steps } from "@/domain/work-clock";
 
-/** The client's request (first line), else the first lines of work, else the job number. */
+/** The title somebody gave it, else the client's request (first line), else the first lines of work, else the job number. */
 export function jobHeadline(order) {
+	const title = String(order.title ?? "").trim();
+	if (title) return title;
 	const first = String(order.complaint ?? "").split("\n")[0].trim();
 	if (first) return first;
 	const names = (order.lines ?? []).filter((l) => !l.refused).map((l) => String(l.description ?? "").trim()).filter(Boolean);

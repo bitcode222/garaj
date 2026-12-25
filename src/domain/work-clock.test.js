@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isRunning, runningJobs, setEntrySpan, setLineDone, startWork, steps, stopClock, workedMs } from "./work-clock.js";
+import { isRunning, runningJobs, setEntrySpan, resumeLineId, runningLineId, setLineDone, startWork, steps, stopClock, workedMs } from "./work-clock.js";
 
 const job = (over = {}) => ({ id: "w1", number: 1, status: "approved", lines: [], dates: {}, activity: [], timeLog: [], ...over });
 const T0 = "2026-11-16T08:00:00.000Z";
@@ -28,6 +28,33 @@ describe("work clock", () => {
 		const { stopped } = startWork(job({ id: "c" }), { staffId: "m1", now: T1, orders: [mine, theirs], id: "e3" });
 		assert.deepEqual(stopped.map((o) => o.id), ["a"]);
 		assert.equal(stopped[0].timeLog[0].end, T1);
+	});
+
+	test("each operation has its own time, and the clock moves between them", () => {
+		const lines = [{ id: "l1", kind: "labor" }, { id: "l2", kind: "labor" }];
+		const first = startWork(job({ lines }), { staffId: "m1", now: T0, id: "e1", lineId: "l1" }).order;
+		assert.equal(runningLineId(first), "l1");
+		assert.equal(startWork(first, { staffId: "m1", now: T1, lineId: "l1" }).order, first);
+		const second = startWork(first, { staffId: "m1", now: T1, id: "e2", lineId: "l2" }).order;
+		assert.deepEqual(second.timeLog, [{ id: "e1", staffId: "m1", start: T0, end: T1, lineId: "l1" }, { id: "e2", staffId: "m1", start: T1, end: null, lineId: "l2" }]);
+		const later = "2026-11-16T10:00:00.000Z";
+		assert.equal(workedMs(second, later, "l1"), 90 * 60_000);
+		assert.equal(workedMs(second, later, "l2"), 30 * 60_000);
+		assert.equal(workedMs(second, later), 120 * 60_000);
+		assert.equal(runningLineId(stopClock(second, { now: later })), null);
+	});
+
+	test("a clock started for no operation runs on the first one not done", () => {
+		const o = job({ lines: [{ id: "l1", kind: "labor", done: true }, { id: "l2", kind: "labor" }], timeLog: [{ id: "e", start: T0, end: null }] });
+		assert.equal(runningLineId(o), "l2");
+	});
+
+	test("work goes on where it stopped, unless that operation is done", () => {
+		const lines = [{ id: "l1", kind: "labor" }, { id: "l2", kind: "labor" }];
+		const timeLog = [{ id: "e", start: T0, end: T1, lineId: "l2" }];
+		assert.equal(resumeLineId(job({ lines, timeLog })), "l2");
+		assert.equal(resumeLineId(job({ lines: [lines[0], { ...lines[1], done: true }], timeLog })), "l1");
+		assert.equal(resumeLineId(job()), null);
 	});
 
 	test("closed jobs can't be started", () => {

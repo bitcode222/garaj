@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+	acceptedTotal,
 	approveEstimate,
 	approveSupplement,
 	billableLines,
@@ -16,6 +17,7 @@ import {
 	lucrareState,
 	markEstimateSent,
 	receiveCar,
+	recordApproval,
 	refusedSuggestions,
 	reopenProblem,
 	setBilling,
@@ -325,4 +327,15 @@ describe("lucrare: stock, arrival, reopening, warranty", () => {
 		assert.match(reopenProblem(job({ status: "ready" }), { today: DAY }), /predate/);
 		assert.deepEqual(warrantyFields(job()), { kind: "warranty", warrantyOf: "j1", customerId: "c1", vehicleId: "v1", complaint: "Garanție la lucrarea #1857" });
 	});
+});
+
+describe("the accepted amount", () => {
+	const line = (id, unitPrice, over = {}) => ({ id, kind: "labor", description: id, qty: 1, unit: "h", unitPrice, discountPct: 0, vatRate: 21, ...over });
+	test("is kept as it was, and says how far the lines are from it", () => {
+		const order = recordApproval({ status: "approved", lines: [line("a", 10000), line("b", 5000), line("c", 9000, { refused: true })] }, { now: at("2026-12-25", 9) });
+		assert.deepEqual(acceptedTotal(order), { gross: 18150, drift: 0 });
+		assert.deepEqual(acceptedTotal({ ...order, lines: order.lines.slice(0, 1) }), { gross: 18150, drift: -6050 });
+		assert.deepEqual(acceptedTotal({ ...order, lines: [...order.lines, line("d", 1000)] }, { vatPayer: false }), { gross: 15000, drift: 1000 });
+	});
+	test("is unknown for a job from before it was kept", () => assert.equal(acceptedTotal({ lines: [] }), null));
 });

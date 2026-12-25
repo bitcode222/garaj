@@ -1,0 +1,182 @@
+/* One job's page (job-page.jsx), from the tablet up. */
+.width { width: 100%; max-width: 65rem; margin-inline: auto; container: job / inline-size; }
+
+/* ── in the car's colour ── */
+.head {
+	padding-block: 18px 26px;
+	background: var(--cover);
+	color: var(--on-cover);
+	--glass: color-mix(in srgb, var(--on-cover) 11%, transparent);
+}
+.head :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pill {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	height: 34px;
+	padding: 0 12px 0 13px;
+	border-radius: 99px;
+	background: #fff;
+	color: #18181b;
+	font-size: 13.5px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+
+.car {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: fit-content;
+	max-width: calc(100% + 16px);
+	margin: 10px -8px 0;
+	padding: 8px 12px 8px 8px;
+	border-radius: 16px;
+	transition: background 150ms;
+}
+.carName { font-size: 18px; font-weight: 620; letter-spacing: -0.01em; }
+.go { flex: none; width: 18px; height: 18px; opacity: 0.6; transition: translate 150ms; }
+
+.title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: fit-content;
+	max-width: calc(100% + 18px);
+	margin: 8px -9px 0;
+	padding: 2px 9px;
+	border-radius: 10px;
+}
+.title textarea {
+	min-width: 6ch;
+	max-width: 100%;
+	padding: 2px 0;
+	resize: none;
+	outline: none;
+	background: none;
+	field-sizing: content;
+	font-size: 27px;
+	font-weight: 640;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+.title:focus-within { background: var(--glass); }
+
+/* ── what is to do ── */
+.ops { margin-top: 16px; }
+.quiet { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 8px; font-weight: 570; }
+.list { display: grid; gap: 7px; }
+.op {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 57px;
+	padding: 8px 10px 8px 12px;
+	border-radius: 13px;
+	background: var(--glass);
+}
+.opName { font-size: 14px; font-weight: 590; line-height: 1.35; overflow-wrap: anywhere; }
+.done .opName { text-decoration: line-through; opacity: 0.7; }
+.on { background: #fff; color: #18181b; }
+.tick {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 2px solid color-mix(in srgb, currentColor 50%, transparent);
+	border-radius: 50%;
+}
+.tick[aria-pressed="true"] { border-color: #34c759; background: #34c759; color: #fff; }
+.round { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; }
+.play { background: #fff; color: #18181b; }
+.on .play { background: #ed7a34; color: #fff; }
+/* The others, tucked behind the one in front. */
+.stack { position: relative; padding-bottom: 16px; }
+.stack .op { position: relative; z-index: 2; background: color-mix(in srgb, var(--on-cover) 16%, var(--cover)); }
+.stack .on { background: #fff; }
+.stack::before, .stack::after { content: ""; position: absolute; height: 40px; border-radius: 13px; }
+.stack::before { inset: auto 14px 8px; z-index: 1; background: color-mix(in srgb, var(--on-cover) 11%, var(--cover)); }
+.stack::after { inset: auto 28px 0; background: color-mix(in srgb, var(--on-cover) 6%, var(--cover)); }
+.form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 84px 128px 170px auto;
+	align-items: end;
+	gap: 8px;
+	padding: 11px 12px;
+	border-radius: 13px;
+	background: var(--card);
+	color: var(--foreground);
+}
+@media (hover: hover) {
+	.car:hover, .title:hover, .quiet:hover { background: var(--glass); }
+	.car:hover .go { opacity: 1; translate: 3px; }
+	.round:not(.play):hover { background: color-mix(in srgb, currentColor 13%, transparent); }
+	.pill:hover, .play:hover { background: #ececef; }
+	.on .play:hover { background: #d9691f; }
+}
+@media (pointer: coarse) {
+	.round { width: 40px; height: 40px; }
+	.pill { height: 44px; }
+	.quiet { min-height: 40px; }
+	.tick { position: relative; }
+	.tick::after { content: ""; position: absolute; inset: -12px; }
+}
+
+/* ── under it ── */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 264px; align-items: start; gap: 22px; margin-top: 20px; }
+.column { display: grid; min-width: 0; gap: 18px; }
+.team { display: grid; grid-template-columns: 1fr 1fr; }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 13px 16px; }
+.who + .who { border-left: 1px solid var(--border); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.seal { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #16a34a; color: #fff; }
+.unsaid { background: var(--muted); color: var(--muted-foreground); }
+.drift { margin-top: 10px; font-size: 13px; font-weight: 550; color: #a85a03; }
+:global(.dark) .drift { color: #f0a63c; }
+
+/* ── the deviz ── */
+.scroller { overflow-x: auto; }
+.table { min-width: 620px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
+.tr {
+	display: grid;
+	grid-template-columns: 16px minmax(0, 1fr) 58px 58px 92px 66px 84px 56px;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 6px 4px 10px;
+}
+.tr + .tr { border-top: 1px solid var(--border); }
+.th { padding-block: 7px; background: var(--muted); font-size: 11.5px; color: var(--muted-foreground); }
+.th > :nth-child(2) { padding-left: 7px; }
+.th > :is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(7)) { text-align: right; }
+.tr .cell {
+	display: block;
+	width: 100%;
+	height: 32px;
+	padding: 5px 6px;
+	border: 1px solid transparent;
+	border-radius: 7px;
+	background: transparent;
+	box-shadow: none;
+	font-size: 13.5px;
+}
+.tr button.cell { display: flex; }
+.tr input.cell:has(+ span) { padding-right: 25px; }
+.tr .cell + span { right: 6px; font-size: 12px; }
+.tr textarea.cell { height: auto; min-height: 32px; resize: none; outline: none; field-sizing: content; line-height: 1.45; }
+.tr .cell:not(:read-only, :disabled):hover { border-color: var(--input); }
+.tr .cell:focus-visible { border-color: var(--ring); background: var(--card); }
+
+@container job (width < 54rem) {
+	.columns { grid-template-columns: minmax(0, 1fr); }
+	.form { grid-template-columns: 1fr 1fr; }
+	.formName { grid-column: 1 / -1; }
+}
+@container job (width < 36rem) {
+	.team, .pair { grid-template-columns: 1fr; }
+	.who + .who { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) { .car, .go { transition: none; } }

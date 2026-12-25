@@ -1818,6 +1818,74 @@ async function checkInvoicesPhone(page, url) {
 	});
 }
 
+/** Lucrare (docs/DESIGN.md): one job's page, from a deviz waiting for its answer to work under way. */
+async function checkJob(page, url) {
+	const labelled = (text) => `[...document.querySelectorAll("main button")].find((b) => (b.getAttribute("aria-label") ?? "").startsWith(${JSON.stringify(text)}))`;
+	const read = () =>
+		page.eval(`(() => ({
+			state: ${labelled("Starea lucrării")}?.textContent,
+			running: document.querySelectorAll('[data-operation] button[aria-label^="Pauză"]').length,
+			operations: [...document.querySelectorAll("[data-operation]")].map((row) => row.querySelector("p").textContent),
+			lines: document.querySelectorAll("[data-line]").length,
+			warns: /după acceptare/.test(document.querySelector("main [role=status]")?.textContent ?? ""),
+		}))()`);
+	const type = async (text) => {
+		await page.send("Input.insertText", { text });
+		await sleep(150);
+	};
+
+	await check("Lucrare: a deviz is a table, and accepting it brings what is to do into the colour", async () => {
+		await page.goto(`${url}work-orders/`);
+		await page.waitFor(JOBS_READY, "the shop", 60000);
+		const id = await page.eval(`(async () => { for (const { name } of await indexedDB.databases()) { const db = await new Promise((r) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); }); if (!db.objectStoreNames.contains("workOrders")) continue; const all = await new Promise((r) => { const q = db.transaction("workOrders").objectStore("workOrders").getAll(); q.onsuccess = () => r(q.result); }); return all.find((o) => o.status === "estimate" && o.lines.some((l) => l.kind === "labor"))?.id; } })()`);
+		if (!id) skip("no deviz waits in today's demo data");
+		await page.goto(`${url}work-orders/detail/?id=${id}`);
+		await page.waitFor(`document.querySelectorAll("[data-line]").length > 0`, "the table");
+		const before = await read();
+		expect(before.state === "Deviz" && !before.operations.length, `before: ${JSON.stringify(before)}`);
+		await page.click(byText("main button", "Clientul a acceptat"), "accept");
+		await sleep(400);
+		const after = await read();
+		expect(after.state === "Aprobat" && after.operations.length === 1 && !after.lines && !after.warns, `after: ${JSON.stringify(after)}`);
+	});
+	await check("Lucrare: an added operation warns, and only one clock runs", async () => {
+		await page.click(byText("main button", "Adaugă"), "Adaugă");
+		await type("Geometrie roți");
+		await page.press("Enter", "Enter", 13);
+		await sleep(600);
+		expect((await read()).warns, "no warning after a change");
+		if ((await read()).operations.length === 1) await page.click(`document.querySelector('section[aria-label="De făcut"] button[aria-expanded]')`, "Vezi toate");
+		const play = (index) => page.click(`document.querySelectorAll("[data-operation]")[${index}].querySelector('button[aria-label^="Pornește"]')`, "play");
+		await play(0);
+		await play(1);
+		const now = await read();
+		expect(now.state === "În lucru" && now.running === 1, JSON.stringify(now));
+	});
+	await check("Lucrare: a removed operation comes back with Anulează", async () => {
+		const before = await read();
+		await page.click(`[...document.querySelectorAll("[data-operation]")].at(-1).querySelector('button[aria-label^="Șterge"]')`, "remove");
+		await sleep(300);
+		expect((await read()).operations.length === before.operations.length - 1, "it was not removed");
+		await page.click(`[...document.querySelectorAll("[data-sonner-toast]")].find((t) => t.textContent.includes("Șters")).querySelector("[data-button]")`, "undo");
+		await sleep(600);
+		expect((await read()).operations.join() === before.operations.join(), "it did not come back");
+	});
+	await check("Lucrare: the title and the state stay after a reload", async () => {
+		await page.click(q('textarea[aria-label="Titlul lucrării"]'), "the title");
+		await page.eval(`document.querySelector('textarea[aria-label="Titlul lucrării"]').select()`);
+		await type("Frâne și direcție");
+		await sleep(700);
+		await page.click(labelled("Starea lucrării"), "the state");
+		await page.click(byText("[role=menuitem]", "Gata"), "Gata");
+		await sleep(700);
+		await page.eval("location.reload()");
+		await page.waitFor(`document.querySelectorAll("[data-operation]").length > 0`, "the page again");
+		const title = await page.eval(`document.querySelector('textarea[aria-label="Titlul lucrării"]').value`);
+		const now = await read();
+		expect(title === "Frâne și direcție" && now.state === "Gata" && !now.running, `${title}: ${JSON.stringify(now)}`);
+	});
+}
+
 /** Lucrări (docs/DESIGN.md): the cars by stage and by lift, the next step and its undo, the ones that left. */
 const JOBS_READY = `document.querySelectorAll("[role=radio]").length === 3`;
 const jobsLook = (page, label) => page.click(byText("[role=radio]", label), `the look ${label}`);
@@ -2184,6 +2252,12 @@ try {
 	await checkJobs(shop, url);
 	await check("Lucrări: no script errors on the page", async () => expect(shop.errors.length === 0, shop.errors.join("\n      ")));
 	shop.close();
+
+	console.log("Lucrare, desktop 1440 × 900");
+	const job = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkJob(job, url);
+	await check("Lucrare: no script errors on the page", async () => expect(job.errors.length === 0, job.errors.join("\n      ")));
+	job.close();
 
 	console.log("Lucrări, phone 430 × 932");
 	const pocketShop = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });

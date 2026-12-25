@@ -18,6 +18,9 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Agendă | The search over the calendar | #157 | `calendar/calendar-search.jsx` |
 | Agendă | Hours booked per day and per mechanic; a mechanic's name shows their week and open jobs | #157 | `calendar/column-heads.jsx` |
 | Agendă | Listă as strips of the car's cover | 24 Dec 2026 | `appointments/appointments-page.jsx` |
+| Lucrare | A title of its own, typed in place (the phone shows it, and edits only what the client said) | 25 Dec 2026 | `work-orders/job-page.jsx` |
+| Lucrare | A clock for each operation, started and paused on its row (the phone: one clock per job) | 25 Dec 2026 | `work-orders/job-operations.jsx` |
+| Lucrare | The amount the client accepted, and a warning when the lines are no longer that | 25 Dec 2026 | `work-orders/job-page.jsx` |
 | Facturi | How late the money owed is: in term, 1–30, 31–60, over 60 days; a click shows those invoices | 23 Dec 2026, #158 | `invoices/invoice-money.jsx` |
 | Facturi | Billed this month, against the same days of last month | #158 | `invoices/invoice-money.jsx` |
 | Facturi | Collected this month against last month, and by method (card, transfer, cash) | #158 | `invoices/invoice-money.jsx` |

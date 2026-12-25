@@ -88,6 +88,19 @@ export function supplement(order, { vatPayer = true } = {}) {
 	return { pending: lines.length > 0, lines, delta };
 }
 
+/** The client's yes to the deviz as it stands, said without how (the desktop's "Clientul a acceptat"). */
+export const recordApproval = (order, { now }) => ({ ...order, approval: { at: now, channel: null, lines: Object.fromEntries(billableLines(order).map((line) => [line.id, billedPart(line)])) } });
+
+/**
+ * What the client accepted, in bani, and how far the job's lines are from it now (`drift`: more or less; owner, 25 Dec
+ * 2026: it only warns). Null for a job whose accepted amount was never kept.
+ */
+export function acceptedTotal(order, { vatPayer = true } = {}) {
+	if (!order.approval?.lines) return null;
+	const gross = computeTotals(Object.values(order.approval.lines), { vatPayer }).gross;
+	return { gross, drift: computeTotals(billableLines(order), { vatPayer }).gross - gross };
+}
+
 function approve(order, { refused = [], channel, now }, type) {
 	if (!APPROVAL_CHANNELS.includes(channel)) throw new DomainError("invalid", "Alege cum a aprobat clientul.");
 	if (!OPEN_STATUSES.includes(order.status)) throw new DomainError("closed", "Lucrarea e închisă: devizul nu se mai aprobă.");

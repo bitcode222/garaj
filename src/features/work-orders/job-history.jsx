@@ -9,7 +9,7 @@ import { fmtDate, fmtTime, formatMoney, plural } from "@/lib/format";
 import { WORK_ORDER_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
-const FIELD = { complaint: "Ce spune clientul", diagnosis: "Diagnostic", notes: "Note interne", mileage: "Kilometraj", fuelLevel: "Combustibil" };
+const FIELD = { title: "Titlu", complaint: "Ce spune clientul", diagnosis: "Diagnostic", notes: "Note interne", mileage: "Kilometraj", fuelLevel: "Combustibil" };
 const DATE_FIELD = { arrived: "Data intrării", promised: "Termenul", ready: "Data de gata", delivered: "Data predării" };
 const LINE_FIELD = { description: "denumire", qty: "cantitate", unitPrice: "preț", discountPct: "reducere", refused: "refuz" };
 const stageName = (status) => (status === "estimate" ? "Deviz deschis" : (WORK_ORDER_STATUS[status]?.label ?? status));

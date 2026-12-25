@@ -3,7 +3,7 @@
 // value to the last, so autosave doesn't flood the log.
 
 const MERGE_MS = 10 * 60_000;
-const TEXT_FIELDS = ["complaint", "diagnosis", "notes", "mileage", "fuelLevel"];
+const TEXT_FIELDS = ["title", "complaint", "diagnosis", "notes", "mileage", "fuelLevel"];
 const LINE_FIELDS = ["description", "qty", "unitPrice", "discountPct", "refused"];
 const blank = (value) => value == null || value === "" || value === false;
 const same = (a, b) => (blank(a) && blank(b)) || a === b;
