@@ -24,11 +24,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { smsHref, whatsappHref } from "@/domain/customer";
 import { todayISO } from "@/domain/dates";
 import { buildSnapshot } from "@/domain/invoice";
-import { computeTotals } from "@/domain/lines";
-import { acceptedTotal } from "@/domain/lucrare";
+import { acceptedTotal, billableLines } from "@/domain/lucrare";
 import { vehicleName } from "@/domain/vehicle";
 import { isRunning } from "@/domain/work-clock";
-import { estimateMessage, inspectionSummary, isOpen, readyMessage } from "@/domain/work-order";
+import { estimateMessage, inspectionSummary, isOpen, orderTotals, readyMessage } from "@/domain/work-order";
 import { JobWarnings } from "@/features/calendar/booking-warnings";
 import { useWalk } from "@/features/flow/visit-links";
 import { InvoiceDocument } from "@/features/invoices/invoice-document";
@@ -101,7 +100,7 @@ export function JobPage({ order }) {
 	const billed = Boolean(invoice && invoice.status !== "draft" && invoice.status !== "cancelled");
 	const fixed = !open || billed; // its lines can no longer change
 	const vatPayer = settings.invoicing.vatPayer;
-	const totals = computeTotals(draft.lines, { vatPayer });
+	const totals = orderTotals(draft, settings);
 	const summary = inspectionSummary(draft.inspection);
 	const message = estimateMessage({ order: draft, customer, vehicle, settings });
 	const moves = useJobMoves({
@@ -177,7 +176,7 @@ export function JobPage({ order }) {
 					</div>
 					{vehicle && <CarLink vehicle={vehicle} order={order} />}
 					<JobTitle draft={draft} locked={!open} onChange={(title) => update({ title })} />
-					{accepted && <JobOperations order={current} onLines={(lines) => update({ lines })} flush={flush} staff={staff} readOnly={!open} fixed={fixed} />}
+					{accepted && <JobOperations order={current} onLines={(lines) => update({ lines })} flush={flush} staff={staff} vatPayer={vatPayer} readOnly={!open} fixed={fixed} />}
 				</div>
 			</header>
 
@@ -317,7 +316,7 @@ export function JobPage({ order }) {
 				}
 			>
 				<InvoiceDocument
-					invoice={{ ...draft, series: "", number: order.number, issueDate: todayISO(), dueDate: null, notes: draft.complaint ? `Reclamație: ${draft.complaint}` : "" }}
+					invoice={{ ...draft, lines: billableLines(draft), series: "", number: order.number, issueDate: todayISO(), dueDate: null, notes: draft.complaint ? `Reclamație: ${draft.complaint}` : "" }}
 					snapshot={buildSnapshot({ settings, customer, vehicle, mileage: order.mileage })}
 					totals={totals}
 					currency={settings.currency}
@@ -514,7 +513,7 @@ function AcceptedDeviz({ order, total, vatPayer, open, onToggle, send, onPrint, 
 				</div>
 				{drift !== 0 && (
 					<p role="status" className={styles.drift}>
-						S-a schimbat cu <Money value={drift} sign /> după acceptare. Întreabă clientul din nou.
+						S-a schimbat cu <Money value={drift} sign /> după acceptare. {drift > 0 ? "Întreabă clientul din nou." : "Anunță clientul."}
 					</p>
 				)}
 				{open && <div className="mt-4 border-t pt-4">{children}</div>}

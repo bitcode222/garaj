@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatIBAN, formatPhone, isValidCUI, joinAddress } from "@/domain/customer";
 import { formatInvoiceNumber } from "@/domain/invoice";
-import { computeTotals } from "@/domain/lines";
+import { orderTotals } from "@/domain/work-order";
 import { deadline, vehicleName } from "@/domain/vehicle";
 import { fmtDate, fmtWorkOrder, plural } from "@/lib/format";
 import { useLocalPreference, useMediaQuery, useQueryId } from "@/lib/hooks";
@@ -221,7 +221,7 @@ function Customer({ customer, embedded = false }) {
 														</span>
 													</span>
 													<StatusBadge map={WORK_ORDER_STATUS} value={o.status} size="sm" />
-													<Money value={computeTotals(o.lines, { vatPayer: settings.invoicing.vatPayer }).gross} decimals={0} className="w-20 text-right text-sm max-sm:hidden" />
+													<Money value={orderTotals(o, settings).gross} decimals={0} className="w-20 text-right text-sm max-sm:hidden" />
 												</ListRow>
 											</li>
 										))}

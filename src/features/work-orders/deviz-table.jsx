@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { lineNet } from "@/domain/lines";
 import { CatalogPicker } from "@/features/lines/catalog-picker";
 import { LineSheet } from "@/features/lines/lines-editor";
-import { LINE_KINDS, UNITS } from "@/lib/labels";
+import { LINE_KINDS, OPERATION_STATE, UNITS } from "@/lib/labels";
 import { blankLine } from "@/lib/store/actions";
 import { cn } from "@/lib/utils";
 import styles from "./job-page.module.css";
@@ -54,6 +54,7 @@ export function DevizTable({ lines, onChange, staff, vatPayer, readOnly, default
 									</span>
 									<span role="cell">
 										<textarea rows={1} autoFocus={line.id === added} className={styles.cell} readOnly={readOnly} aria-label="Descriere" placeholder="Descriere" value={line.description} onChange={(event) => update(line.id, { description: event.target.value.replace(/\n/g, " ") })} />
+										{line.refused && <span className="block px-1.5 pb-1 text-xs">{line.outcome ? OPERATION_STATE[line.outcome].label : line.refusedWith ? "Scoasă odată cu operația" : "Refuzată de client"} · nu intră în total</span>}
 									</span>
 									<span role="cell">
 										<NumberInput className={cn(styles.cell, "text-right")} readOnly={readOnly} aria-label={`Cantitate: ${name}`} value={line.qty} onValueChange={(qty) => update(line.id, { qty: qty ?? 0 })} />

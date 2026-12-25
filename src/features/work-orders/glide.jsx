@@ -18,7 +18,7 @@ function placesOf(box) {
 /**
  * A box whose cards ([data-key]) glide to their new places when something moves them, so a car can be followed from one
  * stage or lift to the next; new ones come up in place. A class, because only a class is told right before React moves
- * its elements, whatever the change came from (a button, a menu, an undo).
+ * its elements, whatever the change came from (a button, a menu, an undo). `still`: a card is being dragged, so nothing glides.
  */
 export class Glide extends Component {
 	box = createRef();
@@ -29,7 +29,7 @@ export class Glide extends Component {
 
 	componentDidUpdate(props, state, before) {
 		const box = this.box.current;
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		if (this.props.still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 		const cards = cardsOf(box);
 		for (const card of cards) for (const animation of card.getAnimations()) if (animation.id === "glide") animation.cancel();
 		const now = placesOf(box);

@@ -6,12 +6,12 @@ import { Timeline } from "@/components/ds/data";
 import { Button } from "@/components/ui/button";
 import { jobTimeline } from "@/domain/job-log";
 import { fmtDate, fmtTime, formatMoney, plural } from "@/lib/format";
-import { WORK_ORDER_STATUS } from "@/lib/labels";
+import { OPERATION_STATE, WORK_ORDER_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const FIELD = { title: "Titlu", complaint: "Ce spune clientul", diagnosis: "Diagnostic", notes: "Note interne", mileage: "Kilometraj", fuelLevel: "Combustibil" };
 const DATE_FIELD = { arrived: "Data intrării", promised: "Termenul", ready: "Data de gata", delivered: "Data predării" };
-const LINE_FIELD = { description: "denumire", qty: "cantitate", unitPrice: "preț", discountPct: "reducere", refused: "refuz" };
+const LINE_FIELD = { description: "denumire", qty: "cantitate", unitPrice: "preț", discountPct: "reducere", refused: "refuz", outcomeReason: "motiv", note: "notă" };
 const stageName = (status) => (status === "estimate" ? "Deviz deschis" : (WORK_ORDER_STATUS[status]?.label ?? status));
 const when = (span) => `${fmtDate(span.start, "d MMM")} ${fmtTime(span.start)}–${span.end ? fmtTime(span.end) : "acum"}`;
 const shortText = (value) => {
@@ -41,6 +41,10 @@ function describe(entry, currency) {
 			return { title: entry.field === "bayId" ? "Elevator schimbat" : "Mecanic schimbat", icon: ArrowLeftRight, content: `${entry.fromName ?? "fără"} → ${entry.toName ?? "fără"}` };
 		case "work_moved":
 			return { title: "Timp lucrat modificat", icon: Clock, content: `${when(entry.from)} → ${when(entry.to)}` };
+		case "work_added":
+			return { title: "Timp lucrat adăugat", icon: Clock, content: when(entry) };
+		case "work_removed":
+			return { title: "Timp lucrat șters", icon: Trash2, content: when(entry) };
 		case "work_started":
 			return { title: "Lucru pornit", icon: Play, content: fmtTime(entry.start) };
 		case "work_stopped":
@@ -53,6 +57,8 @@ function describe(entry, currency) {
 			return { title: "Linie ștearsă", icon: Trash2, content: entry.name };
 		case "line_done":
 			return { title: entry.done ? "Linie terminată" : "Linie redeschisă", icon: Check, content: entry.name };
+		case "line_state":
+			return { title: `Operație: ${OPERATION_STATE[entry.to]?.label.toLowerCase() ?? entry.to}`, icon: OPERATION_STATE[entry.to]?.icon, tone: OPERATION_STATE[entry.to]?.tone, content: [entry.name, entry.reason].filter(Boolean).join(": ") };
 		case "line_changed":
 			return { title: "Linie modificată", icon: Pencil, content: `${entry.name}: ${entry.fields.map((f) => `${LINE_FIELD[f] ?? f} ${lineValue(f, entry.from[f], currency)} → ${lineValue(f, entry.to[f], currency)}`).join(", ")}` };
 		default:

@@ -17,8 +17,8 @@ import { useCollection } from "@/lib/store/hooks";
 import { selectList, selectReserved } from "@/lib/store/selectors";
 import { cn } from "@/lib/utils";
 
-/** Pick labor operations (with their parts package) and parts from the catalog. Stays open for several picks. */
-export function CatalogPicker({ open, onOpenChange, onAdd, staffId = null }) {
+/** Pick labor operations (with their parts package) and parts from the catalog. Stays open for several picks. `partsOnly`: for one operation. */
+export function CatalogPicker({ open, onOpenChange, onAdd, staffId = null, partsOnly = false }) {
 	const [query, setQuery] = useState("");
 	const [added, setAdded] = useState(0);
 	const deferred = useDeferredValue(query);
@@ -46,17 +46,17 @@ export function CatalogPicker({ open, onOpenChange, onAdd, staffId = null }) {
 				}
 				onOpenChange(value);
 			}}
-			title="Adaugă din catalog"
-			description="Operațiunile aduc și piesele din pachet. Poți adăuga mai multe."
+			title={partsOnly ? "Adaugă piese" : "Adaugă din catalog"}
+			description={partsOnly ? "Poți adăuga mai multe." : "Operațiunile aduc și piesele din pachet. Poți adăuga mai multe."}
 			footer={
 				<Button onClick={() => onOpenChange(false)} className="max-md:h-11">
 					<Check /> Gata{added ? ` (${added})` : ""}
 				</Button>
 			}
 		>
-			<SearchInput value={query} onChange={setQuery} placeholder="Caută operațiune sau piesă…" className="sticky top-0 z-10 mb-3 bg-card pb-1" />
-			<p className="mt-2 mb-1.5 text-2xs font-medium tracking-wider text-muted-foreground uppercase">Operațiuni</p>
-			<ul className="divide-y rounded-xl border">
+			<SearchInput value={query} onChange={setQuery} placeholder={partsOnly ? "Caută piesă…" : "Caută operațiune sau piesă…"} className="sticky top-0 z-10 mb-3 bg-card pb-1" />
+			{!partsOnly && <p className="mt-2 mb-1.5 text-2xs font-medium tracking-wider text-muted-foreground uppercase">Operațiuni</p>}
+			<ul className="divide-y rounded-xl border" hidden={partsOnly}>
 				{serviceMatches.map((service) => (
 					<li key={service.id}>
 						<button

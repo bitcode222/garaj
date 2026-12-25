@@ -3,6 +3,7 @@ import { DomainError } from "./errors.js";
 import { uid } from "./ids.js";
 import { computeTotals } from "./lines.js";
 import { formatMoney } from "./money.js";
+import { SHOP_FIELDS } from "./operations.js";
 import { greetingName } from "./customer.js";
 import { formatPlate, vehicleName } from "./vehicle.js";
 
@@ -96,8 +97,9 @@ export function inspectionSummary(items = []) {
 	return summary;
 }
 
+/** What a job comes to: the lines that are billed, without the refused ones. */
 export function orderTotals(order, settings) {
-	return computeTotals(order.lines, { vatPayer: settings.invoicing.vatPayer });
+	return computeTotals((order.lines ?? []).filter((line) => !line.refused), { vatPayer: settings.invoicing.vatPayer });
 }
 
 /** The job's lines as they go on its invoice (new ids; the VAT rate the shop charges). Lines the client refused never do. */
@@ -107,8 +109,7 @@ export function invoiceLinesFromOrder(order, { settings }) {
 		.filter((line) => !line.refused)
 		.map((line) => {
 			const copy = { ...line, id: uid(), vatRate: vatPayer ? (line.vatRate ?? vatRate) : 0 };
-			// It names a line of the job, and the ids here are new.
-			delete copy.operationId;
+			for (const field of SHOP_FIELDS) delete copy[field];
 			return copy;
 		});
 }
@@ -151,11 +152,12 @@ export function toInvoiceDraft(order, { settings, today }) {
 export function estimateMessage({ order, customer, vehicle, settings }) {
 	const totals = orderTotals(order, settings);
 	const currency = settings.currency;
-	const lines = order.lines
+	const wanted = order.lines.filter((line) => !line.refused);
+	const lines = wanted
 		.slice(0, 12)
 		.map((l) => `• ${l.description} — ${l.qty} ${l.unit}`)
 		.join("\n");
-	const more = order.lines.length > 12 ? `\n• … încă ${order.lines.length - 12} poziții` : "";
+	const more = wanted.length > 12 ? `\n• … încă ${wanted.length - 12} poziții` : "";
 	const labels = Object.fromEntries(INSPECTION_ITEMS.map((i) => [i.key, i.label]));
 	const findings = (order.inspection ?? [])
 		.filter((i) => i.status === "attention" || i.status === "urgent")

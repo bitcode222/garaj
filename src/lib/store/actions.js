@@ -25,7 +25,8 @@ import { dropLastRequest, logRequest, markReceived, newReview, noteCustomer } fr
 import { appendJobLog, recordJobChanges } from "@/domain/job-log";
 import { setJobDates as correctJobDates } from "@/domain/visit-dates";
 import { recordApproval } from "@/domain/lucrare";
-import { isRunning, resumeLineId, runningEntry, runningLineId, setEntrySpan, setLineDone as markLineDone, startWork as startClock, steps, stopClock } from "@/domain/work-clock";
+import { isOffState } from "@/domain/operations";
+import { addEntry, isRunning, removeEntry, resumeLineId, runningEntry, runningLineId, setEntrySpan, setLineDone as markLineDone, setLineState as markLineState, startWork as startClock, steps, stopClock } from "@/domain/work-clock";
 import { mergeSettings } from "./defaults";
 import { COLLECTIONS, atomic, commit, getState, replaceAllData, snapshotForBackup } from "./store";
 
@@ -693,6 +694,27 @@ export function startWork(id, { staffId = null, lineId = null } = {}) {
 	return next;
 }
 
+const openJob = (id) => {
+	const order = mustGet("workOrders", id, "Lucrarea");
+	if (order.status === "delivered" || order.status === "cancelled") throw new DomainError("locked", "Lucrarea este închisă și nu mai poate fi modificată.");
+	return order;
+};
+
+/** Time worked on a job (or one operation, `lineId`) that nobody started the clock for. */
+export function addWorkEntry(id, entry) {
+	const order = openJob(id);
+	const next = logged(order, addEntry(order, entry, { now: now() }));
+	commit({ workOrders: { put: [next] } });
+	return next;
+}
+
+export function removeWorkEntry(id, entryId) {
+	const order = openJob(id);
+	const next = logged(order, removeEntry(order, entryId, { now: now() }));
+	commit({ workOrders: { put: [next] } });
+	return next;
+}
+
 /** New ends for a stretch of logged work (src/domain/work-clock.js setEntrySpan); a closed job keeps its log. */
 export function setWorkEntrySpan(id, entryId, span) {
 	const order = mustGet("workOrders", id, "Lucrarea");
@@ -729,6 +751,23 @@ export function setLineDone(id, lineId, done, { clock = null } = {}) {
 	return next;
 }
 
+/**
+ * How an operation ended (src/domain/operations.js): done, incomplete, impossible, cancelled, or to do again. Its clock
+ * stops, unless it is to do. Once the invoice is out, nothing can be taken off the job or put back on it.
+ */
+export function setLineState(id, lineId, state, { reason } = {}) {
+	const order = openJob(id);
+	const line = order.lines.find((l) => l.id === lineId);
+	const invoice = order.invoiceId ? getState().invoices[order.invoiceId] : null;
+	if (invoice && invoice.status !== "draft" && invoice.status !== "cancelled" && isOffState(line?.outcome) !== isOffState(state)) throw new DomainError("locked", "Factura e emisă: operațiile de pe ea nu se mai schimbă.");
+	const t = now();
+	let marked = markLineState(order, lineId, state, { now: t, reason });
+	if (state !== "todo" && runningLineId(order) === lineId) marked = stopClock(marked, { now: t });
+	const next = logged(order, marked);
+	commit({ workOrders: { put: [next] } });
+	return next;
+}
+
 export function deleteWorkOrder(id) {
 	const order = mustGet("workOrders", id, "Lucrarea");
 	if (!["estimate", "cancelled"].includes(order.status) || order.invoiceId) {
@@ -753,7 +792,7 @@ export function invoiceForWorkOrder(id) {
 	const order = mustGet("workOrders", id, "Lucrarea");
 	const current = order.invoiceId ? s.invoices[order.invoiceId] : null;
 	if (current && current.status !== "cancelled") return current;
-	if (!order.lines.length) throw new DomainError("invalid", "Adaugă cel puțin o linie în lucrare înainte de factură.");
+	if (!order.lines.some((line) => !line.refused)) throw new DomainError("invalid", "Adaugă cel puțin o linie în lucrare înainte de factură.");
 	const t = now();
 	const draft = { ...toInvoiceDraft(order, { settings: s.settings, today: todayISO() }), createdAt: t, updatedAt: t };
 	commit({

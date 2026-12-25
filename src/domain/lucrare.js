@@ -2,6 +2,7 @@ import { addDaysISO, dayOfInstant, diffDaysISO } from "./dates.js";
 import { DomainError } from "./errors.js";
 import { invoiceState, issueChecklist, sumPayments } from "./invoice.js";
 import { computeTotals, lineGross } from "./lines.js";
+import { isTakenOff } from "./operations.js";
 import { reviewState } from "./review.js";
 import { OPEN_STATUSES, transition } from "./work-order.js";
 
@@ -56,7 +57,7 @@ const billedPart = (line) => Object.fromEntries(BILLED.map((field) => [field, li
 const sameBilled = (a, b) => BILLED.every((field) => String(a[field] ?? "") === String(b[field] ?? ""));
 
 function accept(line) {
-	if (!line.refused) return line;
+	if (!line.refused || isTakenOff(line)) return line;
 	const copy = { ...line };
 	delete copy.refused;
 	return copy;

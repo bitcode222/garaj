@@ -4,7 +4,7 @@
 
 const MERGE_MS = 10 * 60_000;
 const TEXT_FIELDS = ["title", "complaint", "diagnosis", "notes", "mileage", "fuelLevel"];
-const LINE_FIELDS = ["description", "qty", "unitPrice", "discountPct", "refused"];
+const LINE_FIELDS = ["description", "qty", "unitPrice", "discountPct", "refused", "outcomeReason", "note"];
 const blank = (value) => value == null || value === "" || value === false;
 const same = (a, b) => (blank(a) && blank(b)) || a === b;
 const entryKey = (entry) => entry.id ?? entry.start;
@@ -19,8 +19,12 @@ function lineChanges(before = [], after = []) {
 			entries.push({ type: "line_added", lineId: line.id, name: line.description ?? "" });
 			continue;
 		}
-		if (Boolean(old.done) !== Boolean(line.done)) entries.push({ type: "line_done", lineId: line.id, name: line.description ?? "", done: Boolean(line.done) });
-		const fields = LINE_FIELDS.filter((field) => !same(old[field], line[field]));
+		// A new outcome (operations.js) is one entry: the tick and the refusal that come with it are not said again.
+		const turned = (old.outcome ?? null) !== (line.outcome ?? null);
+		if (turned) entries.push({ type: "line_state", lineId: line.id, name: line.description ?? "", from: old.outcome ?? (old.done ? "done" : "todo"), to: line.outcome ?? (line.done ? "done" : "todo"), ...(line.outcomeReason ? { reason: line.outcomeReason } : null) });
+		else if (Boolean(old.done) !== Boolean(line.done)) entries.push({ type: "line_done", lineId: line.id, name: line.description ?? "", done: Boolean(line.done) });
+		const follows = turned || (old.refusedWith ?? null) !== (line.refusedWith ?? null) ? ["refused", "outcomeReason"] : [];
+		const fields = LINE_FIELDS.filter((field) => !follows.includes(field) && !same(old[field], line[field]));
 		if (fields.length) entries.push({ type: "line_changed", lineId: line.id, name: line.description ?? "", fields, from: Object.fromEntries(fields.map((f) => [f, old[f] ?? null])), to: Object.fromEntries(fields.map((f) => [f, line[f] ?? null])) });
 	}
 	for (const line of before) if (!now.has(line.id)) entries.push({ type: "line_removed", lineId: line.id, name: line.description ?? "" });
@@ -33,12 +37,14 @@ function workChanges(before = [], after = []) {
 	for (const entry of after) {
 		const old = was.get(entryKey(entry)) ?? (entry.id ? null : undefined);
 		if (!old) {
-			entries.push({ type: "work_started", entryId: entry.id ?? null, start: entry.start });
+			entries.push(entry.end ? { type: "work_added", entryId: entry.id ?? null, start: entry.start, end: entry.end } : { type: "work_started", entryId: entry.id ?? null, start: entry.start });
 			continue;
 		}
 		if (!old.end && entry.end && old.start === entry.start) entries.push({ type: "work_stopped", entryId: entry.id ?? null, start: entry.start, end: entry.end });
 		else if (old.start !== entry.start || old.end !== entry.end) entries.push({ type: "work_moved", entryId: entry.id ?? null, from: { start: old.start, end: old.end ?? null }, to: { start: entry.start, end: entry.end ?? null } });
 	}
+	const kept = new Set(after.map(entryKey));
+	for (const entry of before) if (!kept.has(entryKey(entry))) entries.push({ type: "work_removed", entryId: entry.id ?? null, start: entry.start, end: entry.end ?? null });
 	return entries;
 }
 

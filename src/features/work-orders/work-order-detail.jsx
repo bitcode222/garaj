@@ -15,8 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { smsHref, whatsappHref } from "@/domain/customer";
 import { todayISO } from "@/domain/dates";
 import { buildSnapshot, formatInvoiceNumber } from "@/domain/invoice";
-import { computeTotals } from "@/domain/lines";
-import { estimateMessage, inspectionSummary, isOpen } from "@/domain/work-order";
+import { estimateMessage, inspectionSummary, isOpen, orderTotals } from "@/domain/work-order";
 import { fmtWorkOrder } from "@/lib/format";
 import { printPage, useDraft, useMediaQuery, useQueryId } from "@/lib/hooks";
 import { PHONE } from "@/components/ds/nav-bar";
@@ -147,7 +146,7 @@ function JobSheet({ order }) {
 
 	const locked = !isOpen(order);
 	const vatPayer = settings.invoicing.vatPayer;
-	const totals = computeTotals(draft.lines, { vatPayer });
+	const totals = orderTotals(draft, settings);
 	const invoice = order.invoiceId ? invoices[order.invoiceId] : null;
 	const summary = inspectionSummary(draft.inspection);
 	const message = estimateMessage({ order: draft, customer, vehicle, settings });
@@ -156,7 +155,7 @@ function JobSheet({ order }) {
 	const walk = useWalk(true);
 
 	const snapshot = buildSnapshot({ settings, customer, vehicle, mileage: order.mileage });
-	const estimateDoc = { ...draft, series: "", number: order.number, issueDate: todayISO(), dueDate: null, notes: draft.complaint ? `Reclamație: ${draft.complaint}` : "" };
+	const estimateDoc = { ...draft, lines: draft.lines.filter((l) => !l.refused), series: "", number: order.number, issueDate: todayISO(), dueDate: null, notes: draft.complaint ? `Reclamație: ${draft.complaint}` : "" };
 
 	// In a sheet: sheet "S" (the owner's pick, 19 Nov 2026). The head (Sheet) carries the car, the title and the
 	// buttons; below it, on white, grey groups under big titles in the order the desk asks: what the client says, how
