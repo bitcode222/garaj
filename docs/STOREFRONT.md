@@ -34,7 +34,7 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
 
 The editor's "Calculator" frame draws the page 1280 px wide and scales it down, because in a narrow frame the page shows its phone look.
 

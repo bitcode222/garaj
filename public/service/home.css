@@ -73,7 +73,8 @@ body[data-layout=home] #menu .x { border-color: #9d9790; }
 /* ---------- The first screen: the photo, then what it is and the booking together ---------- */
 .hello { display: flex; flex-direction: column; min-height: 560px; height: min(100svh, 1100px); padding-top: 72px; }
 /* The photo, then the orange with the mark in it, whose right side ends with the column under it. --orange is where the two meet. */
-.view { --mark: clamp(150px, 17vw, 290px); --orange: calc(var(--gutter) + var(--mark) * .62); position: relative; flex: 1; min-height: 0; background: var(--ember); overflow: hidden; }
+.view > * { --mark: min(clamp(150px, 17vw, 290px), 90cqh); --orange: max(var(--gutter) + var(--mark) * var(--aside, .62), var(--gutter) + var(--mark) * 1.22 - 43.3cqh); } /* on a low photo the half nut is small, and the mark must still fit */
+.view { container-type: size; position: relative; flex: 1; min-height: 0; background: var(--ember); overflow: hidden; }
 .view picture { position: absolute; inset: 0 calc(var(--orange) - 1px) 0 0; }
 /* It is cut just above the mechanic's hat, so its top edge is the one that must stay */
 .view picture img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -238,7 +239,7 @@ body[data-layout=home] #toast { background: var(--black); color: #fff; box-shado
 	body[data-layout=home] header .badge { position: static; }
 	body[data-layout=home] .all { display: block; }
 	/* The photo is almost square here: the orange leaves room for the mechanic */
-	.view { --orange: var(--gutter); }
+	.view { --aside: 0; }
 }
 
 /* ---------- A phone: ready, and off while the phone is frozen (index.html loads this file from 768 px up) ---------- */

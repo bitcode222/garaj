@@ -998,6 +998,9 @@ async function loadProfile({ view = false } = {}) {
 	paintProfile();
 }
 
+// This computer, or its address on the home network, as a phone opens the dev server.
+const HOME_NETWORK = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|[\w-]+\.local)$/i;
+
 /** No Worker here (the dev server, the Mac) or the editor's frame: the shop's own device's copy, kept live. */
 function startPreview(profile = readPreview()) {
 	if (!profile) return false;
@@ -1150,7 +1153,7 @@ document.addEventListener("click", (event) => {
 		// Not published, or no Worker on this host: the shop's own copy when this device has one.
 		if (startPreview()) return begin();
 		// A fresh local development tab may not have opened the shop app yet.
-		if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && error.status === 404) {
+		if (HOME_NETWORK.test(location.hostname) && error.status === 404) {
 			const { DEMO_PROFILE } = await import("./demo.js");
 			startPreview(DEMO_PROFILE);
 			return begin();
