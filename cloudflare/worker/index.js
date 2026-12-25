@@ -1,4 +1,7 @@
 import { DEMO_PROFILE } from "../../public/service/demo.js";
+import { homeHtml, homeView } from "../../public/service/home.js";
+import { phoneText } from "../../public/service/parts.js";
+import { headTags, pageDescription, pageTitle, robotsTxt, sitemapXml } from "../../public/service/seo.js";
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
 import { storefrontContent } from "../../src/domain/storefront.js";
 import { formatPlate, normalizePlate } from "../../src/domain/vehicle.js";
@@ -525,6 +528,52 @@ async function shopApi(request, env, url, path) {
 	throw new HttpError(404, "not_found", "Nu există.");
 }
 
+// ── the storefront's page ────────────────────────────────────────────────────
+
+/**
+ * index.html with the home page already in it, so a search engine or a link preview reads the shop's name, services, prices
+ * and hours without running the page (docs/STOREFRONT.md, "Search engines"). The page keeps what is sent here (renderHome in
+ * app.js). Before the shop publishes anything, and in the editor's frame, the bare file goes out and stays out of the index.
+ */
+async function storefrontPage(request, env, url) {
+	const headers = new Headers(request.headers);
+	// The texts and prices come from the database, so the file's own ETag says nothing about the page.
+	headers.delete("If-None-Match");
+	const page = await env.ASSETS.fetch(new Request(request, { headers }));
+	if (page.status !== 200) return page;
+	let shop = null;
+	let status = 200;
+	try {
+		if (!url.searchParams.has("preview")) shop = await profile(env, url);
+	} catch (error) {
+		// "Not published" is an answer. A database that fails is not: with a 503 a search engine keeps the page and comes back.
+		if (!(error instanceof HttpError)) {
+			console.error("[garaj]", error);
+			status = 503;
+		}
+	}
+	const out = new Response(page.body, { status, headers: page.headers });
+	out.headers.delete("ETag");
+	out.headers.set("Cache-Control", "no-cache");
+	if (!shop) {
+		if (status === 200) out.headers.set("X-Robots-Tag", "noindex");
+		return out;
+	}
+	const view = homeView({ ...shop, content: storefrontContent(shop.content) }, { offline: !loginAvailable(env, url) });
+	const { name, phone } = view.shop;
+	return new HTMLRewriter()
+		.on("title", { element: (title) => void title.setInnerContent(pageTitle(view)) })
+		.on('meta[name="description"]', { element: (meta) => void meta.setAttribute("content", pageDescription(view)) })
+		.on("head", { element: (head) => void head.append(headTags(view, url.origin), { html: true }) })
+		.on("#brand", { element: (brand) => void brand.setInnerContent(name || "Service auto") })
+		.on("#call", { element: (call) => void (phone && call.removeAttribute("hidden").setAttribute("href", `tel:${phone}`)) })
+		.on("#call span", { element: (number) => void number.setInnerContent(phoneText(phone)) })
+		.on("#home", { element: (home) => void home.append(`<div id="sent">${homeHtml(view)}</div>`, { html: true }) })
+		.transform(out);
+}
+
+const plainFile = (content, type) => new Response(content, { headers: { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "public, max-age=3600" } });
+
 // ── the door to the shop's app ───────────────────────────────────────────────
 
 const safeNext = (value) => (value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : "/");
@@ -577,7 +626,10 @@ const worker = {
 				if (request.method === "POST" && origin && origin !== url.origin) return new Response("Forbidden", { status: 403 });
 				return await shopLogin(request, env, url);
 			}
+			if (path === "/service/") return await storefrontPage(request, env, url);
 			if (path === "/service" || path.startsWith("/service/")) return env.ASSETS.fetch(request);
+			if (path === "/robots.txt") return plainFile(robotsTxt(url.origin), "text/plain");
+			if (path === "/sitemap.xml") return plainFile(sitemapXml(url.origin), "application/xml");
 			if (await isShop(request, env, url)) return await shopAsset(request, env);
 			if (path === "/") return Response.redirect(`${url.origin}/service/`, 302);
 			return Response.redirect(`${url.origin}/shop-login?next=${encodeURIComponent(path + url.search)}`, 302);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ExternalLink, Laptop, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageTitle } from "@/components/ds/blocks";
 import { Field, Segmented } from "@/components/ds/inputs";
 import { Page } from "@/components/ds/page";
@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 const STOREFRONT = "/service/";
 const PREVIEW = "/service/?preview=1#/";
+const LAPTOP = 1280;
 
 function Block({ title, description, children }) {
 	return (
@@ -37,6 +38,28 @@ function Block({ title, description, children }) {
 			</div>
 			{children}
 		</section>
+	);
+}
+
+/** The page beside the form. "Calculator" is a laptop's width drawn small, because in a narrow frame the page shows its phone
+ *  look. */
+function Preview({ phone }) {
+	const ref = useRef(null);
+	const [scale, setScale] = useState(0.5);
+	useEffect(() => {
+		const watch = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / LAPTOP));
+		watch.observe(ref.current);
+		return () => watch.disconnect();
+	}, []);
+	return (
+		<div ref={ref} className={cn("flex h-[calc(100dvh-10rem)] min-h-[32rem] overflow-hidden rounded-2xl border bg-muted/40", phone && "justify-center")}>
+			<iframe
+				title="Previzualizarea paginii publice"
+				src={PREVIEW}
+				className={cn("shrink-0 bg-background", phone ? "h-full w-[390px] border-x" : "origin-top-left")}
+				style={phone ? undefined : { width: LAPTOP, height: `${100 / scale}%`, transform: `scale(${scale})` }}
+			/>
+		</div>
 	);
 }
 
@@ -164,9 +187,7 @@ function Editor({ settings }) {
 								]}
 							/>
 						</div>
-						<div className="flex justify-center overflow-hidden rounded-2xl border bg-muted/40">
-							<iframe title="Previzualizarea paginii publice" src={PREVIEW} className={cn("h-[calc(100dvh-10rem)] min-h-[32rem] bg-background", frame === "phone" ? "w-[390px] border-x" : "w-full")} />
-						</div>
+						<Preview phone={frame === "phone"} />
 					</div>
 				)}
 			</div>
