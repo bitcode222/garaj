@@ -33,7 +33,7 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
 - **On top, the shop**: its logo (NC Motors, `shell/logo.jsx`; owner, 25 Dec 2026), its name and whether it is open now, until
   when (`src/domain/shop-hours.js`, by the hours in Setări → Program). Its menu has the shop's settings, the demo data and the
   theme. The logo follows the brand guide: plain orange on a light page, a silver border on a dark one, and as much free space
-  around it as its C is open, so 52 px wide is the most the 48 px bar allows. The browser's tab has it too (`src/app/icon.svg`).
+  around it as its C is open, so 52 px wide is the most the 48 px bar allows. The browser's tab has it too, white on orange (`src/app/icon.svg`).
 - **At the bottom, "Branding"** opens the company's brand guide in its own tab ([`BRANDING.md`](BRANDING.md)). It is not a page
   of the app: it stands apart, stays put when the pages scroll and never has the mark.
 - **Folded** (the button at its foot; kept on the device) it is 72 px of icons, in the same order, a dot for what waits; the
