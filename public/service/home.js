@@ -111,7 +111,7 @@ function hero(view) {
 	const { lines, tagline } = titleLines(content.headline, shop.city);
 	const long = lines.join(" ").length;
 	return `<section class="hello">
-		<div class="view"><picture>${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>${HALF_NUT}<div class="mark"><img src="/service/brand/mark-white.svg" alt="" width="213" height="100"></div></div>
+		<div class="view"><picture>${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>${HALF_NUT}<div class="mark"><img src="/service/brand/mark-border.svg" alt="" width="213" height="100"></div></div>
 		<div class="words">
 			<div>${shop.city && !lines.join(" ").includes(shop.city) ? `<p class="where-line">Service auto în ${esc(shop.city)}</p>` : ""}${title(lines.map(esc), "h1", ` tabindex="-1" data-fit="${long > 48 ? "s" : long > 26 ? "m" : "l"}"`)}</div>
 			<div class="intro"><p>${tagline ? `<b>${esc(tagline)}</b> ` : ""}${esc(introText(view))}</p><a class="upcoming" id="upcoming" href="#/cont" hidden></a></div>

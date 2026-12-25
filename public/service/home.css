@@ -6,7 +6,7 @@
 @font-face { font-family: "Manrope"; src: url("/service/fonts/Manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Plex Mono"; src: url("/service/fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
-/* The logo, on every page of the site: orange and asphalt on white, with its silver edge on black */
+/* The logo, on every page of the site: orange and asphalt on white, with a white border on black */
 .brand svg { display: none; }
 .brand::before { content: ""; width: 125px; height: 34px; background: url("/service/brand/logo-dark.svg") left / contain no-repeat; }
 body[data-layout=home] .brand::before { background-image: url("/service/brand/logo.svg"); }
