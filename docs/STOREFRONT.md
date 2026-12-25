@@ -34,15 +34,17 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview a visitor can pick services, but the booking stops before the hours. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+
+The editor's "Calculator" frame draws the page 1280 px wide and scales it down, because in a narrow frame the page shows its phone look.
 
 ### Pages
 
-One `index.html`, hash-routed by `public/service/app.js`. Near-black, large workshop photos, one orange (owner, Dec 2026, from the mockup). Every address opens directly.
+One `index.html`, hash-routed by `public/service/app.js`. The home is light; the other pages are near-black with large workshop photos. One orange (owner, Dec 2026). Every address opens directly.
 
 | Address | Page |
 | --- | --- |
-| `#/`, `#servicii`, `#pasi` | Home: the photo that opens as you scroll, up to six kinds of work, how a visit goes |
+| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking card, the work and its prices, how a visit goes, questions, address and hours |
 | `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
 | `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
 | `#/despre` | The shop's own "Despre noi" text and highlights |
@@ -51,8 +53,27 @@ One `index.html`, hash-routed by `public/service/app.js`. Near-black, large work
 | `#/cont` | The customer's account |
 
 - **Words about a service** come from its name (`KINDS` in `public/service/catalog.js`): what the work usually includes and when a car needs it. A name it does not know gets no made-up text, only its price, duration and a photo of its category.
-- **Questions on Contact** state only what the booking rules do (`src/domain/online-booking.js`). Change them together.
+- **Questions** (home and Contact, `questions` in `home.js`) state only what the booking rules do (`src/domain/online-booking.js`). Change them together.
 - **Not on the site, because the shop has not confirmed them:** package discounts and the team.
+
+### The home page
+
+Owner, 25 Dec 2026: more professional, easier to read, less dark, very easy to book, good for search. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
+
+- **Order:** what the shop is and where, with the booking card; the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
+- **Booking card** (`paintCard` in `app.js`): service, day and hour on the first screen, on the same draft and API as the booking pages. The hours are faint until a service is picked. The first day with a free hour is chosen, and an hour stays chosen when one more service still fits there. "Programează" beside any service picks it and returns to the card. With an hour chosen, the button goes straight to the phone login.
+- **Look:** a white page, bone panels, black for what is chosen, orange only for the next step of a booking. Titles in two lines, grey then black. In a short window the title takes one line, so the booking button stays on the first screen.
+- **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
+- **Phone:** under 768 px the page keeps the dark home of 23 Dec 2026 (`home-phone.js`, `home-phone.css`) while the phone is frozen ([PHONE-LATER.md](PHONE-LATER.md)).
+
+### Search engines
+
+The Worker sends `/service/` with the home already in it (`storefrontPage`), so the shop's name, city, services, prices, hours and questions can be read without running the page, which then keeps that text instead of drawing it again. From `public/service/seo.js` come the title and description with the city in them, the canonical address, the link card (`share.jpg`) and the shop as `AutoRepair` structured data. The Worker also answers `/robots.txt` and `/sitemap.xml`.
+
+- Only what the page shows is said there: no prices when the shop hides them, no online booking while phone login is off.
+- Before the shop publishes anything, the bare page goes out with `noindex`.
+- Google reads the phone's version of a page. Until the phone gets the new home, that is the old home's text, under the new title, description and structured data.
+- The other pages are `#` addresses, so a search engine knows one page. An address of its own for each service is the next step.
 
 ### Photos
 
@@ -118,6 +139,7 @@ come from the imported bookings and the views show as unknown. The demo shop sho
 3. **Set the shop password** with `npx wrangler secret put SHOP_PASSWORD`. Without it, the shop's app stays locked on public hosts.
 4. **Add a privacy policy** that names the shop as data controller, since the site collects personal data.
 5. Run `npm run cf:deploy`.
+6. **Tell Google:** add the address in Search Console and send it `/sitemap.xml`. The shop's Google Business Profile should have the same name, address and phone as the page.
 
 ## Known limits
 

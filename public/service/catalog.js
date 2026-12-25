@@ -85,6 +85,15 @@ export function daysText(days) {
 	return text ? text[0].toUpperCase() + text.slice(1) : "Închis";
 }
 
+/** What the door says now, and when that changes. `weekday`: 0 is Sunday; `clock`: "HH:MM" in the shop's zone. */
+export function openingText({ open, close, days }, weekday, clock) {
+	const today = days.includes(weekday);
+	if (today && clock >= open && clock < close) return { open: true, text: `Deschis acum, până la ${close}` };
+	const ahead = today && clock < open ? 0 : [1, 2, 3, 4, 5, 6, 7].find((n) => days.includes((weekday + n) % 7));
+	if (ahead === undefined) return { open: false, text: "Închis" };
+	return { open: false, text: `Închis acum, deschidem ${["azi", "mâine"][ahead] ?? DAY_NAMES[(weekday + ahead) % 7]} la ${open}` };
+}
+
 /** The shop's title in two sizes: a short first sentence stands alone on the photo, the rest goes under it. */
 export function splitHeadline(text) {
 	const [, first, rest] = text.match(/^(.{2,18}?)[.!]\s+(.+)$/) ?? [];

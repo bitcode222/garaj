@@ -5,13 +5,19 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 	<title>Service auto · Programare online</title>
 	<meta name="description" content="Alege serviciul, vezi orele libere și trimite cererea de programare în câteva minute.">
-	<meta name="theme-color" content="#050505">
+	<meta name="theme-color" content="#050505" media="(max-width: 767px)">
+	<meta name="theme-color" content="#ffffff" media="(min-width: 768px)" id="tint">
 	<link rel="icon" href="/service/mark.svg" type="image/svg+xml">
 	<link rel="preload" href="/service/fonts/geologica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/service/images/hero.webp" as="image">
+	<link rel="preload" href="/service/fonts/geologica-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="/service/images/hero.webp" as="image" media="(max-width: 767px)">
+	<link rel="preload" href="/service/images/atelier.webp" as="image" imagesrcset="/service/images/atelier-720.webp 720w, /service/images/atelier.webp 1280w" imagesizes="(min-width: 1100px) 38vw, 100vw" media="(min-width: 768px)">
 	<link rel="stylesheet" href="/service/style.css">
+	<link rel="stylesheet" href="/service/home.css" media="(min-width: 768px)">
+	<link rel="stylesheet" href="/service/home-phone.css" media="(max-width: 767px)">
 </head>
 <body data-layout="home">
+	<script>if (/^#\/./.test(location.hash)) document.body.dataset.layout = "site";</script>
 	<a class="skip" href="#app">Sari la conținut</a>
 	<header>
 		<a class="brand" href="#/">
@@ -26,6 +32,7 @@
 			<a href="#/despre">Despre noi</a>
 			<a href="#/contact">Contact</a>
 			<a class="gap" href="#/cont" data-account hidden>Contul meu</a>
+			<a class="call" id="call" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.8h2.6l1.5 4-1.9 1.4a12 12 0 0 0 6 6l1.4-1.9 4 1.5v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 6a2 2 0 0 1 2-2.2Z"/></svg><span></span></a>
 			<a class="keep" href="#/programare">Programează</a>
 		</nav>
 	</header>
