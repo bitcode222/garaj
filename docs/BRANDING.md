@@ -2,8 +2,8 @@
 
 NC Motors' live brand guide: a page of its own at `/branding/`, opened in a new tab from "Branding", at the foot of the
 sidebar (owner, 25 Dec 2026: "a Branding link at the bottom of the sidenav … a live brand guideline, interactive, and
-comprehensive"). It is in Romanian and holds what was made by then: the logo of 24 Dec 2026, the colours, the letters, the
-photo mockups. The guide is about the company; how the app looks is in [`DESIGN.md`](DESIGN.md).
+comprehensive"). It is in Romanian and holds the logo of 25 Dec 2026, the colours, the letters and the photo mockups. The
+guide is about the company; how the app looks is in [`DESIGN.md`](DESIGN.md).
 
 It is plain files in `public/branding/`, like the storefront in `public/service/`: no build and no library, so every host that
 serves the app serves it. On Cloudflare it is behind the shop's password, with the app. It has no data of the shop's; what
@@ -33,8 +33,10 @@ downloaded from where it is shown; the kit is one `.zip` made in the browser. "/
 | Texts, chapters, pages | `index.html`: a `<section>` is a chapter, an `<article>` a page; the menu and the search are made from them |
 | What a card does | `widgets.js`, `canvas.js` (what ends as a picture), `motion.js` (the animation); `app.js` has the menu, the search, the photos and the kit |
 
-- **The logo is chosen once for the whole guide** (Logo principal: Actual, "C ca o cheie", or settings pasted from the studio)
-  and kept on the device. The wrench C is a proposal: the owner has not picked it. When they do, it becomes `actual`.
+- **The logo is upright, its C is a wrench and only the N's first stroke leans, by 8.5°** (owner, 25 Dec 2026). It is chosen
+  once for the whole guide (Logo principal: Actual, or settings pasted from the studio) and kept on the device.
+- **The photos still show the logo of 24 Dec**, slanted and with a plain C: the owner wanted only the logo and its variations
+  redone. The card in Logo principal says so; change that text with the photos.
 - **`geometry.js` is the studio's own file**, copied as it is: the same settings give the same outlines in both. Do not edit it here.
 - **The photos are mockups** (the logo set on Unsplash photos, and 3D objects). Their authors are in `PHOTOS` and `MODELS_3D` and
   are shown at the end of the page; the 3D models ask for it (CC BY 4.0). The fonts are under the SIL Open Font License,

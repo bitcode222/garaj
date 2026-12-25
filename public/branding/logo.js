@@ -43,8 +43,10 @@ export function drawLogo(settings) {
 		k,
 		lean,
 		slant: settings.slant,
+		tilt: settings.nTilt,
 		nut: nutIn(m),
-		parts: { n, c, link }, // the areas of the two letters and of the bridge, before the slant
+		// the areas of the two letters, of the bridge and of the N's first stroke, before the slant
+		parts: { n, c, link, leg: where("nTilt", m.at).solid[0] },
 		d: { mark: text(shape), below: text(below.flat()), right: text(right), upright: text(m.path), letters: below.map(text) },
 		box: { mark: bounds(shape), below: bounds(below.flat()), right: bounds(right) },
 	};

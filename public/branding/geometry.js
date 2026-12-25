@@ -125,20 +125,27 @@
   function mark(s) {
     const w = s.stroke, over = 5.7, diag = w * s.diag / 100
     const inner = Math.max(s.nInner, over + (diag - over) / .88)
-    const Nw = 2 * w + inner, q = clamp((diag - over) / (inner - over), .05, .9), yP = H / (1 + q)
+    // The first stroke can lean on its own, as thick as before: its top stays where it was and
+    // its foot steps out by `kick`. The N begins where that stroke reaches furthest left.
+    const lean1 = Math.tan((s.nTilt || 0) * Math.PI / 180), wide = w * Math.sqrt(1 + lean1 * lean1), kick = H * lean1
+    let x1 = kick, Nw = x1 + 2 * w + inner
+    const q = clamp((diag - over) / (inner - over), .05, .9), yP = H / (1 + q), m = (inner - over) / yP
+    const fork = (wide - w + m * (H - yP)) / (m + lean1) // how high the first stroke and the diagonal part
     const sh = w + over, bend = s.bend, end = clamp(s.nDrop, 0, yP - w * .5 - 4)
     const cap = s.nEnd / 100 * w / 2, foot = s.nFoot / 100 * w / 2
     // Clockwise from the bottom right of the N. A round N is worked out as it looks after the
     // slant, then handed back upright, so that its ends and bends are true circles.
     const tilt = s.nRound ? Math.tan(s.slant * Math.PI / 180) : 0
-    const P = [[Nw, H, bend], [Nw - sh, H, bend * 1.24], [w, H - yP, 0], [w, H, foot], [0, H, foot],
-      [0, 0, bend], [sh, 0, bend * 1.24], [Nw - w, yP, 0], [Nw - w, end, cap], [Nw, end, cap]].map(([x, y, r]) => [x - tilt * y, y, r])
+    const P = [[Nw, H, bend], [Nw - sh, H, bend * 1.24], [x1 + wide - lean1 * fork, fork, 0], [x1 - kick + wide, H, foot], [x1 - kick, H, foot],
+      [x1, 0, bend], [x1 + sh, 0, bend * 1.24], [Nw - w, yP, 0], [Nw - w, end, cap], [Nw, end, cap]].map(([x, y, r]) => [x - tilt * y, y, r])
     const { len, half } = edges(P), reach = i => P[i][2] / Math.tan(half[i])
     // At full, one circle touches the short edge of an end or a bend and the sides next to it.
     if (s.nRound) for (const [i, much] of [[0, bend / BEND], [3, s.nFoot / 100], [5, bend / BEND], [8, s.nEnd / 100]]) P[i][2] = P[i + 1][2] = Math.min(1, much) * len[i] / (1 / Math.tan(half[i]) + 1 / Math.tan(half[i + 1]))
     // At full, an inside corner fills PIT of its space, or less where the ends need the room.
     for (const i of [2, 7]) P[i][2] = Math.max(0, Math.min((s.nIn || 0) / 100 * PIT * yP / (1 / Math.sin(half[i]) - 1), Math.tan(half[i]) * Math.min(len[i - 1] - reach(i - 1), len[i] - reach(i + 1))))
-    const N = corners(P).map(c => map(c, (x, y) => [x + tilt * y, y])), lastY = c => c[c.length - 1].slice(-1)[0]
+    let N = corners(P).map(c => map(c, (x, y) => [x + tilt * y, y]))
+    if (lean1) { const left = bounds(N.flat()).x; x1 -= left; Nw -= left; for (const p of P) p[0] -= left; N = N.map(c => map(c, (x, y) => [x - left, y])) }
+    const lastY = c => c[c.length - 1].slice(-1)[0], leg = y => [x1 - lean1 * y, x1 + wide - lean1 * y]
     const pits = [2, 7].map(i => { const m = lerp(N[i][0].slice(-2), N[i][N[i].length - 1].slice(-2), .5); return lerp([P[i][0] + tilt * P[i][1], P[i][1]], m, 1 / (1 + Math.sin(half[i]))) })
 
     const cw = s.lock ? w : s.cStroke, back = s.lock ? w : s.cBack
@@ -234,23 +241,25 @@
       paths = [close(out)]
     }
     const place = (a, y, f) => a.map(p => [p[0], f(p[1]), p[2]])
-    const ofN = { Nw, w, sh, yP, end, cap: nTop - end, bend, foot: H - lastY(N[4]), pits }
+    // The first stroke measured straight across, near its foot.
+    const drop = w * lean1 / Math.sqrt(1 + lean1 * lean1), y0 = 88 - Math.max(0, drop) / 2, across = [[leg(y0)[0], y0], [leg(y0)[0] + w * w / wide, y0 + drop]]
+    const ofN = { Nw, w, sh, yP, end, cap: nTop - end, bend, foot: H - lastY(N[4]), pits, x1, leg, across, fork: [leg(fork)[1], fork] }
     if (W) {
       const { g, d, U, D, put, front } = W, tip = (J, side) => [[...put(J.L, side * (g + J.n)), J.r], [...put(J.L, side * g), J.r]]
       return { at: { ...ofN, x0, xe: W.right, vx: put(-d, 0)[0], back: s.hBack, rb: W.R, top, bot, mid, open: g, lip: W.R - g, arm: W.R - g, yt, yb, t, r: s.linkR,
         inside: [put(-d, -g), put(-d, 0), put(-d, g)], up: tip(U, -1), low: tip(D, 1).reverse(), head: W, land, edges: [[['M', ...W.from], front[0]], [['M', ...front[front.length - 2].slice(-2)], front[front.length - 1]]] },
-        path: paths.flat(), width: W.right, Nw, x0, w, top, bot, yt, yb, t, yMid: cy, open: g,
+        path: paths.flat(), width: W.right, Nw, x0, w, across, top, bot, yt, yb, t, yMid: cy, open: g,
         marks: [[put(0, -W.R), put(0, -g), W.R - g], [put(-W.R, 0), put(-d, 0), W.R - d], [put(U.L * .55, -g), put(U.L * .55, g), 2 * g, 1]] }
     }
     return { at: { ...ofN, x0, xe, vx, back, rb, top, bot, mid, open, lip, arm, yt, yb, t, r: s.linkR, inside,
       up: place(tipOf(U, inside[0][0]), 0, y => top + y).slice(-2), low: place(tipOf(D, inside[inside.length - 1][0]), 0, y => bot - y).slice(-2).reverse() },
-      path: paths.flat(), width: Math.max(X(U.x + U.cut), X(U.x - U.cut), X(D.x + D.cut), X(D.x - D.cut)), upFlat: !U.edge && !U.under, lowFlat: !D.edge && !D.under, Nw, x0, w, arm: lip, top, bot, yt, yb, t, yMid: cy, armX: Math.max(far, (far + xe + Math.min(up, low, 0)) / 2), open }
+      path: paths.flat(), width: Math.max(X(U.x + U.cut), X(U.x - U.cut), X(D.x + D.cut), X(D.x - D.cut)), upFlat: !U.edge && !U.under, lowFlat: !D.edge && !D.under, Nw, x0, w, across, arm: lip, top, bot, yt, yb, t, yMid: cy, armX: Math.max(far, (far + xe + Math.min(up, low, 0)) / 2), open }
   }
   // Where a control acts, in upright units. solid: areas of the letters, empty: areas around
   // them, lines: edges and distances, dots: corners.
   function where(id, a) {
     const box = (x, y, X, Y) => `M${x} ${y}H${X}V${Y}H${x}Z`, line = (...p) => 'M' + p.map(q => q[0] + ' ' + q[1]).join('L')
-    const { Nw, w, sh, yP, x0, xe, top, bot, mid, open, inside, up, low, H = 100 } = a, far = Math.max(...inside.map(p => p[0]))
+    const { Nw, w, sh, yP, x0, xe, top, bot, mid, open, inside, up, low, x1, leg, H = 100 } = a, far = Math.max(...inside.map(p => p[0]))
     const endX = Math.max(up[0][0], up[1][0], low[0][0], low[1][0]) + 1, first = inside[0], last = inside[inside.length - 1]
     const N = box(-1, -1, Nw, H + 1), C = box(a.head ? a.head.left - 1 : x0, Math.min(top, up[0][1]) - 1, endX, Math.max(bot, low[0][1]) + 1)
     const mouthEnd = Math.min(up[1][0], low[1][0]), hole = box(x0 + (a.vx - x0) / 2, mid - open - 1 - a.arm / 3, mouthEnd, mid + open + 1 + a.arm / 3)
@@ -260,15 +269,16 @@
     // A corner marker sits on the rounded corner, not on the sharp point it was cut from.
     const on = (p, q) => { const c = [Math.max(p[0], q[0]) - a.arm / 2, (p[1] + q[1]) / 2]; return lerp(p, c, .58 * p[2] / a.arm) }
     const part = {
-      stroke: { lines: [line([0, 88], [w, 88]), line([Nw - w, 40], [Nw, 40]), line([Math.max(far, start), top], [Math.max(far, start), top + a.arm]), line([Math.max(far, start), bot - a.arm], [Math.max(far, start), bot]), line([x0, mid], [a.vx, mid])], solid: [N, C], faint: 1 },
-      slant: { solid: [N, C], faint: 1, lines: [line([0, 0], [0, H]), line([Nw, a.end], [Nw, a.yt])] },
+      stroke: { lines: [line(...a.across), line([Nw - w, 40], [Nw, 40]), line([Math.max(far, start), top], [Math.max(far, start), top + a.arm]), line([Math.max(far, start), bot - a.arm], [Math.max(far, start), bot]), line([x0, mid], [a.vx, mid])], solid: [N, C], faint: 1 },
+      slant: { solid: [N, C], faint: 1, lines: [line([leg(0)[0], 0], [leg(H)[0], H]), line([Nw, a.end], [Nw, a.yt])] },
+      nTilt: { solid: [line([leg(-1)[0] - 1, -1], [leg(-1)[1], -1], [leg(H + 1)[1], H + 1], [leg(H + 1)[0] - 1, H + 1]) + 'Z'], faint: 1, lines: [line([leg(0)[0], 0], [leg(H)[0], H])] },
       nEnd: { solid: [box(Nw - w, a.end - 1, Nw, a.end + Math.max(a.cap, w * .35))] },
       nDrop: { solid: [box(Nw - w, a.end - 1, Nw, a.end + w * .6)], lines: a.end > .5 ? [line([Nw - w / 2, 0], [Nw - w / 2, a.end]), line([Nw - w, 0], [Nw, 0])] : [line([Nw - w, a.end], [Nw, a.end])] },
-      nFoot: { solid: [box(-1, H - Math.max(a.foot, w * .3), w, H + 1)] },
-      bend: { solid: [box(-1, -1, sh + a.bend * .7 + 3, Math.max(8, a.bend * 1.1)), box(Nw - sh - a.bend * .7 - 3, H - Math.max(8, a.bend * 1.1), Nw, H + 1)] },
+      nFoot: { solid: [box(-1, H - Math.max(a.foot, w * .3), Math.max(leg(H)[1], leg(H - Math.max(a.foot, w * .3))[1]), H + 1)] },
+      bend: { solid: [box(-1, -1, x1 + sh + a.bend * .7 + 3, Math.max(8, a.bend * 1.1)), box(Nw - sh - a.bend * .7 - 3, H - Math.max(8, a.bend * 1.1), Nw, H + 1)] },
       nIn: { dots: a.pits },
-      nInner: { empty: [box(w, 0, Nw - w, H)] },
-      diag: { solid: [`M${sh} 0L${Nw - w} ${yP}L${Nw - sh} ${H}L${w} ${H - yP}Z`] },
+      nInner: { empty: [box(Math.min(x1 + w, leg(H)[1]), 0, Nw - w, H)] },
+      diag: { solid: [`M${x1 + sh} 0L${Nw - w} ${yP}L${Nw - sh} ${H}L${a.fork.join(' ')}Z`] },
       gap: { over: [box(Nw, 0, x0, H)] },
       linkH: { over: a.t < .5 ? [box(Nw, mid - 2, x0, mid + 2)] : [], solid: [link], lines: [line([(Nw + x0) / 2, a.yt], [(Nw + x0) / 2, a.yb])] },
       linkR: { dots: [[Nw, a.yt], [Nw, a.yb], [x0 + a.rb - Math.sqrt(Math.max(0, a.rb ** 2 - (a.t / 2) ** 2)), a.yt], [x0 + a.rb - Math.sqrt(Math.max(0, a.rb ** 2 - (a.t / 2) ** 2)), a.yb]] },
@@ -292,7 +302,7 @@
       const far = Math.max(U.L, D.L) + 3, near = Math.min(U.L, D.L), slot = { empty: [area(-d - 2, -g - 1, near, g + 1)] }, inside = { empty: [area(-d - 2, -g - 1, Math.max(deep, -d + 8), g + 1)] }
       const thick = [path([[0, -R], [0, -g]]), path([[0, g], [0, R]])], tips = [...a.up, ...a.low].map(p => p.slice(0, 2)), mid = (p, q) => lerp(p, q, .5)
       Object.assign(part, {
-        cForm: { solid: [C] }, stroke: { lines: [line([0, 88], [w, 88]), line([Nw - w, 40], [Nw, 40])], solid: [N], faint: 1 },
+        cForm: { solid: [C] }, stroke: { lines: [line(...a.across), line([Nw - w, 40], [Nw, 40])], solid: [N], faint: 1 },
         hTilt: { solid: [C], faint: 1, lines: [path([[-R, 0], [far + 4, 0]])] }, hLean: { solid: [C], faint: 1, lines: [line([Nw, a.end], [Nw, a.yt]), path([[0, -R], [0, R]])] }, hOpen: { ...slot, lines: [path([[near * .55, -g], [near * .55, g]])] },
         hLock: { solid: [area(-6, -R - 1, 8, -g), area(-6, g, 8, R + 1)], lines: thick }, hBack: { solid: [area(-R - 1, -g, -d + 2, g)], lines: [path([[-R, 0], [-d, 0]])] },
         hInside: inside, hRound: inside, hSoft: inside, hFlat: inside,

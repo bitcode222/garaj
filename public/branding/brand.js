@@ -3,10 +3,10 @@
 export const VERSION = "1.0";
 
 // ── the logo ───────────────────────────────────────────────────────────────
-// A logo is the settings it has in the NC logo studio; geometry.js, the studio's own file, draws it from them. FIRST and
-// START are the studio's: what "Copy settings" gives are the differences from one of the two.
-const FIRST = {
-	stroke: 30, slant: 10, nInner: 50, diag: 102, bend: 18, nEnd: 100, nFoot: 0, nDrop: 0, nRound: false, nIn: 0,
+// A logo is the settings it has in the NC logo studio; geometry.js, the studio's own file, draws it from them. FIRST,
+// SLANTED and START are the studio's: what "Copy settings" gives are the differences from one of the three.
+export const FIRST = {
+	stroke: 30, slant: 10, nInner: 50, diag: 102, bend: 18, nEnd: 100, nFoot: 0, nDrop: 0, nTilt: 0, nRound: false, nIn: 0,
 	gap: 12, linkH: 20, linkY: 0, linkR: 5,
 	cForm: "letter", lock: true, cStroke: 30, cBack: 30, sameH: true, cHeight: 100, cWidth: 90, cUpper: 0, cLower: 0, cBackRound: 100,
 	inside: "hexagon", inFlat: true, inMouth: 100, inWide: 100, inPoint: 11.5, inSoft: 0, inUp: true, cOuter: 50, cInner: 50, cCut: 0, cEdge: 0, cUnder: 0,
@@ -15,15 +15,15 @@ const FIRST = {
 	hUp: 0, hFull: 92, hNose: 4, hTip: 60, hLow: 0, hTwin: true, kFull: 92, kNose: 4, kTip: 60,
 	wGap: 20, track: 65, wSlant: true,
 };
-const START = {
+const SLANTED = {
 	...FIRST, stroke: 33.5, slant: 9, nInner: 30, diag: 92, bend: 34, nEnd: 0, gap: 3, linkH: 33,
 	cForm: "wrench", lock: false, cStroke: 33.5, cBack: 32, cUpper: -4, cLower: -4, inSoft: 47, inUp: false, cOuter: 100, cInner: 0, cEdge: 22.5, twin: true,
 	wGap: 5.5, track: -4,
 };
-export const LOGOS = {
-	actual: { ...START, cForm: "letter" }, // the owner's choice of 24 Dec 2026, the one in the photos
-	cheie: START, // its C as a wrench head, not chosen yet
-};
+const START = { ...SLANTED, slant: 0, nTilt: 8.5 }; // upright, only the first stroke of the N leans
+export const LOGOS = { actual: START }; // the owner's choice of 25 Dec 2026; the photos still show the one before it
+/** What the studio's settings are the differences from, by the version in the copied text. */
+const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...START, nTilt: 7 }, 5: START };
 
 /** The settings in a text copied from the studio, or null when it has none. */
 export function readSettings(text) {
@@ -33,7 +33,7 @@ export function readSettings(text) {
 	} catch {
 		return null;
 	}
-	const from = /\(v[3-9]\)/.test(text) ? START : /\(v2\)/.test(text) ? { ...START, hTilt: 13 } : FIRST;
+	const from = FROM[text.match(/\(v(\d+)\)/)?.[1] ?? 1] ?? START;
 	const fits = Object.keys(from).filter((key) => typeof given[key] === typeof from[key]);
 	if (!fits.length && Object.keys(given).length) return null;
 	return { ...from, ...Object.fromEntries(fits.map((key) => [key, given[key]])) };
