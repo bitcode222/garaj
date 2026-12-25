@@ -1870,6 +1870,69 @@ async function checkJob(page, url) {
 		await sleep(600);
 		expect((await read()).operations.join() === before.operations.join(), "it did not come back");
 	});
+	const menu = async (index, item) => {
+		await page.click(`document.querySelectorAll("[data-operation]")[${index}].querySelector('button[aria-label^="Mai multe"]')`, "the menu");
+		await page.click(byText("[role=menuitem]", item), item);
+		await sleep(500);
+	};
+	const states = () => page.eval(`[...document.querySelectorAll("[data-operation]")].map((card) => card.dataset.state).join()`);
+	const total = () => page.eval(`document.querySelector('aside[aria-label="Client și total"]').textContent.match(/Total lucrare([\\d.,]+)/)[1]`);
+	await check("Lucrare: an operation that cannot be done leaves the total, says why, and comes back", async () => {
+		const before = await total();
+		await menu(0, "Nu se poate face");
+		expect((await states()).startsWith("impossible") && (await total()) !== before, `${await states()}, total ${before} → ${await total()}`);
+		expect(await page.eval(`document.activeElement.getAttribute("aria-label") === "De ce"`), "the reason has no focus");
+		await page.click(byText("[data-operation] button", "Piesa nu se găsește"), "a reason");
+		await sleep(600);
+		expect(await page.eval(`document.querySelector("[data-operation]").textContent.includes("Nu se poate face: Piesa nu se găsește")`), "the reason is not shown");
+		await menu(0, "Incomplet");
+		await page.press("Escape", "Escape", 27);
+		expect((await states()).startsWith("incomplete") && (await total()) === before, `${await states()}, total ${before} → ${await total()}`);
+	});
+	await check("Lucrare: a note is typed on the card and stays", async () => {
+		await menu(0, "Adaugă o notă");
+		await type("Verifică și bucșele");
+		await page.press("Enter", "Enter", 13);
+		await sleep(600);
+		expect(await page.eval(`Boolean(document.querySelector('[data-operation] button[aria-label^="Modifică nota: Verifică"]'))`), "no note on the card");
+	});
+	await check("Lucrare: the operations are put in order by dragging and by the arrows", async () => {
+		const before = (await read()).operations;
+		const at = await page.eval(`(() => { const cards = [...document.querySelectorAll("[data-operation]")].map((card) => card.getBoundingClientRect()); const grip = document.querySelector("[data-grip]").getBoundingClientRect(); return { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2, by: cards[1].bottom - cards[0].bottom + 4 }; })()`);
+		const mouse = (type, y) => page.send("Input.dispatchMouseEvent", { type, x: at.x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+		await mouse("mousePressed", at.y);
+		for (const part of [0.3, 0.6, 1]) await mouse("mouseMoved", at.y + at.by * part);
+		await sleep(250);
+		await mouse("mouseReleased", at.y + at.by);
+		await sleep(700);
+		const after = (await read()).operations;
+		expect(after[1] === before[0] && after[0] === before[1], `${before.join(" | ")} → ${after.join(" | ")}`);
+		await page.eval(`document.querySelectorAll("[data-grip]")[1].focus()`);
+		await page.press("ArrowUp", "ArrowUp", 38);
+		await sleep(700);
+		expect((await read()).operations.join() === before.join(), "the arrow did not move it back");
+		expect(await page.eval(`document.activeElement === document.querySelector("[data-grip]")`), "the grip lost the focus");
+	});
+	await check("Lucrare: the pencil opens everything about an operation, saved as it is typed", async () => {
+		await page.click(`document.querySelector('[data-operation] button[aria-label^="Modifică:"]')`, "the pencil");
+		await page.waitFor(`Boolean(document.querySelector("[data-operation-sheet]"))`, "the sheet");
+		await sleep(400);
+		const parts = () => page.eval(`document.querySelectorAll('[data-operation-sheet] input[aria-label="Piesă"]').length`);
+		const had = await parts();
+		await page.click(byText("[data-operation-sheet] button", "Piesă"), "Piesă");
+		expect((await parts()) === had + 1, "no new part");
+		await page.click(`[...document.querySelectorAll('[data-operation-sheet] button[aria-label^="Șterge piesa"]')].at(-1)`, "remove the part");
+		expect((await parts()) === had, "the part is still there");
+		const times = () => page.eval(`document.querySelectorAll('[data-operation-sheet] button[aria-label="Șterge intervalul"]').length`);
+		const spans = await times();
+		await page.click(byText("[data-operation-sheet] button", "Adaugă timp lucrat"), "Adaugă timp lucrat");
+		await page.eval(`(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; for (const [label, text] of [["De la", "2026-01-05T09:00"], ["Până la", "2026-01-05T09:40"]]) { const input = document.querySelector('[data-operation-sheet] form input[aria-label="' + label + '"]'); set.call(input, text); input.dispatchEvent(new Event("input", { bubbles: true })); } })()`);
+		await page.click(`document.querySelector("[data-operation-sheet] form button[type=submit]")`, "Adaugă");
+		await sleep(400);
+		expect((await times()) === spans + 1, "the time was not added");
+		await page.click(byText("[role=dialog] button:not([role=radio])", "Gata"), "Gata");
+		await page.waitFor(`!document.querySelector("[data-operation-sheet]")`, "the sheet closed");
+	});
 	await check("Lucrare: the title and the state stay after a reload", async () => {
 		await page.click(q('textarea[aria-label="Titlul lucrării"]'), "the title");
 		await page.eval(`document.querySelector('textarea[aria-label="Titlul lucrării"]').select()`);

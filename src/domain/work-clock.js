@@ -1,5 +1,6 @@
 import { DomainError } from "./errors.js";
 import { uid } from "./ids.js";
+import { withOperationState } from "./operations.js";
 import { canTransition, isOpen, transition } from "./work-order.js";
 
 // The running job (docs/IOS-NATIVE.md §9, look 3 part 4): a job keeps a time log of who worked on
@@ -60,12 +61,12 @@ export function startWork(order, { staffId = null, now, orders = [], id = uid(),
 	return { order: next, stopped };
 }
 
-/** The steps of a job: its labor lines (all lines when it has none), refused ones left out. */
+/** The steps of a job: its labor lines (all lines when it has none), refused ones left out. One left incomplete is not the current one. */
 export function steps(order) {
 	const lines = (order.lines ?? []).filter((l) => !l.refused);
 	const labor = lines.filter((l) => l.kind === "labor");
 	const list = labor.length ? labor : lines;
-	return { total: list.length, done: list.filter((l) => l.done).length, current: list.find((l) => !l.done) ?? null };
+	return { total: list.length, done: list.filter((l) => l.done).length, current: list.find((l) => !l.done && !l.outcome) ?? null };
 }
 
 /** The operation being worked on: the one the clock was started for, else the first one not done. Null when not running. */
@@ -79,13 +80,31 @@ export function runningLineId(order) {
 /** The operation work goes on with: the last one worked on if it is not done, else the first not done. */
 export function resumeLineId(order) {
 	const last = (order.timeLog ?? []).at(-1)?.lineId;
-	return (order.lines ?? []).find((l) => l.id === last && !l.done && !l.refused)?.id ?? steps(order).current?.id ?? null;
+	return (order.lines ?? []).find((l) => l.id === last && !l.done && !l.outcome && !l.refused)?.id ?? steps(order).current?.id ?? null;
 }
 
+/** Puts a line in one of OPERATION_STATES (operations.js), `reason` saying why it was not finished. */
+export const setLineState = (order, lineId, state, { now, reason }) => ({ ...order, lines: withOperationState(order.lines, lineId, state, { reason }), updatedAt: now });
+
 /** Ticks a line off as done, or back. */
-export function setLineDone(order, lineId, done, { now }) {
-	if (!(order.lines ?? []).some((l) => l.id === lineId)) throw new DomainError("line_not_found", "Linia nu mai există.");
-	return { ...order, lines: order.lines.map((l) => (l.id === lineId ? { ...l, done: Boolean(done) } : l)), updatedAt: now };
+export const setLineDone = (order, lineId, done, { now }) => setLineState(order, lineId, done ? "done" : "todo", { now });
+
+/**
+ * Work nobody started the clock for, added after the fact (`lineId`: on which operation). Checked as any other stretch:
+ * see setEntrySpan; it must also be over by now.
+ */
+export function addEntry(order, { id = uid(), staffId = null, lineId = null, start, end }, { now }) {
+	if (!end || Number.isNaN(Date.parse(end))) throw new DomainError("invalid", "Ora de sfârșit nu e validă.");
+	if (Date.parse(end) > Date.parse(now)) throw new DomainError("invalid", "Lucrul nu poate fi în viitor.");
+	const timeLog = [...(order.timeLog ?? []), { id, staffId, start, end, ...(lineId ? { lineId } : null) }];
+	const next = setEntrySpan({ ...order, timeLog }, id, { start, end }, { now });
+	return { ...next, timeLog: [...next.timeLog].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)) };
+}
+
+/** Takes a stretch out of the time log. */
+export function removeEntry(order, entryId, { now }) {
+	if (!(order.timeLog ?? []).some((e) => e.id === entryId)) throw new DomainError("not_found", "Intervalul de lucru nu mai există.");
+	return { ...order, timeLog: order.timeLog.filter((e) => e.id !== entryId), updatedAt: now };
 }
 
 /** The jobs whose clock runs, the most recently started first. */

@@ -20,6 +20,10 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Agendă | Listă as strips of the car's cover | 24 Dec 2026 | `appointments/appointments-page.jsx` |
 | Lucrare | A title of its own, typed in place (the phone shows it, and edits only what the client said) | 25 Dec 2026 | `work-orders/job-page.jsx` |
 | Lucrare | A clock for each operation, started and paused on its row (the phone: one clock per job) | 25 Dec 2026 | `work-orders/job-operations.jsx` |
+| Lucrare | How an operation ended: incomplete, impossible, cancelled, with why (the phone shows the last two as "Refuzată de client", an incomplete one as not done) | 25 Dec 2026 | `work-orders/operation-card.jsx` |
+| Lucrare | A note on an operation | 25 Dec 2026 | `work-orders/operation-card.jsx` |
+| Lucrare | The operations put in order by dragging; an operation duplicated | 25 Dec 2026 | `work-orders/use-reorder.js` |
+| Lucrare | The time worked on an operation, corrected, added or removed | 25 Dec 2026 | `work-orders/operation-sheet.jsx` |
 | Lucrare | The amount the client accepted, and a warning when the lines are no longer that | 25 Dec 2026 | `work-orders/job-page.jsx` |
 | Facturi | How late the money owed is: in term, 1–30, 31–60, over 60 days; a click shows those invoices | 23 Dec 2026, #158 | `invoices/invoice-money.jsx` |
 | Facturi | Billed this month, against the same days of last month | #158 | `invoices/invoice-money.jsx` |

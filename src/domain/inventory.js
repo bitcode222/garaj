@@ -10,7 +10,7 @@ export function reservedByPart(workOrders, invoicesById) {
 		const invoice = order.invoiceId ? invoicesById.get(order.invoiceId) : null;
 		if (invoice && invoice.status !== "draft") continue;
 		for (const line of order.lines) {
-			if (line.kind !== "part" || !line.refId) continue;
+			if (line.kind !== "part" || !line.refId || line.refused) continue;
 			reserved.set(line.refId, (reserved.get(line.refId) ?? 0) + (Number(line.qty) || 0));
 		}
 	}

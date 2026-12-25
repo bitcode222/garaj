@@ -17,7 +17,7 @@ import { DetailPageSkeleton } from "@/components/ds/skeletons";
 import { StatusBadge, ToneBadge } from "@/components/ds/tone";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { computeTotals } from "@/domain/lines";
+import { orderTotals } from "@/domain/work-order";
 import { diffDaysISO } from "@/domain/dates";
 import { formatInvoiceNumber } from "@/domain/invoice";
 import { formatMoney } from "@/domain/money";
@@ -196,7 +196,7 @@ function Vehicle({ vehicle, embedded = false }) {
 	const states = today ? selectInvoiceStates(invoices, payments, today) : new Map();
 	const unpaid = docs.reduce((sum, inv) => sum + (states.get(inv.id)?.balance ?? 0), 0);
 	const overdue = docs.filter((inv) => states.get(inv.id)?.state === "overdue").length;
-	const spent = orders.filter((o) => o.status !== "cancelled").reduce((sum, o) => sum + computeTotals(o.lines, { vatPayer: settings.invoicing.vatPayer }).gross, 0);
+	const spent = orders.filter((o) => o.status !== "cancelled").reduce((sum, o) => sum + orderTotals(o, settings).gross, 0);
 	const active = orders.filter((o) => !["delivered", "cancelled"].includes(o.status));
 	const upcoming = today ? appointments.filter((a) => ["scheduled", "confirmed", "arrived"].includes(a.status) && (a.start ?? "").slice(0, 10) >= today && !a.workOrderId).reverse() : [];
 	const kmAge = today && last?.date ? diffDaysISO(last.date.slice(0, 10), today) : null;
@@ -279,7 +279,7 @@ function Vehicle({ vehicle, embedded = false }) {
 			<span className="flex flex-wrap items-center gap-x-2">
 				<span className="font-mono text-xs">{fmtWorkOrder(o.number)}</span>
 				{o.mileage && <span>{fmtKm(o.mileage)}</span>}
-				<Money value={computeTotals(o.lines, { vatPayer: settings.invoicing.vatPayer }).gross} decimals={0} />
+				<Money value={orderTotals(o, settings).gross} decimals={0} />
 			</span>
 		),
 	}));

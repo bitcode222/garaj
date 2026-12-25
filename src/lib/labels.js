@@ -5,6 +5,7 @@
 // started or closed), or its kind's own colour while it is under way.
 
 import {
+	Ban,
 	Banknote,
 	CalendarCheck,
 	CalendarClock,
@@ -14,6 +15,7 @@ import {
 	Check,
 	CircleCheck,
 	CircleDashed,
+	CirclePause,
 	CircleX,
 	Clock,
 	CreditCard,
@@ -97,6 +99,15 @@ export const WORK_ORDER_STATUS = {
 	ready: { label: "Gata", tone: "green", icon: CircleCheck, hint: "Gata de predare" },
 	delivered: { label: "Predat", tone: "neutral", icon: KeyRound, hint: "Mașina a fost predată" },
 	cancelled: { label: "Anulat", tone: "neutral", icon: CircleX, hint: "Lucrare anulată" },
+};
+
+/** How an operation of a job stands (src/domain/operations.js), with why it usually ends that way. */
+export const OPERATION_STATE = {
+	todo: { label: "De făcut", tone: "neutral", icon: CircleDashed },
+	done: { label: "Gata", tone: "green", icon: CircleCheck },
+	incomplete: { label: "Incomplet", tone: "yellow", icon: CirclePause, reasons: ["Lipsește o piesă", "Se continuă la altă vizită", "Așteaptă acordul clientului"] },
+	impossible: { label: "Nu se poate face", tone: "red", icon: Ban, reasons: ["Piesa nu se găsește", "Șurub rupt sau gripat", "Lipsește scula potrivită"] },
+	cancelled: { label: "Anulat", tone: "neutral", icon: CircleX, reasons: ["Clientul s-a răzgândit", "Nu mai e nevoie", "Adăugată din greșeală"] },
 };
 
 export const WORK_ORDER_ACTIONS = {
