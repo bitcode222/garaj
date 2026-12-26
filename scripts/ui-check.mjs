@@ -2263,32 +2263,34 @@ async function checkStorefront(page, url) {
 		check(`Pagina publică: ${name}`, async () => {
 			await page.goto("about:blank");
 			await page.goto(`${url}service/`);
-			await page.waitFor(`document.querySelectorAll("#book-days button").length === 7`, "the booking card", 20000);
+			await page.waitFor(`document.querySelectorAll("#book-day option").length > 7`, "the booking bar", 20000);
 			await page.eval(`sessionStorage.clear(); document.documentElement.style.scrollBehavior = "auto"`); // a click must find its target where it is
 			await run();
 		});
-	const button = () => page.eval(`document.querySelector("#book-go").innerText.trim()`);
-	const hour = (n) => q(`#book-hours button:nth-child(${n})`);
+	const choose = (id, index) => page.eval(`(() => { const s = document.querySelector("#${id}"); s.selectedIndex = ${index}; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+	const hour = () => page.eval(`document.querySelector("#book-hour").value`);
+	const anHour = () => page.waitFor(`document.querySelectorAll("#book-hour option").length > 3`, "the free hours");
 
 	await fresh("a visit is booked from the first screen: service, hour, on to the phone number", async () => {
 		const first = await page.eval(`(() => { const r = document.querySelector("#book-go").getBoundingClientRect(); return { titles: document.querySelectorAll("#home h1").length, inView: r.top > 0 && r.bottom <= innerHeight }; })()`);
 		expect(first.titles === 1 && first.inView, JSON.stringify(first));
-		await page.click(hour(3), "an hour before any service");
-		await page.waitFor(`document.querySelector("#toast").innerText === "Alege întâi un serviciu."`, "the hint");
-		await page.click(q(".chips button"), "the first service");
-		await page.waitFor(`Boolean(document.querySelector("#book-hours [data-h]"))`, "the hours");
-		await page.click(hour(3), "the third hour");
-		const chosen = await button();
-		expect(/^Continuă, .+, \d\d:\d\d$/.test(chosen), `the button reads "${chosen}"`);
-		await page.click(q(".chips button:nth-of-type(2)"), "a second service");
-		await sleep(300);
-		expect((await button()) === chosen, `the hour went away with the second service: "${await button()}"`);
-		await page.click(q("#book-go"), "Continuă");
+		await page.eval(`HTMLSelectElement.prototype.showPicker = () => {}`); // an open system menu would swallow the next click
+		await page.click(q("#book-go"), "the button before any service");
+		await page.waitFor(`document.querySelector("#toast").innerText === "Alege întâi un serviciu." && document.activeElement.id === "book-service"`, "the hint");
+		await choose("book-service", 1);
+		await anHour();
+		await choose("book-hour", 3);
+		const chosen = await hour();
+		await choose("book-service", 2);
+		await anHour();
+		expect(chosen && (await hour()) === chosen, `the hour went away with another service: "${await hour()}"`);
+		await page.click(q("#book-go"), "Programează-te");
 		await page.waitFor(`document.querySelector("#main h1")?.innerText === "Intră cu telefonul"`, "the phone step");
 	});
-	await fresh("“Programează” beside a service picks it and comes back to the card", async () => {
+	await fresh("“Programează” beside a service picks it and comes back to the bar", async () => {
+		await choose("book-service", 1);
 		await page.click(q(".joblist li:last-child .add"), "Programează");
-		await page.waitFor(`(() => { const r = document.querySelector("#rezervare").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.querySelectorAll("#book-more button").length === 1; })()`, "the card, with the service on it");
+		await page.waitFor(`(() => { const r = document.querySelector("#rezervare").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.querySelector("#book-service").selectedOptions[0].text === "2 servicii"; })()`, "the bar, with both services on it");
 	});
 	await fresh("“Cum decurge o vizită” looks as the owner wants it", async () => {
 		const look = await page.eval(`(() => { const s = document.querySelector(".sheet"), i = s.querySelector("li i"), css = getComputedStyle(s); s.scrollIntoView(); return [css.backgroundColor, css.borderRadius, s.querySelector("h2").innerText.replace(/\\s+/g, " "), s.querySelectorAll("li").length, i.offsetWidth, s.querySelector("ol").offsetWidth].join("|"); })()`);
@@ -2299,7 +2301,7 @@ async function checkStorefront(page, url) {
 		await page.resize(430, 932);
 		await page.waitFor(`Boolean(document.querySelector("#home .lead")) && !document.querySelector("#rezervare")`, "the phone's home (docs/PHONE-LATER.md)");
 		await page.resize(1440, 900);
-		await page.waitFor(`Boolean(document.querySelector("#rezervare"))`, "the card again");
+		await page.waitFor(`Boolean(document.querySelector("#rezervare"))`, "the bar again");
 	});
 	await check("Pagina publică: the editor's Calculator frame shows the page as a laptop does", async () => {
 		await page.goto(`${url}storefront/`);

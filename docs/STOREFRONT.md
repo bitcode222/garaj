@@ -34,7 +34,7 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh localhost tab with no saved profile and a 404 from the API uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
 
 The editor's "Calculator" frame draws the page 1280 px wide and scales it down, because in a narrow frame the page shows its phone look.
 
@@ -44,7 +44,7 @@ One `index.html`, hash-routed by `public/service/app.js`. The home is light; the
 
 | Address | Page |
 | --- | --- |
-| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking card, the work and its prices, how a visit goes, questions, address and hours |
+| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking bar, the work and its prices, how a visit goes, questions, address and hours |
 | `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
 | `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
 | `#/despre` | The shop's own "Despre noi" text and highlights |
@@ -60,9 +60,11 @@ One `index.html`, hash-routed by `public/service/app.js`. The home is light; the
 
 Owner, 25 Dec 2026: more professional, easier to read, less dark, very easy to book, good for search. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
 
-- **Order:** what the shop is and where, with the booking card; the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
-- **Booking card** (`paintCard` in `app.js`): service, day and hour on the first screen, on the same draft and API as the booking pages. The hours are faint until a service is picked. The first day with a free hour is chosen, and an hour stays chosen when one more service still fits there. "Programează" beside any service picks it and returns to the card. With an hour chosen, the button goes straight to the phone login.
-- **Look:** a white page, bone panels, black for what is chosen, orange only for the next step of a booking. Titles in two lines, grey then black. In a short window the title takes one line, so the booking button stays on the first screen.
+- **Order:** a wide photo, then what the shop is and where, with the booking bar (the owner's pick A6 of the first-section board, 25 Dec 2026); the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
+- **Booking bar** (`paintCard` in `app.js`): service, day and hour as three menus in one row on the first screen, on the same draft and API as the booking pages. The orange button opens what is still missing, and goes straight to the phone login once an hour is chosen. After a service is picked, the first day with a free hour is chosen; an hour stays chosen when the new service still fits there. The bar changes one service; more are added with "Programează" beside a service in the list, or on the booking page, and the bar then reads "2 servicii".
+- **Width:** what is read stays in a column of 1120 px (`--gutter`); backgrounds keep the window's width (`--edge`).
+- **Look:** the NC Motors brand (owner, 25 Dec 2026: "more in line with the brand"; the guide is `/branding/`). A white page with paper panels and asphalt type; orange for the next step of a booking, the first photo's side, the last panel and small marks. Manrope for text, Plex Mono for durations and hours, square corners. Half a nut, the brand's shape, cuts the first and the last photo. The logo is in the bar on every page from 768 px up, its mark is on the first photo (on orange and on black it is orange with a white border: owner, 25 Dec 2026), and the whole of it is in the asphalt footer. Titles in two lines, grey then black; the first title is one black line. The photo takes the height that is left, so the booking button is always on the first screen. "Cum decurge o vizită" keeps Geologica and its own colours.
+- **Brand files:** `public/service/brand/` holds copies of the owner's exports (`Logo-curent`) and the guide's nuts (`fade` in `public/branding/shapes.js`), because the guide itself is behind the shop's login. When the logo changes, replace them too.
 - **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
 - **Phone:** under 768 px the page keeps the dark home of 23 Dec 2026 (`home-phone.js`, `home-phone.css`) while the phone is frozen ([PHONE-LATER.md](PHONE-LATER.md)).
 

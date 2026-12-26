@@ -42,6 +42,7 @@ export function structuredData({ shop, hours, services, offline, prices }, url) 
 		"@id": `${url}#service`,
 		name: shop.name || "Service auto",
 		url,
+		logo: `${url}brand/logo.svg`,
 		...(shop.phone && { telephone: shop.phone }),
 		...(prices && { priceRange: `de la ${lei(Math.min(...services.map((service) => service.priceFrom).filter(Boolean)))}` }),
 		...(address && {
