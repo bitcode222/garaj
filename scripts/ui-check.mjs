@@ -2242,47 +2242,51 @@ async function checkStorefront(page, url) {
 		check(`Pagina publică: ${name}`, async () => {
 			await page.goto("about:blank");
 			await page.goto(`${url}service/`);
-			await page.waitFor(`document.querySelectorAll("#book-days button").length === 7`, "the booking card", 20000);
+			await page.waitFor(`/\\d\\d:\\d\\d$/.test(document.querySelector("#soon b")?.innerText)`, "the next free hour", 20000);
 			await page.eval(`sessionStorage.clear(); document.documentElement.style.scrollBehavior = "auto"`); // a click must find its target where it is
 			await run();
 		});
-	const button = () => page.eval(`document.querySelector("#book-go").innerText.trim()`);
-	const hour = (n) => q(`#book-hours button:nth-child(${n})`);
-
-	await fresh("a visit is booked from the first screen: service, hour, on to the phone number", async () => {
-		const first = await page.eval(`(() => { const r = document.querySelector("#book-go").getBoundingClientRect(); return { titles: document.querySelectorAll("#home h1").length, inView: r.top > 0 && r.bottom <= innerHeight }; })()`);
-		expect(first.titles === 1 && first.inView, JSON.stringify(first));
-		await page.click(hour(3), "an hour before any service");
-		await page.waitFor(`document.querySelector("#toast").innerText === "Alege întâi un serviciu."`, "the hint");
-		await page.click(q(".chips button"), "the first service");
-		await page.waitFor(`Boolean(document.querySelector("#book-hours [data-h]"))`, "the hours");
-		await page.click(hour(3), "the third hour");
-		const chosen = await button();
-		expect(/^Continuă, .+, \d\d:\d\d$/.test(chosen), `the button reads "${chosen}"`);
-		await page.click(q(".chips button:nth-of-type(2)"), "a second service");
-		await sleep(300);
-		expect((await button()) === chosen, `the hour went away with the second service: "${await button()}"`);
-		await page.click(q("#book-go"), "Continuă");
-		await page.waitFor(`document.querySelector("#main h1")?.innerText === "Intră cu telefonul"`, "the phone step");
+	await fresh("the first screen: the shop on the map, its card, and the way to book", async () => {
+		const first = await page.eval(`(() => {
+			const inside = (el, r = el.getBoundingClientRect()) => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+			return { titles: document.querySelectorAll("#home h1").length, card: inside(document.querySelector(".tip")), book: inside(document.querySelector(".town .foot .hot")), over: document.documentElement.scrollWidth - innerWidth };
+		})()`);
+		expect(first.titles === 1 && first.card && first.book && first.over <= 0, JSON.stringify(first));
+		await sleep(1600); // the pin drops onto the map
+		await page.click(q(".pin"), "the pin");
+		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "hidden"`, "the card closed");
+		await page.click(q(".pin"), "the pin again");
+		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "visible"`, "the card open");
+		await page.click(q(".tip .hot"), "Programează");
+		await page.waitFor(`location.hash === "#/programare" && document.querySelector("#main h1")`, "the booking");
 	});
-	await fresh("“Programează” beside a service picks it and comes back to the card", async () => {
-		await page.click(q(".joblist li:last-child .add"), "Programează");
-		await page.waitFor(`(() => { const r = document.querySelector("#rezervare").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.querySelectorAll("#book-more button").length === 1; })()`, "the card, with the service on it");
+	await fresh("the reviews turn one at a time and go round; the samples say so", async () => {
+		expect((await page.eval(`document.querySelectorAll("#home .said em, #home .stars em").length`)) === 2, "the samples are not marked");
+		const number = (text) => page.waitFor(`document.querySelector(".said .nth").textContent === "${text}"`, `review ${text}`);
+		await page.eval(`document.querySelector(".said").scrollIntoView({ block: "center" })`);
+		await page.click(q('[data-turn="1"]'), "the next review");
+		await number("2 / 5");
+		await page.click(q('[data-turn="-1"]'), "the one before");
+		await number("1 / 5");
+		await sleep(400);
+		await page.click(q('[data-turn="-1"]'), "the last one");
+		await number("5 / 5");
 	});
 	await fresh("“Cum decurge o vizită” looks as the owner wants it", async () => {
 		const look = await page.eval(`(() => { const s = document.querySelector(".sheet"), i = s.querySelector("li i"), css = getComputedStyle(s); s.scrollIntoView(); return [css.backgroundColor, css.borderRadius, s.querySelector("h2").innerText.replace(/\\s+/g, " "), s.querySelectorAll("li").length, i.offsetWidth, s.querySelector("ol").offsetWidth].join("|"); })()`);
 		expect(look === "rgb(233, 231, 228)|10px|Cum decurge o vizită|4|74|480", look);
 		await page.waitFor(`document.querySelectorAll(".sheet li.on").length > 0`, "the first circle filled");
 	});
-	await fresh("a phone keeps its own home while it is frozen", async () => {
+	await fresh("the same page on a phone, nothing wider than the screen, the booking on the first one", async () => {
 		await page.resize(430, 932);
-		await page.waitFor(`Boolean(document.querySelector("#home .lead")) && !document.querySelector("#rezervare")`, "the phone's home (docs/PHONE-LATER.md)");
+		await sleep(400);
+		const phone = await page.eval(`(() => { const r = document.querySelector(".town .foot .hot").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, inView: r.top > 0 && r.bottom <= innerHeight, high: r.height }; })()`);
 		await page.resize(1440, 900);
-		await page.waitFor(`Boolean(document.querySelector("#rezervare"))`, "the card again");
+		expect(phone.over <= 0 && phone.inView && phone.high >= 44, JSON.stringify(phone));
 	});
 	await check("Pagina publică: the editor's Calculator frame shows the page as a laptop does", async () => {
 		await page.goto(`${url}storefront/`);
-		const width = await page.waitFor(`document.querySelector("iframe")?.contentWindow.document.querySelector("#rezervare") && document.querySelector("iframe").contentWindow.innerWidth`, "the preview", 60000);
+		const width = await page.waitFor(`document.querySelector("iframe")?.contentWindow.document.querySelector(".town") && document.querySelector("iframe").contentWindow.innerWidth`, "the preview", 60000);
 		expect(width === 1280, `the frame is ${width} px wide inside`);
 	});
 }
