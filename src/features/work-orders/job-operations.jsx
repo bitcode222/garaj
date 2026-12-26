@@ -6,13 +6,14 @@ import { Field, MoneyInput, NumberInput } from "@/components/ds/inputs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { dayOfInstant, todayISO } from "@/domain/dates";
 import { uid } from "@/domain/ids";
 import { partsByOperation } from "@/domain/line-parts";
 import { copyOperation, isOffState, jobOperations, moveOperation, operationParts, operationState } from "@/domain/operations";
 import { resumeLineId, runningEntry, runningLineId, steps, workedMs } from "@/domain/work-clock";
 import { CatalogPicker } from "@/features/lines/catalog-picker";
 import { useTick } from "@/features/running/running-job";
-import { fmtHours, fmtWorkOrder } from "@/lib/format";
+import { fmtDate, fmtHours, fmtTime, fmtWorkOrder } from "@/lib/format";
 import { OPERATION_STATE } from "@/lib/labels";
 import { getState } from "@/lib/store/store";
 import { blankLine, setLineState, startWork, stopWork } from "@/lib/store/actions";
@@ -25,13 +26,13 @@ import { useReorder } from "./use-reorder";
 import styles from "./job-page.module.css";
 
 /**
- * What is to do to the car, on its colour, once the client accepted the deviz: the operation worked on (or the next
- * one) with the others tucked behind it; "Vezi toate" opens them as cards to drag into order. Each has its own clock,
+ * What is to do to the car, on its colour, once the client accepted the deviz: cards to drag into order; "Strânge" tucks
+ * them behind the one worked on (or the next one). Each has its own clock (start, pause, stop, which also ticks it off),
  * how it ended (src/domain/operations.js) and a note; the pencil opens everything about it (operation-sheet.jsx).
  * `fixed`: the invoice is out, so what is billed stays as it is; `readOnly`: the job is closed.
  */
 export function JobOperations({ order, onLines, flush, staff, vatPayer, readOnly, fixed }) {
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(true);
 	const [adding, setAdding] = useState(null); // the operation just added, still being named
 	const [editing, setEditing] = useState(null); // the one open in the sheet
 	const [panel, setPanel] = useState(null); // { id, kind: "note" | "reason" } written on its card
@@ -70,6 +71,19 @@ export function JobOperations({ order, onLines, flush, staff, vatPayer, readOnly
 		edit: (line) => setEditing(line.id),
 		write: (line, kind) => setPanel(line ? { id: line.id, kind } : null),
 		pause: () => run(() => stopWork(order.id)),
+		stop: (line) => {
+			if (!run(() => setLineState(order.id, line.id, "done"))) return;
+			toast.success(`Oprit și gata: ${line.description || "operație"}`, {
+				action: {
+					label: "Anulează",
+					onClick: () =>
+						run(() => {
+							setLineState(order.id, line.id, "todo");
+							startWork(order.id, { staffId: line.staffId ?? order.staffId ?? null, lineId: line.id });
+						}),
+				},
+			});
+		},
 		start: (line) =>
 			run(() => {
 				const staffId = line.staffId ?? order.staffId ?? null;
@@ -136,7 +150,7 @@ export function JobOperations({ order, onLines, flush, staff, vatPayer, readOnly
 				line={line}
 				on={line.id === running}
 				worked={workedOn(line)}
-				facts={[mechanic?.name, fmtHours(line.qty), parts > 0 && `${parts} ${parts === 1 ? "piesă" : "piese"}`].filter(Boolean).join(" · ")}
+				facts={[workSpan(order, line, running), mechanic?.name, fmtHours(line.qty), parts > 0 && `${parts} ${parts === 1 ? "piesă" : "piese"}`].filter(Boolean).join(" · ")}
 				panel={panel?.id === line.id ? panel.kind : null}
 				grip={sortable ? grip(line.id, index) : null}
 				style={sortable ? style(line.id, index) : undefined}
@@ -183,6 +197,15 @@ export function JobOperations({ order, onLines, flush, staff, vatPayer, readOnly
 			{!fixed && <CatalogPicker open={picker} onOpenChange={setPicker} onAdd={(more) => onLines([...order.lines, ...more])} staffId={order.staffId ?? null} />}
 		</section>
 	);
+}
+
+/** When it was worked on: "09:10–10:25", "din 09:10" while its clock runs. */
+function workSpan(order, line, running) {
+	const entries = (order.timeLog ?? []).filter((entry) => entry.lineId === line.id);
+	if (!entries.length) return null;
+	const [first, last] = [entries[0], entries.at(-1)];
+	const time = (at) => (dayOfInstant(at) === todayISO() ? fmtTime(at) : fmtDate(at, "d MMM, HH:mm"));
+	return line.id === running || !last.end ? `din ${time(first.start)}` : `${time(first.start)}–${dayOfInstant(first.start) === dayOfInstant(last.end) ? fmtTime(last.end) : time(last.end)}`;
 }
 
 function OperationForm({ line, staff, onChange, onDone }) {
