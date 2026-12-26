@@ -40,18 +40,15 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Menu | The NC Motors logo, on top of the menu and in the browser's tab (the phone: the orange G on the home screen) | 25 Dec 2026 | `shell/logo.jsx`, `src/app/icon.svg` |
 | Menu | The whole logo with "Program" beside it: a green or red dot, today's hours, and a press to change them | 26 Dec 2026 | `shell/shop-hours.jsx` |
 | Setări | The full schedule: hours for each day of the week, special days, the legal holidays (the phone changes only the usual hours and the days; it obeys the rest) | 26 Dec 2026 | `settings/hours-sheet.jsx` |
-| Pagina publică | The whole logo and "Program" with today's hours in the bar | 26 Dec 2026 | `public/service/home.css` |
 | Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |
-| Pagina publică | The light home page with the booking bar on its first screen, in the NC Motors brand: logo, tab icon, fonts, colours, half-nut photos (the phone: the dark one of 23 Dec 2026) | 25 Dec 2026 | `public/service/home.js` |
 | Rapoarte | "Activitate" | before the freeze | `reports/reports-page.jsx` |
 
 Paths are under `src/features/`, except `domain/` (`src/domain/`) and `shell/` (`src/components/shell/`).
 
 ## Good to know
 
-- **The light home of Pagina publică already fits a phone**; it is only switched off. To switch it on, in `public/service/`:
-  delete `home-phone.js` and `home-phone.css`, and what says `767px` or `768px` in `index.html`, `app.js`, `home.js` and
-  `style.css`. Google reads the phone's version, so this also finishes the search part ([STOREFRONT.md](STOREFRONT.md)).
+- **Pagina publică, the page customers see, is not frozen any more:** the owner had it built for the phone too on 26 Dec 2026
+  ([STOREFRONT.md](STOREFRONT.md)). Its editor is still on the list.
 - **Facturi was already built for the phone once**, on the desktop page's own code (23 Dec 2026); the owner preferred the
   iPhone's list. It is in git at `709177e` if parts of it are wanted.
 - **Lucrări** is not on the list: since #160 (23 Dec 2026, before the freeze) the phone has the same page as the desktop.
