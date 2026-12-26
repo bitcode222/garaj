@@ -106,7 +106,7 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 @media (max-width: 820px) { .band > div { padding-top: 14px; gap: 40px; } }
 .said .top, .reel .one { white-space: nowrap; }
 @media (max-width: 400px) { .said .top { gap: 6px; } .said .nth { width: 1px; margin-right: 0; overflow: hidden; opacity: 0; } }
-.band .how > p { margin-bottom: 22px; }
+.band .how { margin-top: auto; } .band .how > p { margin-bottom: 22px; }
 .how ul { display: grid; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; font-size: 16px; }
 .how li { padding-left: 14px; border-left: 2px solid var(--ember); }
 /* The shop's own title is a sentence, not two words */
