@@ -413,13 +413,27 @@ async function isShop(request, env, url) {
 	return Boolean(await env.DB.prepare("SELECT 1 FROM shop_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), nowISO()).first());
 }
 
+const isWeekday = (day) => Number.isInteger(day) && day >= 0 && day <= 6;
+const isDate = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day);
+
+/** The shop's hours (src/domain/shop-hours.js): the usual ones, the days of the week with others, the special days. */
+function cleanHours(hours) {
+	const times = ({ open, close }) => ({ open: text(open, 5), close: text(close, 5) });
+	return {
+		...times(hours),
+		days: hours.days.filter(isWeekday),
+		week: (Array.isArray(hours.week) ? hours.week : []).filter((item) => isWeekday(item?.day)).slice(0, 7).map((item) => ({ day: item.day, ...times(item) })),
+		special: (Array.isArray(hours.special) ? hours.special : []).filter((item) => isDate(item?.from) && isDate(item?.to)).slice(0, 200).map((item) => ({ from: item.from, to: item.to, name: text(item.name, 80), ...(item.open && times(item)) })),
+	};
+}
+
 async function publish(env, input) {
 	const { profile: next, busy = [], visits = [] } = input;
 	if (!next?.shop?.name || !Array.isArray(next.services) || next.services.length > 300 || !Array.isArray(next.hours?.days)) throw new HttpError(400, "profile", "Date incomplete.");
 	if (!Array.isArray(busy) || busy.length > 500 || !Array.isArray(visits) || visits.length > 500) throw new HttpError(413, "too_many", "Prea multe rânduri.");
 	const clean = {
 		shop: { name: text(next.shop.name, 120), phone: text(next.shop.phone, 30), address: text(next.shop.address, 160), city: text(next.shop.city, 80) },
-		hours: { open: text(next.hours.open, 5), close: text(next.hours.close, 5), days: next.hours.days.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6) },
+		hours: cleanHours(next.hours),
 		capacity: Math.max(1, Math.min(50, Number(next.capacity) || 1)),
 		services: next.services.map((service) => ({ id: text(service.id, 64), name: text(service.name, 120), category: text(service.category, 60), minutes: Math.max(15, Math.min(1440, Math.round(Number(service.minutes) || 60))), priceFrom: Math.max(0, Math.round(Number(service.priceFrom) || 0)) })).filter((service) => service.id && service.name),
 

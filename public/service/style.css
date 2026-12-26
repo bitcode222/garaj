@@ -30,6 +30,7 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 header { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px var(--gutter); }
 .brand { display: flex; align-items: center; gap: 11px; font-weight: 450; font-size: 17px; letter-spacing: -.02em; }
 .brand svg { width: 34px; height: 34px; }
+.program { display: none; } /* from 768 px up: home.css */
 header nav { display: flex; gap: 6px; }
 header nav a { display: grid; place-items: center; min-height: 40px; padding: 0 16px; border: 1px solid #ffffff52; border-radius: 4px; font-size: 13px; transition: background .2s, color .2s; }
 header nav a:hover { background: var(--bone); color: var(--ink); }

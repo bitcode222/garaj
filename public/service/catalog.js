@@ -85,13 +85,45 @@ export function daysText(days) {
 	return text ? text[0].toUpperCase() + text.slice(1) : "Închis";
 }
 
-/** What the door says now, and when that changes. `weekday`: 0 is Sunday; `clock`: "HH:MM" in the shop's zone. */
-export function openingText({ open, close, days }, weekday, clock) {
-	const today = days.includes(weekday);
-	if (today && clock >= open && clock < close) return { open: true, text: `Deschis acum, până la ${close}` };
-	const ahead = today && clock < open ? 0 : [1, 2, 3, 4, 5, 6, 7].find((n) => days.includes((weekday + n) % 7));
-	if (ahead === undefined) return { open: false, text: "Închis" };
-	return { open: false, text: `Închis acum, deschidem ${["azi", "mâine"][ahead] ?? DAY_NAMES[(weekday + ahead) % 7]} la ${open}` };
+// The hours of a day, as the shop's app reads them (src/domain/shop-hours.js, which says what is in `hours`).
+const utc = (day) => new Date(`${day}T12:00:00Z`);
+export const addDays = (day, count) => new Date(utc(day).getTime() + count * 86_400_000).toISOString().slice(0, 10);
+
+/** The usual hours of a day of the week (0 is Sunday), or null when it is closed. */
+export function weekdayHours(weekday, hours) {
+	if (!hours.days.includes(weekday)) return null;
+	const { open, close } = (hours.week ?? []).find((item) => item.day === weekday) ?? hours;
+	return { open, close };
+}
+
+/** The special day a date falls in, or null: of two the shorter wins, then the later. */
+export function specialOn(day, hours) {
+	const length = ({ from, to }) => utc(to) - utc(from);
+	return (hours.special ?? []).filter(({ from, to }) => from <= day && day <= to).reduce((best, item) => (!best || length(item) <= length(best) ? item : best), null);
+}
+
+/** The hours of a date, or null when the shop is closed. */
+export function hoursOn(day, hours) {
+	const special = specialOn(day, hours);
+	if (special) return special.open ? { open: special.open, close: special.close } : null;
+	return weekdayHours(utc(day).getUTCDay(), hours);
+}
+
+/** The special days of the next two months, for the lists of hours. */
+export const specialSoon = (hours, today) => (hours.special ?? []).filter(({ from, to }) => to >= today && from <= addDays(today, 60));
+
+/** What the door says now, and when that changes. `day` and `clock` ("HH:MM") are the shop's own. */
+export function openingText(hours, day, clock) {
+	for (let ahead = 0; ahead <= 60; ahead++) {
+		const at = addDays(day, ahead);
+		const own = hoursOn(at, hours);
+		if (!own || !(own.open < own.close) || (!ahead && clock >= own.close)) continue;
+		if (!ahead && clock >= own.open) return { open: true, text: `Deschis acum, până la ${own.close}` };
+		const weekday = DAY_NAMES[utc(at).getUTCDay()];
+		const when = ["azi", "mâine"][ahead] ?? (ahead < 7 ? weekday : `${weekday}, ${utc(at).getUTCDate()}.${at.slice(5, 7)},`);
+		return { open: false, text: `Închis acum, deschidem ${when} la ${own.open}` };
+	}
+	return { open: false, text: "Închis" };
 }
 
 /** The shop's title in two sizes: a short first sentence stands alone on the photo, the rest goes under it. */

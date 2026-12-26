@@ -2,8 +2,8 @@
 // with its first answer, so search engines and link previews read it without running anything. No DOM and no clock here:
 // the days, the free hours and "Deschis acum" are filled in by the page.
 
-import { DAY_NAMES, featured, kindOf, photo, splitHeadline } from "./catalog.js";
-import { addressText, ARROW, capital, esc, firstSentence, go, hoursText, imagePath, lei, mapsLink, MAX_SERVICES, MORE, phoneText, plural, serviceLink, span, svg } from "./parts.js";
+import { featured, kindOf, photo, splitHeadline } from "./catalog.js";
+import { addressText, ARROW, capital, esc, firstSentence, go, hoursRows, hoursText, imagePath, lei, mapsLink, MAX_SERVICES, MORE, phoneText, plural, serviceLink, span, svg } from "./parts.js";
 
 export const CONTENT = {
 	headline: "Service auto. Fără bătăi de cap.",
@@ -168,7 +168,7 @@ function answers(view) {
 			${address ? `<address>${esc(address)}</address>` : ""}
 			<div class="ways">${address ? `<a href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">Deschide harta${ARROW}</a>` : ""}${shop.phone ? `<a href="tel:${esc(shop.phone)}">${PHONE}${esc(phoneText(shop.phone))}</a>` : ""}</div>
 			<h3>Program <b class="status" data-until></b></h3>
-			<ul>${[1, 2, 3, 4, 5, 6, 0].map((day) => `<li data-weekday="${day}"><span>${capital(DAY_NAMES[day])}</span><span>${hours.days.includes(day) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis"}</span></li>`).join("")}</ul></div>
+			<ul>${hoursRows(hours)}</ul></div>
 	</section>`;
 }
 

@@ -1273,31 +1273,43 @@ async function checkSidebar(page, url) {
 			expect(there === now.numbers[word], `${word}: the sidebar says ${now.numbers[word]}, its page ${there}`);
 		}
 	});
-	await fresh("the logo is plain on a light page, with its white border on a dark one; the longest line fits beside it", "", async () => {
+	await fresh("the whole logo, plain on a light page, with a white border on a dark one; Program beside it", "", async () => {
 		const read = (theme) =>
 			page.eval(`(() => {
 				document.documentElement.classList.toggle("dark", ${theme === "dark"});
-				const shop = document.querySelector('${SIDE} button[aria-haspopup="menu"]');
-				const [logo, line, caret] = [shop.querySelector("svg"), shop.querySelector("b + span"), shop.querySelector("svg:last-child")];
-				line.lastChild.textContent = "Închis până duminică, 08:00";
-				const text = document.createRange();
-				text.selectNodeContents(line);
-				const [box, mark, words, arrows] = [shop, logo, text, caret].map((el) => el.getBoundingClientRect());
+				const logo = document.querySelector('${SIDE} svg[aria-label="NC Motors"]');
+				const hours = document.querySelector('${SIDE} button[aria-haspopup="dialog"]');
+				const [mark, box, side] = [logo, hours, document.querySelector('${SIDE}')].map((el) => el.getBoundingClientRect());
 				const first = document.querySelector('${SIDE} nav a');
-				return { width: mark.width, left: mark.left, first: first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft), gap: words.left - mark.right, over: words.right - box.right, under: words.top - arrows.bottom, border: getComputedStyle(logo.querySelector("path")).stroke };
+				return { width: mark.width, left: mark.left, first: first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft), over: box.right - side.right, border: getComputedStyle(logo.querySelector("path")).stroke, words: hours.innerText, dot: getComputedStyle(hours.querySelector("[aria-hidden]")).backgroundColor };
 			})()`);
 		const light = await read("light");
-		expect(light.border === "none" && light.width === 52 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
-		expect(light.gap >= 11.6 && light.over <= 0 && light.under >= 0, `the shop's lines beside it: ${JSON.stringify(light)}`);
+		expect(light.border === "none" && light.width === 74 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
+		expect(light.over <= 0 && light.words === "Program\n08:00–18:00" && light.dot === "rgb(22, 163, 74)", `the hours beside it, green at 11:20: ${JSON.stringify(light)}`);
 		const dark = await read("dark");
 		expect(dark.border === "rgb(255, 255, 255)", `on a dark page its border is ${dark.border}`);
 		const tab = await page.eval(`(async () => { const link = document.querySelector('link[rel="icon"]'); return link && (await (await fetch(link.href)).text()).slice(0, 4); })()`);
 		expect(tab === "<svg", `the icon of the browser's tab: ${tab}`);
 	});
-	await fresh("the shop says until when it is open; its menu has its settings, the demo data and the theme", "", async () => {
+	await fresh("Program: today's date, closed for today only, and back", "", async () => {
+		const hours = q(`${SIDE} button[aria-haspopup="dialog"]`);
+		const inside = (find) => q(`[data-slot=popover-content] ${find}`);
+		const says = (text, dot) => page.waitFor(`(() => { const b = document.querySelector('${SIDE} button[aria-haspopup="dialog"]'); return b.innerText === ${JSON.stringify(text)} && getComputedStyle(b.querySelector("[aria-hidden]")).backgroundColor === "${dot}"; })()`, text);
+		await page.click(hours, "Program");
+		await page.waitFor(`/^Marți, \\d+ [a-z]+ \\d{4}/.test(document.querySelector("[data-slot=popover-content]")?.innerText ?? "")`, "today's date");
+		await page.click(inside('[role="tab"]:nth-child(1)'), "Doar azi");
+		await page.click(inside('[role="switch"]'), "Închis toată ziua");
+		await page.click(inside('button[type="submit"]'), "Salvează");
+		await says("Program\nÎnchis azi", "rgb(255, 59, 48)");
+		await sleep(300);
+		await page.click(hours, "Program again");
+		await page.waitFor(`document.querySelector("[data-slot=popover-content]")?.innerText.includes("Revino la programul obișnuit")`, "the way back");
+		await page.click(inside('button.underline'), "Revino la programul obișnuit");
+		await says("Program\n08:00–18:00", "rgb(22, 163, 74)");
+	});
+
+	await fresh("the logo opens the shop's menu: its settings, the demo data and the theme", "", async () => {
 		const shop = q(`${SIDE} button[aria-haspopup="menu"]`);
-		const line = await page.eval(`${shop}.textContent`);
-		expect(line.endsWith("Deschis până la 18:00"), `on a Tuesday at 11:20 it reads "${line}"`);
 		await page.click(shop, "the shop");
 		const items = (await page.eval(`[...document.querySelectorAll("[role=menuitem], [role=menuitemradio]")].map((el) => el.textContent.trim())`)).join(", ");
 		expect(items === "Setările service-ului, Date demo, Automată, Luminoasă, Întunecată, Limbajul de design", `its menu has: ${items}`);

@@ -4,6 +4,7 @@
 import { addDaysISO, dayOfInstant, minutesBetween, monthKey, parseISODate } from "./dates.js";
 import { bookingsToConfirm } from "./agenda.js";
 import { periodWindow, showRate } from "./analytics.js";
+import { openMinutes } from "./shop-hours.js";
 import { fold, matchesTokens } from "./search.js";
 import { formatPlate, normalizePlate, vehicleName } from "./vehicle.js";
 
@@ -125,7 +126,7 @@ export function groupByDay(rows) {
  *   toConfirm  Azi's "De confirmat"
  *   noShow     no-shows out of the decided bookings of the last 30 days (null with none decided)
  *   load       this week's booked minutes against the mechanics' open minutes (Monday to Sunday)
- * `staff` is the active mechanics; `hours` the shop's { open, close, days }.
+ * `staff` is the active mechanics; `hours` the shop's (shop-hours.js).
  */
 export function appointmentStats(appointments, { today, now, staff, hours }) {
 	const todays = appointments.filter((a) => a.status !== "cancelled" && dayOfInstant(a.start) === today).sort(byStart);
@@ -137,11 +138,9 @@ export function appointmentStats(appointments, { today, now, staff, hours }) {
 		if (a.status === "cancelled" || a.status === "no_show" || !inRange(dayOfInstant(a.start), week)) continue;
 		booked += minutesBetween(a.start, a.end);
 	}
-	const [openH, openM] = hours.open.split(":").map(Number);
-	const [closeH, closeM] = hours.close.split(":").map(Number);
-	let openDays = 0;
-	for (let i = 0; i < 7; i++) if (hours.days.includes(parseISODate(addDaysISO(week.from, i)).getDay())) openDays += 1;
-	const capacity = Math.max(0, closeH * 60 + closeM - (openH * 60 + openM)) * openDays * Math.max(staff.length, 1);
+	let open = 0;
+	for (let i = 0; i < 7; i++) open += openMinutes(addDaysISO(week.from, i), hours);
+	const capacity = open * Math.max(staff.length, 1);
 	return {
 		today: { count: todays.length, next },
 		toConfirm: bookingsToConfirm(appointments, { now }).total,
@@ -154,15 +153,13 @@ export function appointmentStats(appointments, { today, now, staff, hours }) {
  * A mechanic at a glance (the card shown on their avatar in the calendar): on `day`, their
  * bookings (cancelled and no-shows aside), the time booked and its share of the open hours;
  * the week of `day` (Monday to Sunday); and the open jobs they are on, latest first.
- * `hours` is the shop's { open, close, days }.
+ * `hours` is the shop's (shop-hours.js).
  */
 export function mechanicSummary(staffId, { appointments, workOrders, day, hours, openStatuses }) {
 	const counts = (a) => a.staffId === staffId && a.status !== "cancelled" && a.status !== "no_show";
 	const ofDay = appointments.filter((a) => counts(a) && dayOfInstant(a.start) === day);
 	const minutes = ofDay.reduce((sum, a) => sum + minutesBetween(a.start, a.end), 0);
-	const [openH, openM] = hours.open.split(":").map(Number);
-	const [closeH, closeM] = hours.close.split(":").map(Number);
-	const open = hours.days.includes(parseISODate(day).getDay()) ? Math.max(0, closeH * 60 + closeM - (openH * 60 + openM)) : 0;
+	const open = openMinutes(day, hours);
 	const week = periodRange("week", day);
 	const weekCount = appointments.filter((a) => counts(a) && inRange(dayOfInstant(a.start), week)).length;
 	const jobs = workOrders.filter((o) => o.staffId === staffId && openStatuses.includes(o.status)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

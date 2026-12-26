@@ -18,7 +18,7 @@ const SLOT_MIN = 30; // a click on free time lands on the half hour (a drag, on 
  * working day fits the height it has; where it cannot (`minHour` px an hour), it scrolls under its header. A column is
  * never narrower than `minColumn`: with many of them it scrolls sideways, the hours staying in place.
  *
- *   columns     [{ key, day, today, closed, events }], `events` from useAgenda's place()
+ *   columns     [{ key, day, today, closed, shop, events }], `events` from useAgenda's place()
  *   shop        { open, close } in minutes; the time outside it is shaded
  *   wide        how many times wider today's column is than the others (it is the one that is read closest)
  *   phone       the phone's look, frozen as it was (docs/PHONE-LATER.md)
@@ -86,7 +86,8 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 	const firstToday = columns.findIndex((column) => column.today);
 	const held = drag && drag.kind !== "create" ? find(drag.id) : null;
 	const shade = (from, to) => to > from && { top: yOf(from), height: yOf(to) - yOf(from) };
-	const closedHours = [shade(hours.start, Math.max(shop.open, hours.start)), shade(Math.min(shop.close, hours.end), hours.end)].filter(Boolean);
+	/** The time a column's day is closed: before it opens and after it closes, or all of it. */
+	const closedHours = ({ closed, shop: own = shop }) => (closed ? [] : [shade(hours.start, Math.max(own.open, hours.start)), shade(Math.min(own.close, hours.end), hours.end)].filter(Boolean));
 
 	return (
 		<div ref={scroller} role="group" aria-label={label} data-time-grid className={cn("relative h-full min-h-0 overflow-auto overscroll-contain [touch-action:pan-x_pan-y]", drag && "cursor-grabbing select-none")} {...handlers}>
@@ -120,11 +121,12 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 						<div className="relative shrink-0" style={{ width: edges.at(-1) }}>
 							{/* The hours, the time the shop is closed, the columns. */}
 							<div aria-hidden className="pointer-events-none absolute inset-0">
-								{closedHours.map((style) => (
-									<div key={style.top} className="absolute inset-x-0 bg-muted/60" style={style} />
-								))}
 								{columns.map((column, i) => (
-									<div key={column.key} className={cn("absolute inset-y-0 border-l", column.closed ? "bg-muted/60" : column.today && wide > 1 && "bg-foreground/[0.02]")} style={{ left: edges[i], width: widthOf(i) }} />
+									<div key={column.key} className={cn("absolute inset-y-0 border-l", column.closed ? "bg-muted/60" : column.today && wide > 1 && "bg-foreground/[0.02]")} style={{ left: edges[i], width: widthOf(i) }}>
+										{closedHours(column).map((style) => (
+											<div key={style.top} className="absolute inset-x-0 bg-muted/60" style={style} />
+										))}
+									</div>
 								))}
 								{marks.map((minute, i) => (
 									<div key={minute}>

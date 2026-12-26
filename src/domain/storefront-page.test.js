@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { openingText } from "../../public/service/catalog.js";
+import { addDays, hoursOn, openingText } from "../../public/service/catalog.js";
 import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { homeHtml, homeView, titleLines, visitSheet } from "../../public/service/home.js";
+import { hoursRows, hoursText } from "../../public/service/parts.js";
 import { headTags, pageDescription, pageTitle, robotsTxt, sitemapXml, structuredData } from "../../public/service/seo.js";
+import { hoursOn as shopHoursOn } from "./shop-hours.js";
 
 // The storefront's home page as text (docs/STOREFRONT.md): what the page draws, and what the Worker sends to search engines.
 
@@ -15,16 +17,38 @@ const without = (patch) => homeView({ ...DEMO_PROFILE, ...patch });
 
 describe("openingText", () => {
 	const hours = { open: "08:00", close: "18:00", days: [1, 2, 3, 4, 5] };
+	const MONDAY = "2026-12-14";
 	test("says until when the shop is open, or when it opens next", () => {
-		assert.deepEqual(openingText(hours, 1, "08:00"), { open: true, text: "Deschis acum, până la 18:00" });
-		assert.deepEqual(openingText(hours, 1, "07:59"), { open: false, text: "Închis acum, deschidem azi la 08:00" });
-		assert.equal(openingText(hours, 1, "18:00").text, "Închis acum, deschidem mâine la 08:00");
-		assert.equal(openingText(hours, 5, "18:30").text, "Închis acum, deschidem luni la 08:00");
-		assert.equal(openingText(hours, 0, "12:00").text, "Închis acum, deschidem mâine la 08:00");
+		assert.deepEqual(openingText(hours, MONDAY, "08:00"), { open: true, text: "Deschis acum, până la 18:00" });
+		assert.deepEqual(openingText(hours, MONDAY, "07:59"), { open: false, text: "Închis acum, deschidem azi la 08:00" });
+		assert.deepEqual(openingText(hours, MONDAY, "18:00"), { open: false, text: "Închis acum, deschidem mâine la 08:00" });
+		assert.equal(openingText(hours, "2026-12-18", "19:00").text, "Închis acum, deschidem luni la 08:00");
+		assert.equal(openingText(hours, "2026-12-20", "12:00").text, "Închis acum, deschidem mâine la 08:00");
 	});
 	test("one open day a week, and none at all", () => {
-		assert.equal(openingText({ ...hours, days: [3] }, 3, "19:00").text, "Închis acum, deschidem miercuri la 08:00");
-		assert.equal(openingText({ ...hours, days: [] }, 3, "12:00").text, "Închis");
+		assert.equal(openingText({ ...hours, days: [3] }, "2026-12-15", "12:00").text, "Închis acum, deschidem mâine la 08:00");
+		assert.equal(openingText({ ...hours, days: [3] }, "2026-12-16", "19:00").text, "Închis acum, deschidem miercuri, 23.12, la 08:00");
+		assert.equal(openingText({ ...hours, days: [] }, "2026-12-16", "12:00").text, "Închis");
+	});
+
+	const full = { ...hours, days: [1, 2, 3, 4, 5, 6], week: [{ day: 6, open: "09:00", close: "13:00" }], special: [{ from: "2026-12-24", to: "2027-01-03", name: "Concediu <b>" }, { from: "2026-12-29", to: "2026-12-29", name: "", open: "10:00", close: "12:00" }] };
+	test("a holiday: the day it opens again", () => {
+		assert.equal(openingText(full, "2026-12-30", "12:00").text, "Închis acum, deschidem luni la 08:00");
+		assert.equal(openingText(full, "2026-12-29", "11:00").text, "Deschis acum, până la 12:00");
+		assert.equal(openingText({ ...full, special: [full.special[0]] }, "2026-12-24", "12:00").text, "Închis acum, deschidem luni, 4.01, la 08:00");
+	});
+	test("a day has the same hours here as in the shop's app", () => {
+		for (const some of [hours, full]) for (let i = 0; i < 40; i++) assert.deepEqual(hoursOn(addDays(MONDAY, i), some), shopHoursOn(addDays(MONDAY, i), some), addDays(MONDAY, i));
+	});
+	test("the hours in a line and in a list, with the special days near", () => {
+		assert.equal(hoursText(hours), "Luni – vineri, 08:00–18:00");
+		assert.equal(hoursText(full), "Luni – vineri, 08:00–18:00; sâmbătă, 09:00–13:00");
+		assert.equal(hoursText({ ...hours, days: [] }), "Închis");
+		const rows = hoursRows(full, MONDAY);
+		assert.equal(rows.match(/<li/g).length, 9);
+		assert.match(rows, /<span>Sâmbătă<\/span><span>09:00–13:00<\/span>/);
+		assert.match(rows, /<span>24 dec – 3 ian, Concediu &lt;b&gt;<\/span><span>Închis<\/span>/);
+		assert.equal(hoursRows(full, "2027-02-01").match(/<li/g).length, 7);
 	});
 });
 

@@ -93,5 +93,6 @@ describe("the logo", () => {
 		for (const place of ["components/shell/logo.jsx", "app/icon.svg"]) {
 			assert.ok(readFileSync(new URL(`../${place}`, import.meta.url), "utf8").includes(d.mark), `src/${place} has another logo`);
 		}
+		assert.ok(readFileSync(new URL("../components/shell/logo.jsx", import.meta.url), "utf8").includes(d.below), "MOTORS under the sidebar's mark is another one");
 	});
 });
