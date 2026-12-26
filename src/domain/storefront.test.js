@@ -88,7 +88,7 @@ describe("public service catalog", () => {
 	});
 
 	test("every photo the page can ask for is there, and credited", () => {
-		const asked = [...DEMO_PROFILE.services.map(photo), "hero", "atelier", "interior", "scule", "chei", "itp", "amortizoare", "baterie", "revizie"];
+		const asked = [...DEMO_PROFILE.services.map(photo), "hero", "atelier-nc", "interior", "scule", "chei", "itp", "amortizoare", "baterie", "revizie"];
 		for (const name of asked) assert.ok(existsSync(new URL(`../../public/service/images/${name}.webp`, import.meta.url)), name);
 		for (const name of asked) assert.ok(CREDITS.some((credit) => credit.image === name), name);
 	});

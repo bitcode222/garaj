@@ -2,7 +2,7 @@
 // Drop a line when the shop's own photo replaces that file.
 export const CREDITS = [
 	{ image: "hero", title: "Young mechanic with laptop doing car diagnostic at automobile repair shop close", by: "Shixart1985", licence: "CC BY 2.0", page: "https://commons.wikimedia.org/wiki/File:Young_mechanic_with_laptop_doing_car_diagnostic_at_automobile_repair_shop_close.jpg" },
-	{ image: "atelier", title: "Mechanic works in garage with car on lift", by: "Shixart1985", licence: "CC BY 2.0", page: "https://commons.wikimedia.org/wiki/File:Mechanic_works_in_garage_with_car_on_lift.jpg" },
+	{ image: "atelier-nc", title: "Silver car on hydraulic lift", by: "SL Autowerkes", licence: "Unsplash License", page: "https://unsplash.com/photos/silver-car-on-hydraulic-lift-PwI7BA_J06k" },
 	{ image: "interior", title: "Mechanic stands beside a red car inside an automotive repair workshop", by: "Shixart1985", licence: "CC BY 2.0", page: "https://commons.wikimedia.org/wiki/File:Mechanic_stands_beside_a_red_car_inside_an_automotive_repair_workshop.jpg" },
 	{ image: "scule", title: "Mechanic searches a tool chest in an auto repair shop during the workday", by: "Shixart1985", licence: "CC BY 2.0", page: "https://commons.wikimedia.org/wiki/File:Mechanic_searches_a_tool_chest_in_an_auto_repair_shop_during_the_workday.jpg" },
 	{ image: "chei", title: "Man holding car keys in front of a car", by: "Shixart1985", licence: "CC BY 2.0", page: "https://commons.wikimedia.org/wiki/File:Man_holding_car_keys_in_front_of_a_car.jpg" },
@@ -23,6 +23,7 @@ export const CREDITS = [
 ];
 
 export const LICENCES = {
+	"Unsplash License": "https://unsplash.com/license",
 	"CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
 	"CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
 };

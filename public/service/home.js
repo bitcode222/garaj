@@ -1,9 +1,10 @@
 // The storefront's home page (docs/STOREFRONT.md) as text. The page draws it (app.js), and the Worker sends the same text
 // with its first answer, so search engines and link previews read it without running anything. No DOM and no clock here:
-// the days, the free hours and "Deschis acum" are filled in by the page.
+// the next free hour and "Deschis acum" are filled in by the page.
 
-import { DAY_NAMES, featured, kindOf, photo, splitHeadline } from "./catalog.js";
-import { addressText, ARROW, capital, esc, firstSentence, go, hoursText, imagePath, lei, mapsLink, MAX_SERVICES, MORE, phoneText, plural, serviceLink, span, svg } from "./parts.js";
+import { featured, kindOf, photo, splitHeadline } from "./catalog.js";
+import { addressText, ARROW, capital, esc, facts, firstSentence, hoursText, imagePath, mapsLink, MAX_SERVICES, phoneText, plural, serviceLink, serviceRow, shot, svg } from "./parts.js";
+import { REVIEWS } from "./reviews.js";
 
 export const CONTENT = {
 	headline: "Service auto. Fără bătăi de cap.",
@@ -13,24 +14,14 @@ export const CONTENT = {
 	showPrices: true,
 };
 
-// The Worker sends this page to every screen, and a phone replaces it with its own (home-phone.js): it should not download
-// this one's first photo. Goes away together with home-phone.js.
-const NOT_ON_A_PHONE = '<source media="(max-width: 767px)" srcset="data:,">';
-
-/** Services named under the ones with a photo; the rest are on the prices page. */
-const MORE_SERVICES = 8;
-
-const CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7"/>');
-const PHONE = svg('<path d="M6.6 3.8h2.6l1.5 4-1.9 1.4a12 12 0 0 0 6 6l1.4-1.9 4 1.5v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 6a2 2 0 0 1 2-2.2Z"/>');
-
 /**
  * What every part of the page needs, from the published profile. `offline`: the free hours are there, but the booking is
- * made by phone (no SMS login on this host).
+ * made by phone (no SMS login on this host). `preview`: not the published page, so the sample reviews may stand in.
  */
-export function homeView(profile, { offline = false } = {}) {
+export function homeView(profile, { offline = false, preview = false } = {}) {
 	const content = { ...CONTENT, ...(profile.content ?? {}), highlights: profile.content?.highlights ?? [] };
 	const services = content.showPrices ? profile.services : profile.services.map((service) => ({ ...service, priceFrom: 0 }));
-	return { shop: profile.shop, hours: profile.hours, services, content, offline, prices: services.some((service) => service.priceFrom) };
+	return { shop: profile.shop, hours: profile.hours, services, content, offline, prices: services.some((service) => service.priceFrom), reviews: preview || !REVIEWS.sample ? REVIEWS : null };
 }
 
 /** The shop's own text; the default one does not promise a confirmation the page cannot give. */
@@ -41,7 +32,7 @@ export function introText({ content, offline, shop }) {
 
 export const bookLabel = (offline) => (offline ? "Vezi orele libere" : "Programează acum");
 
-// ── how a visit goes: the owner's favourite part (25 Dec 2026), the same on both homes. Do not restyle it ──
+// ── how a visit goes: the owner's favourite part (25 Dec 2026). Do not restyle it ──
 
 function visitSteps({ shop, prices, offline }) {
 	return [
@@ -78,7 +69,7 @@ export function questions({ shop, prices, offline }) {
 
 // ── the parts ────────────────────────────────────────────────────────────────
 
-/** Two parts, grey then black on two lines everywhere but in the first title. "Service auto" also says where. */
+/** The first title in one or two lines, and what stands under it. "Service auto" also says where. */
 export function titleLines(headline, city) {
 	const { big, small } = splitHeadline(headline);
 	if (city && /^service auto$/i.test(big) && !headline.includes(city)) return { lines: [big, `în ${city}`], tagline: small };
@@ -87,103 +78,91 @@ export function titleLines(headline, city) {
 	return { lines: first ? [first, rest] : [headline], tagline: "" };
 }
 
-const title = (lines, tag = "h2", attributes = "") => `<${tag} class="title"${attributes}>${lines.map((line) => `<span>${line}</span>`).join(" ")}</${tag}>`;
-const choose = (id, label, options) => `<label for="${id}"><span>${label}</span><select id="${id}" autocomplete="off">${options}</select></label>`;
-export const NO_SERVICE = '<option value>Alege serviciul</option>';
+const CHEVRON = svg('<path d="m9.5 6 6 6-6 6"/>');
+const PHONE = svg('<path d="M6.6 3.8h2.6l1.5 4-1.9 1.4a12 12 0 0 0 6 6l1.4-1.9 4 1.5v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 6a2 2 0 0 1 2-2.2Z"/>');
+const WAY = svg('<path d="M20.5 3.5 3.8 10.4l7 2.8 2.8 7Z"/>');
+const WORKSHOP = "Mașină cu capota ridicată pe elevator, lângă peretele cu logo-ul NC Motors";
 
-/** The booking bar: service, day and hour in one row. The days, the hours and the line under them are painted by the page (paintCard in app.js). */
-function bookingBar({ shop, services, offline }) {
-	const phone = esc(phoneText(shop.phone));
-	if (!services.length) return `<section class="book none" id="rezervare"><p>Momentan nu sunt servicii disponibile pentru programări online.</p>${shop.phone ? go(`tel:${esc(shop.phone)}`, `Sună la ${phone}`) : ""}</section>`;
-	return `<section class="book" id="rezervare" aria-label="${offline ? "Vezi orele libere" : "Programează-te online"}">
-		<div class="fields">${choose("book-service", "De ce are nevoie mașina?", NO_SERVICE + services.map((service) => `<option value="${esc(service.id)}">${esc(service.name)}</option>`).join(""))}${choose("book-day", "Ziua", '<option value>Alege ziua</option>')}${choose("book-hour", "Ora", '<option value>Alege ora</option>')}
-			<button type="button" class="go" id="book-go"><span>${offline ? "Continuă" : "Programează-te"}</span></button></div>
-		<div class="under"><p id="book-sum" aria-live="polite"></p>${shop.phone ? `<a class="tel" href="tel:${esc(shop.phone)}">sau sună la <b>${phone}</b></a>` : ""}</div>
-	</section>`;
-}
+// Names on the map, in px from the pin. The map is a picture of the town around it (docs/STOREFRONT.md, "The map").
+const PIN = [1720, 800];
+const PLACES = [["Piața Mare", -321, 215, "sq"], ["Piața Mică", -372, 95, "sq"], ["Gara Sibiu", 318, -78, "sq"], ["Orașul de Jos", -235, -28, "area"], ["Cibin", -735, -205, "river"], ["Cibin", 150, -585, "river"], ["Orașul de Sus", -470, 330, "area"]];
 
-/** Half a nut, the brand's own shape (public/branding/shapes.js), with its echoes: the edge between a photo and the orange beside it. */
-const HALF_NUT = '<svg class="half-nut" viewBox="0 0 64 100" aria-hidden="true"><path d="M64 0 20.7 25v50L64 100Z"/><path class="echo" d="M58 0 14.7 25v50L58 100M52 0 8.7 25v50L52 100M46 0 2.7 25v50L46 100"/></svg>';
+const decimal = (number) => number.toLocaleString("ro-RO");
+const five = (rating) => `<span class="five" style="--rate:${rating}" role="img" aria-label="${decimal(rating)} din 5 stele"></span>`;
+const sampleMark = (reviews) => (reviews.sample ? "<em>exemplu</em>" : "");
+const reviewCount = (n) => (n === 1 ? "1 recenzie" : n % 100 >= 20 || (n && n % 100 === 0) ? `${decimal(n)} de recenzii` : `${decimal(n)} recenzii`);
 
-/** The photo opens the page; the title and the booking stand together under it (the owner's pick A6, 25 Dec 2026). */
-function hero(view) {
-	const { shop, content } = view;
+/** The shop on the map of its town, with a card that says what matters before a visit; the title and the booking are around it. */
+function town(view) {
+	const { shop, hours, content, offline, reviews } = view;
 	const { lines, tagline } = titleLines(content.headline, shop.city);
-	const long = lines.join(" ").length;
-	return `<section class="hello">
-		<div class="view"><picture>${NOT_ON_A_PHONE}<img src="${imagePath("atelier-lat")}" srcset="${imagePath("atelier-lat-1200")} 1200w, ${imagePath("atelier-lat")} 2400w" sizes="100vw" width="2400" height="1728" alt="Mecanic în salopetă lângă o mașină urcată pe elevator" fetchpriority="high"></picture>${HALF_NUT}<div class="mark"><img src="/service/brand/mark-border.svg" alt="" width="213" height="100"></div></div>
-		<div class="words">
-			<div>${shop.city && !lines.join(" ").includes(shop.city) ? `<p class="where-line">Service auto în ${esc(shop.city)}</p>` : ""}${title(lines.map(esc), "h1", ` tabindex="-1" data-fit="${long > 48 ? "s" : long > 26 ? "m" : "l"}"`)}</div>
-			<div class="intro"><p>${tagline ? `<b>${esc(tagline)}</b> ` : ""}${esc(introText(view))}</p><a class="upcoming" id="upcoming" href="#/cont" hidden></a></div>
-		</div>
-		${bookingBar(view)}
-	</section>`;
-}
-
-/** The photo cards, then the others by name. The Worker's structured data lists the same ones. */
-export function shownServices(services) {
-	const lead = featured(services);
-	return { lead, more: services.filter((service) => !lead.includes(service)).slice(0, MORE_SERVICES) };
-}
-
-const price = (service) => (service.priceFrom ? `<b>de la ${lei(service.priceFrom)}</b>` : "");
-// Picks the service and goes to the card, where its hours are (app.js).
-const book = (service) => `<button type="button" class="add" data-pick="${esc(service.id)}" aria-pressed="false" aria-label="Programează: ${esc(service.name)}"><span class="off">Programează</span><span class="on">${CHECK}Ales</span></button>`;
-
-function work({ services, prices }) {
-	const { lead, more } = shownServices(services);
-	if (!lead.length) return "";
-	return `<section class="work" id="servicii">
-		<div class="over">${title(prices ? ["Ce facem", "și cât costă"] : ["Ce facem", "pentru mașina ta"])}${prices ? "<p>Sunt prețurile de la care pornim. Costul final depinde de mașină și de piesele necesare.</p>" : ""}</div>
-		<ul class="jobcards">${lead.map((service) => `<li>
-			<a class="ph" href="${serviceLink(service)}" tabindex="-1" aria-hidden="true"><img src="${imagePath(photo(service))}" alt="${esc(service.name)}" width="1280" height="854" loading="lazy" decoding="async"></a>
-			<h3><a href="${serviceLink(service)}">${esc(service.name)}</a></h3>
-			<p>${esc(kindOf(service)?.lead ?? service.category ?? "")}</p>
-			<div>${price(service)}<span>${span(service.minutes)}</span>${book(service)}</div>
-		</li>`).join("")}</ul>
-		${more.length ? `<ul class="joblist">${more.map((service) => `<li><a href="${serviceLink(service)}">${esc(service.name)}</a><span>${span(service.minutes)}</span>${price(service)}${book(service)}</li>`).join("")}</ul>` : ""}
-		${services.length > lead.length + more.length ? `<a class="all-of" href="#/preturi">Toate cele ${plural(services.length)}${prices ? " și prețurile lor" : ""}${ARROW}</a>` : ""}
-	</section>`;
-}
-
-/** Only what the shop wrote about itself; nothing is made up for it. */
-function about({ content }) {
-	if (!content.about && !content.highlights.length) return "";
-	return `<section class="who">
-		<img src="${imagePath("scule")}" alt="Mecanic care caută o sculă în dulap" width="1280" height="1917" loading="lazy" decoding="async">
-		<div>${title(["Cine se ocupă", "de mașina ta"])}
-			${content.about ? `<p>${esc(firstSentence(content.about))}</p>` : ""}
-			${content.highlights.length ? `<ul>${content.highlights.map((line) => `<li>${CHECK}${esc(line)}</li>`).join("")}</ul>` : ""}
-			<a class="all-of" href="#/despre">Despre noi${ARROW}</a></div>
-	</section>`;
-}
-
-function answers(view) {
-	const { shop, hours } = view;
+	// A title of the shop's own can be a whole sentence: it gets a smaller size and more than one line.
+	const long = lines.some((line) => line.length > 14);
+	const small = tagline || (shop.city && !content.headline.includes(shop.city) && lines[1] !== `în ${shop.city}` ? `Service auto în ${shop.city}` : "");
+	const intro = introText(view);
 	const address = addressText(shop);
-	return `<section class="know">
-		<div>${title(["Întrebări", "înainte să vii"])}
-			${questions(view).map(([question, answer], i) => `<details${i ? "" : " open"}><summary><h3>${question}</h3>${MORE}</summary><p>${answer}</p></details>`).join("")}</div>
-		<div class="place" id="unde"><h2>Unde ne găsești</h2>
-			${address ? `<address>${esc(address)}</address>` : ""}
-			<div class="ways">${address ? `<a href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">Deschide harta${ARROW}</a>` : ""}${shop.phone ? `<a href="tel:${esc(shop.phone)}">${PHONE}${esc(phoneText(shop.phone))}</a>` : ""}</div>
-			<h3>Program <b class="status" data-until></b></h3>
-			<ul>${[1, 2, 3, 4, 5, 6, 0].map((day) => `<li data-weekday="${day}"><span>${capital(DAY_NAMES[day])}</span><span>${hours.days.includes(day) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis"}</span></li>`).join("")}</ul></div>
-	</section>`;
+	return `<section class="town">
+			<div class="chart">
+				<div class="plan" aria-hidden="true"><img src="/service/images/harta-sibiu.svg" alt="" width="2700" height="1230">${PLACES.map(([name, x, y, kind]) => `<span class="${kind}" style="left:${PIN[0] + x}px;top:${PIN[1] + y}px">${name}</span>`).join("")}</div>
+				<h1${long ? ' class="long"' : ""} tabindex="-1">${lines.map((line) => `<span>${esc(line)}</span>`).join(" ")}</h1>
+				<button class="pin" type="button" aria-expanded="true" aria-controls="tip" aria-label="${esc(shop.name || "Service auto")} pe hartă"><i></i><span><img alt="" src="/service/brand/mark-border.svg"></span></button>
+				<div class="tip" id="tip">
+					<picture><source media="(max-width: 820px), (max-height: 800px)" srcset="${imagePath("atelier-nc-mic")}"><img class="face" src="${imagePath("atelier-nc-lat")}" alt="${WORKSHOP}"></picture>
+					<div class="who"><h2>${esc(shop.name || "Service auto")}</h2>${shop.address ? `<p>${esc(shop.address)}</p>` : ""}<p><b class="status"></b></p></div>
+					${reviews ? `<div class="stars">${five(reviews.rating)}<b>${decimal(reviews.rating)}</b><span>${reviewCount(reviews.count)}</span>${sampleMark(reviews)}</div>` : ""}
+					<p class="soon" id="soon"><span>Următoarea oră liberă</span><b>…</b></p>
+					<div class="acts"><a class="hot" href="#/programare">${offline ? "Vezi orele" : "Programează"}</a>${address ? `<a class="way" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer">${WAY}Direcții</a>` : ""}</div>
+				</div>
+				<a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+			</div>
+			<div class="foot">
+				<div>
+					<div>${small ? `<h2>${esc(small)}</h2>` : ""}<p class="dim${intro.length > 130 ? " wide" : ""}">${esc(intro)}</p><a class="next" id="upcoming" href="#/cont" hidden></a></div>
+					<div class="acts"><a class="hot" href="#/programare">${bookLabel(offline)}${CHEVRON}</a>${shop.phone ? `<a class="ring" href="tel:${esc(shop.phone)}" aria-label="Sună la ${esc(phoneText(shop.phone))}">${PHONE}<span>Sună</span><span class="nr">${esc(phoneText(shop.phone))}</span></a>` : ""}</div>
+				</div>
+				<div class="now"><span class="dim">${esc(hoursText(hours))}</span>${address ? `<br><a href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">Cum ajungi la noi</a>` : ""}</div>
+			</div>
+		</section>`;
 }
 
-function last({ shop, offline }) {
-	const book = bookLabel(offline);
-	return `<section class="last"><div class="cutout"><img src="${imagePath("hero")}" alt="Mecanic care citește erorile unei mașini cu laptopul așezat pe motor" width="1920" height="1282" loading="lazy" decoding="async"></div>
-		<div>${title(["Nu știi ce are mașina?", shop.phone ? "Sună-ne." : "Începe cu o programare."])}
-			<div class="ways">${shop.phone ? `${go(`tel:${esc(shop.phone)}`, esc(phoneText(shop.phone)))}<a class="quiet" href="#rezervare">${book}</a>` : go("#rezervare", book)}</div></div>
-	</section>`;
+/** The services in large type; the picture answers the one you point at (app.js). */
+function work({ services, prices }) {
+	const lead = featured(services);
+	return `<section class="jobs" id="servicii">
+			<div><h2>Ce facem</h2>${lead.map(serviceRow).join("") || '<p class="dim">Momentan nu sunt servicii disponibile pentru programări online.</p>'}
+			${services.length > lead.length ? `<a class="btn" href="#/preturi">Toate cele ${plural(services.length)}${prices ? " și prețuri" : ""}</a>` : ""}</div>
+			${lead[0] ? `<div class="pic" id="jobs-photo" data-photo="${photo(lead[0])}"><img src="${imagePath(photo(lead[0]))}" alt="" loading="lazy"></div>` : ""}
+		</section>`;
+}
+
+/** One review at a time, by arrows or by swiping; nothing moves on its own (app.js). */
+function said(reviews) {
+	// A word like "mi-au" stays in one piece.
+	const words = (text) => esc(text).replace(/\S+-\S+/g, (word) => `<span class="one">${word}</span>`);
+	return `<div class="said" role="group" aria-roledescription="carusel" aria-label="Recenzii de la clienți">
+				<div class="top"><b>Ce spun clienții</b>${sampleMark(reviews)}<span class="nth" aria-live="polite">1 / ${reviews.list.length}</span><button type="button" data-turn="-1" aria-label="Recenzia anterioară">${CHEVRON}</button><button type="button" data-turn="1" aria-label="Recenzia următoare">${CHEVRON}</button></div>
+				<div class="reel" tabindex="0" role="group" aria-label="Recenzii">${reviews.list.map(({ name, work, stars, text }) => `<figure>${five(stars)}<blockquote>${words(text)}</blockquote><figcaption><b>${esc(name)}</b><span>${esc(work)}</span></figcaption></figure>`).join("")}</div>
+			</div>`;
+}
+
+function about({ content, reviews }) {
+	return `<section class="band">
+			<div>${reviews?.list.length ? said(reviews) : ""}<div class="how"><h2>Vezi cum lucrăm înainte să lași cheile.</h2><p>${content.about ? esc(firstSentence(content.about)) : "Cine suntem, ce facem și unde ne găsești."}</p>${content.highlights.length ? `<ul>${content.highlights.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}<a class="go line" href="#/despre"><span>Despre noi</span><span>${ARROW}</span></a></div></div>
+			${shot("atelier-nc", WORKSHOP)}
+		</section>`;
+}
+
+/** Two kinds of work people come for often, as pictures. */
+function doors({ services }) {
+	const kinds = (ids) => featured(services).concat(services).find((service) => ids.includes(kindOf(service)?.id));
+	const two = [...new Set([kinds(["discuri", "frane"]), kinds(["diagnoza"]), kinds(["geometrie", "roti"]), kinds(["distributie", "revizie"])].filter(Boolean))].slice(0, 2);
+	if (two.length < 2) return "";
+	return `<section class="doors" aria-label="Lucrări frecvente">${two.map((service) => `<a class="door" href="${serviceLink(service)}"><img src="${imagePath(photo(service))}" alt="" loading="lazy"><h3>${esc(service.name)}</h3><span><span>${esc(kindOf(service)?.lead ?? "")} ${capital(facts(service))}.</span><span class="box">${ARROW}</span></span></a>`).join("")}</section>`;
 }
 
 /** The whole page, in reading order. */
-export const homeHtml = (view) => `${hero(view)}
+export const homeHtml = (view) => `${town(view)}
 		${work(view)}
 		${about(view)}
 		${visitSheet(view)}
-		${answers(view)}
-		${last(view)}`;
+		${doors(view)}`;

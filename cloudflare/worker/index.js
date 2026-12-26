@@ -1,6 +1,5 @@
 import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { homeHtml, homeView } from "../../public/service/home.js";
-import { phoneText } from "../../public/service/parts.js";
 import { headTags, pageDescription, pageTitle, robotsTxt, sitemapXml } from "../../public/service/seo.js";
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
 import { storefrontContent } from "../../src/domain/storefront.js";
@@ -560,14 +559,11 @@ async function storefrontPage(request, env, url) {
 		return out;
 	}
 	const view = homeView({ ...shop, content: storefrontContent(shop.content) }, { offline: !loginAvailable(env, url) });
-	const { name, phone } = view.shop;
 	return new HTMLRewriter()
 		.on("title", { element: (title) => void title.setInnerContent(pageTitle(view)) })
 		.on('meta[name="description"]', { element: (meta) => void meta.setAttribute("content", pageDescription(view)) })
 		.on("head", { element: (head) => void head.append(headTags(view, url.origin), { html: true }) })
-		.on("#brand", { element: (brand) => void brand.setInnerContent(name || "Service auto") })
-		.on("#call", { element: (call) => void (phone && call.removeAttribute("hidden").setAttribute("href", `tel:${phone}`)) })
-		.on("#call span", { element: (number) => void number.setInnerContent(phoneText(phone)) })
+		.on("#brand", { element: (brand) => void brand.setInnerContent(view.shop.name || "Service auto") })
 		.on("#home", { element: (home) => void home.append(`<div id="sent">${homeHtml(view)}</div>`, { html: true }) })
 		.transform(out);
 }

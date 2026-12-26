@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { openingText } from "../../public/service/catalog.js";
+import { featured, openingText } from "../../public/service/catalog.js";
 import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { homeHtml, homeView, titleLines, visitSheet } from "../../public/service/home.js";
+import { REVIEWS } from "../../public/service/reviews.js";
 import { headTags, pageDescription, pageTitle, robotsTxt, sitemapXml, structuredData } from "../../public/service/seo.js";
 
 // The storefront's home page as text (docs/STOREFRONT.md): what the page draws, and what the Worker sends to search engines.
@@ -36,17 +37,35 @@ describe("home page", () => {
 		assert.deepEqual(titleLines("Service auto cinstit în Cluj", "Cluj").lines, ["Service auto cinstit în Cluj"]);
 	});
 
-	test("one h1, every service once in the list, a button that books beside each", () => {
+	test("one h1, the featured services once each, two ways to book on the first screen", () => {
 		const html = homeHtml(online);
 		assert.equal(html.match(/<h1/g).length, 1);
-		for (const { id } of DEMO_PROFILE.services) assert.equal(html.split(`class="add" data-pick="${id}"`).length - 1, 1, id);
+		for (const { id } of featured(DEMO_PROFILE.services)) assert.equal(html.split(`data-pick="${id}"`).length - 1, 1, id);
+		assert.equal(html.split('class="hot" href="#/programare"').length - 1, 2);
+		assert.ok(html.includes("© OpenStreetMap"));
+	});
+
+	test("a title of the shop's own is a sentence, and the page still says where", () => {
+		const html = homeHtml(without({ content: { headline: "Reparăm mașini de trei generații." } }));
+		assert.match(html, /<h1 class="long"[^>]*><span>Reparăm mașini de trei generații\.<\/span><\/h1>/);
+		assert.ok(html.includes("<h2>Service auto în Sibiu</h2>"));
+		assert.ok(homeHtml(online).includes('<h1 tabindex="-1"><span>Service auto</span> <span>în Sibiu</span></h1>'));
+	});
+
+	test("sample reviews never reach the published page; a preview shows them marked", () => {
+		const shown = (html) => /class="(stars|said)"/.test(html);
+		assert.equal(shown(homeHtml(online)), !REVIEWS.sample);
+		const preview = homeHtml(homeView(DEMO_PROFILE, { preview: true }));
+		assert.ok(shown(preview));
+		assert.equal(preview.split("<em>exemplu</em>").length - 1, REVIEWS.sample ? 2 : 0);
+		assert.equal(preview.match(/<figure><span class="five"/g).length, REVIEWS.list.length);
 	});
 
 	test("nothing is promised that the page cannot do", () => {
 		assert.ok(!/Programează-te online|în cont/.test(homeHtml(byPhone)));
 		assert.ok(!/ lei|preț/i.test(homeHtml(without({ content: { showPrices: false } }))));
 		assert.ok(!/tel:|Sună/.test(homeHtml(without({ shop: { ...DEMO_PROFILE.shop, phone: "" } }))));
-		assert.ok(!homeHtml(online).includes('class="who"'));
+		assert.ok(!homeHtml(without({ services: [] })).includes('class="svc"'));
 	});
 
 	test("the shop's texts are text, never markup", () => {
@@ -94,7 +113,7 @@ describe("what search engines read", () => {
 		const [first] = data.hasOfferCatalog.itemListElement;
 		assert.deepEqual([first.itemOffered.name, first.priceSpecification.minPrice], ["Schimb ulei și filtre", 180]);
 		assert.equal(data.priceRange, "de la 80 lei");
-		assert.equal(data.potentialAction.target, `${url}#rezervare`);
+		assert.equal(data.potentialAction.target, `${url}#/programare`);
 		assert.equal(structuredData(byPhone, url).potentialAction, undefined);
 		const hidden = structuredData(without({ content: { showPrices: false } }), url);
 		assert.ok(!hidden.priceRange && !JSON.stringify(hidden).includes("minPrice"));
@@ -114,8 +133,8 @@ describe("what search engines read", () => {
 
 	test("index.html has the places the Worker writes in, and every file it asks for", () => {
 		const html = readFileSync(file("index.html"), "utf8");
-		for (const place of ["<title>", '<meta name="description"', 'id="brand"', 'id="call"', '<div id="home">']) assert.ok(html.includes(place), place);
+		for (const place of ["<title>", '<meta name="description"', 'id="brand"', '<div id="home">']) assert.ok(html.includes(place), place);
 		for (const [, path] of html.matchAll(/"\/service\/([^" ]+\.\w+)"/g)) assert.ok(existsSync(file(path)), path);
-		for (const path of ["images/share.jpg", "images/atelier-lat.webp", "images/atelier-lat-1200.webp"]) assert.ok(existsSync(file(path)), path);
+		for (const path of ["images/share.jpg", ...homeHtml(homeView(DEMO_PROFILE, { preview: true })).matchAll(/"\/service\/([^" ]+\.\w+)"/g).map(([, name]) => name)]) assert.ok(existsSync(file(path)), path);
 	});
 });

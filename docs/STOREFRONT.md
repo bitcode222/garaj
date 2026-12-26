@@ -34,17 +34,17 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the home's card shows the hours of the shop's schedule, without its bookings, and says so; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the next free hour comes from the shop's schedule, without its bookings; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
 
 The editor's "Calculator" frame draws the page 1280 px wide and scales it down, because in a narrow frame the page shows its phone look.
 
 ### Pages
 
-One `index.html`, hash-routed by `public/service/app.js`. The home is light; the other pages are near-black with large workshop photos. One orange (owner, Dec 2026). Every address opens directly.
+One `index.html`, hash-routed by `public/service/app.js`. Light pages with large workshop photos, one orange, and a little asphalt where it helps (owner, 26 Dec 2026). The same on a phone. Every address opens directly.
 
 | Address | Page |
 | --- | --- |
-| `#/`, `#rezervare`, `#servicii`, `#pasi`, `#unde` | Home: the booking bar, the work and its prices, how a visit goes, questions, address and hours |
+| `#/`, `#servicii`, `#pasi` | Home: the shop on the map, the services, what customers say, how a visit goes |
 | `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
 | `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
 | `#/despre` | The shop's own "Despre noi" text and highlights |
@@ -53,28 +53,31 @@ One `index.html`, hash-routed by `public/service/app.js`. The home is light; the
 | `#/cont` | The customer's account |
 
 - **Words about a service** come from its name (`KINDS` in `public/service/catalog.js`): what the work usually includes and when a car needs it. A name it does not know gets no made-up text, only its price, duration and a photo of its category.
-- **Questions** (home and Contact, `questions` in `home.js`) state only what the booking rules do (`src/domain/online-booking.js`). Change them together.
+- **Questions** (Contact, `questions` in `home.js`) state only what the booking rules do (`src/domain/online-booking.js`). Change them together.
 - **Not on the site, because the shop has not confirmed them:** package discounts and the team.
 
 ### The home page
 
-Owner, 25 Dec 2026: more professional, easier to read, less dark, very easy to book, good for search. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
+Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, big photos), made light, with a map as its first screen. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
 
-- **Order:** a wide photo, then what the shop is and where, with the booking bar (the owner's pick A6 of the first-section board, 25 Dec 2026); the work and its prices; the shop's own words, if it wrote any; how a visit goes; questions, beside the address and the week's hours; the phone number.
-- **Booking bar** (`paintCard` in `app.js`): service, day and hour as three menus in one row on the first screen, on the same draft and API as the booking pages. The orange button opens what is still missing, and goes straight to the phone login once an hour is chosen. After a service is picked, the first day with a free hour is chosen; an hour stays chosen when the new service still fits there. The bar changes one service; more are added with "Programează" beside a service in the list, or on the booking page, and the bar then reads "2 servicii".
-- **Width:** what is read stays in a column of 1120 px (`--gutter`); backgrounds keep the window's width (`--edge`).
-- **Look:** the NC Motors brand (owner, 25 Dec 2026: "more in line with the brand"; the guide is `/branding/`). A white page with paper panels and asphalt type; orange for the next step of a booking, the first photo's side, the last panel and small marks. Manrope for text, Plex Mono for durations and hours, square corners. Half a nut, the brand's shape, cuts the first and the last photo. The logo is in the bar on every page from 768 px up, its mark is on the first photo (on orange and on black it is orange with a white border: owner, 25 Dec 2026), and the whole of it is in the asphalt footer. Titles in two lines, grey then black; the first title is one black line. The photo takes the height that is left, so the booking button is always on the first screen. "Cum decurge o vizită" keeps Geologica and its own colours.
-- **Brand files:** `public/service/brand/` holds copies of the owner's exports (`Logo-curent`) and the guide's nuts (`fade` in `public/branding/shapes.js`), because the guide itself is behind the shop's login. When the logo changes, replace them too.
+- **Order:** the shop on the map of its town; the services by name; "Vezi cum lucrăm" in a dark panel with the reviews; how a visit goes; two kinds of work as pictures; the phone number in the dark footer.
+- **First screen:** the pin opens and closes the shop's card: photo, address, open or closed, stars, the next free hour, "Programează" and "Direcții" (Google Maps). Under the map: "Programează acum" and the phone number, both on the first screen of a phone.
+- **The next free hour** (`findNextHour` in `app.js`) is the first one where the shop's shortest service fits, from the same `/slots` as the booking. With none in the next five open days the line is not shown.
+- **Reviews** (`public/service/reviews.js`): the ones there now are samples. **They are shown only in a preview, marked "exemplu"; the published page leaves out both the stars and the reviews until the file has real ones and says `sample: false`** (a test holds this). One review at a time, by arrows or by swiping.
+- **The shop's own words** (Pagina publică): a title of its own is shown smaller, as a sentence; its highlights stand in the dark panel and on Despre noi.
+- **The logo** is in the bar of every page, with the day's hours beside it: a green dot while the shop is open, a red one while it is closed (owner, 26 Dec 2026). `public/service/brand/` holds copies of the owner's exports (`Logo-curent`), because the guide itself is behind the shop's login. When the logo changes, replace them too, and the photo `atelier-nc`, which has it on the wall.
 - **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
-- **Phone:** under 768 px the page keeps the dark home of 23 Dec 2026 (`home-phone.js`, `home-phone.css`) while the phone is frozen ([PHONE-LATER.md](PHONE-LATER.md)).
+- **The iPhone-width page is the same one** (owner, 26 Dec 2026: "build it on the real storefront"). The dark phone home of 23 Dec is in git at `fcce3d6`.
+
+**The map** (`images/harta-sibiu.svg`) is one drawing of Sibiu made by `scripts/storefront-map.py` from OpenStreetMap; "© OpenStreetMap" stays on it, its licence asks for it. **The pin stands on a sample place near Gara Sibiu, not on the shop's address.** When the shop has its real one, the map is drawn again around it (the script says how).
 
 ### Search engines
 
-The Worker sends `/service/` with the home already in it (`storefrontPage`), so the shop's name, city, services, prices, hours and questions can be read without running the page, which then keeps that text instead of drawing it again. From `public/service/seo.js` come the title and description with the city in them, the canonical address, the link card (`share.jpg`) and the shop as `AutoRepair` structured data. The Worker also answers `/robots.txt` and `/sitemap.xml`.
+The Worker sends `/service/` with the home already in it (`storefrontPage`), so the shop's name, city, services, prices and hours can be read without running the page, which then keeps that text instead of drawing it again. From `public/service/seo.js` come the title and description with the city in them, the canonical address, the link card (`share.jpg`) and the shop as `AutoRepair` structured data. The Worker also answers `/robots.txt` and `/sitemap.xml`.
 
 - Only what the page shows is said there: no prices when the shop hides them, no online booking while phone login is off.
 - Before the shop publishes anything, the bare page goes out with `noindex`.
-- Google reads the phone's version of a page. Until the phone gets the new home, that is the old home's text, under the new title, description and structured data.
+- The stars are not in the structured data: Google does not accept a business's reviews of itself.
 - The other pages are `#` addresses, so a search engine knows one page. An address of its own for each service is the next step.
 
 ### Photos
@@ -142,6 +145,7 @@ come from the imported bookings and the views show as unknown. The demo shop sho
 4. **Add a privacy policy** that names the shop as data controller, since the site collects personal data.
 5. Run `npm run cf:deploy`.
 6. **Tell Google:** add the address in Search Console and send it `/sitemap.xml`. The shop's Google Business Profile should have the same name, address and phone as the page.
+7. **Put the pin on the real address** ("The map" above) **and the real reviews in `reviews.js`.**
 
 ## Known limits
 

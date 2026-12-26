@@ -4,7 +4,6 @@
 // on a host that has none, no prices the shop hides.
 
 import { featured, kindOf } from "./catalog.js";
-import { shownServices } from "./home.js";
 import { addressText, esc, lei, mapsLink } from "./parts.js";
 
 const DESCRIPTION_MAX = 158;
@@ -27,11 +26,10 @@ export function pageDescription({ shop, services, offline, prices }) {
 	return start + (work ? `${work}.` : "") + end;
 }
 
-/** schema.org/AutoRepair, as in Google's local business guide. */
+/** schema.org/AutoRepair, as in Google's local business guide: the services the home names. No stars: a business may not mark up reviews of itself. */
 export function structuredData({ shop, hours, services, offline, prices }, url) {
 	const address = addressText(shop);
-	const { lead, more } = shownServices(services);
-	const offers = [...lead, ...more].map((service) => ({
+	const offers = featured(services).map((service) => ({
 		"@type": "Offer",
 		itemOffered: { "@type": "Service", name: service.name, ...(kindOf(service) && { description: kindOf(service).lead }) },
 		...(service.priceFrom && { priceSpecification: { "@type": "PriceSpecification", minPrice: service.priceFrom / 100, priceCurrency: "RON" } }),
@@ -51,7 +49,7 @@ export function structuredData({ shop, hours, services, offline, prices }, url) 
 		}),
 		...(hours.days.length && { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: hours.days.map((day) => WEEK[day]), opens: hours.open, closes: hours.close }] }),
 		...(offers.length && { hasOfferCatalog: { "@type": "OfferCatalog", name: "Servicii auto", itemListElement: offers } }),
-		...(!offline && services.length && { potentialAction: { "@type": "ReserveAction", name: "Programare online", target: `${url}#rezervare` } }),
+		...(!offline && services.length && { potentialAction: { "@type": "ReserveAction", name: "Programare online", target: `${url}#/programare` } }),
 	};
 }
 

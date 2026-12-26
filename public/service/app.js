@@ -1,11 +1,10 @@
 // The public storefront (docs/STOREFRONT.md): the shop's public pages, booking and the customer's account, hash-routed
 // over the Worker's API.
 
-import { caption, DAY_NAMES, kindOf, normalize, openingText, photo } from "./catalog.js";
+import { caption, DAY_NAMES, featured, kindOf, normalize, openingText, photo } from "./catalog.js";
 import { CREDITS, LICENCES } from "./credits.js";
-import { bookLabel, homeHtml, homeView, NO_SERVICE, questions } from "./home.js";
-import { phoneHomeHtml, scrollPhoneHome, watchPhoneHome } from "./home-phone.js";
-import { addButton, addressText, ARROW, callLink, capital, esc, facts, fmt, go, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shot, span, svg, time, ZONE } from "./parts.js";
+import { bookLabel, homeHtml, homeView, questions } from "./home.js";
+import { addButton, addressText, callLink, capital, esc, facts, fmt, go, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shot, span, svg, time, ZONE } from "./parts.js";
 import { pageTitle } from "./seo.js";
 
 const DRAFT_KEY = "garaj.service.draft";
@@ -16,8 +15,6 @@ const FORCE_PREVIEW = new URLSearchParams(location.search).get("preview") === "1
 // embed=1: the dashboard's window. Same page, but no live socket and no minute timer, so it costs little while it is shown.
 const EMBED = new URLSearchParams(location.search).get("embed") === "1";
 if (EMBED) document.documentElement.classList.add("embed");
-// A phone keeps its home page of 23 Dec 2026 for now (home-phone.js, docs/PHONE-LATER.md).
-const PHONE = matchMedia("(max-width: 767px)");
 const DEMO_PHONE = "0722 000 111";
 const STATUS = { requested: "Așteaptă confirmarea", confirmed: "Confirmată", in_shop: "În service", done: "Finalizată", declined: "Refuzată", cancelled: "Anulată", no_show: "Neprezentare", expired: "Expirată" };
 const VISIT_STATUS = { estimate: "Deviz", approved: "Aprobată", in_progress: "În lucru", waiting_parts: "Așteaptă piese", ready: "Gata", delivered: "Predată", cancelled: "Anulată", declined: "Refuzată" };
@@ -122,18 +119,20 @@ function updateHours() {
 	const now = new Date();
 	const today = DAY_NAMES.indexOf(fmt(now, { weekday: "long" }));
 	const { open, text } = openingText(hours, today, time(now));
-	for (const li of $$("[data-weekday]")) li.classList.toggle("today", Number(li.dataset.weekday) === today);
+	const program = $("#program");
+	program.hidden = false;
+	program.classList.toggle("open", open);
+	program.title = text;
+	program.lastElementChild.innerHTML = `${hours.days.includes(today) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis azi"}<i>, ${open ? "deschis" : "închis"} acum</i>`;
 	for (const el of $$(".status")) {
 		el.classList.toggle("open", open);
-		el.textContent = "until" in el.dataset ? text : open ? "Deschis acum" : "Închis acum";
+		el.textContent = open ? "Deschis acum" : "Închis acum";
 	}
 }
 if (!EMBED) setInterval(updateHours, 60000);
 
 const loginOffline = () => !state.preview && !state.me?.customer && state.profile.loginAvailable === false;
-const homeNow = () => homeView(state.profile, { offline: loginOffline() });
-/** The home page with the booking bar on it. */
-const onNewHome = () => state.view === "home" && !PHONE.matches;
+const homeNow = () => homeView(state.profile, { offline: loginOffline(), preview: state.preview });
 
 // ── picking services, from any page ──────────────────────────────────────────
 
@@ -147,47 +146,33 @@ function paintPicks() {
 		if (button.dataset.label) button.textContent = on ? "Adăugat" : button.dataset.label;
 	}
 	const list = chosen();
-	$("#tray").classList.toggle("off", !list.length || !TRAY_VIEWS.includes(state.view) || (onNewHome() && card.seen));
+	$("#tray").classList.toggle("off", !list.length || !TRAY_VIEWS.includes(state.view));
 	if (!list.length) return;
 	$("#tray b").textContent = list.length === 1 ? list[0].name : plural(list.length);
 	$("#tray small").textContent = `${span(totalMinutes())}${priceFrom() ? `, de la ${lei(priceFrom())}` : ""}`;
-	$("#when").textContent = onNewHome() && state.draft.start ? continueText() : "Alege ora";
 }
 
-/** Picks or drops a service; true when it is now picked. */
 function togglePick(id) {
 	const { draft } = state;
 	const on = draft.serviceIds.includes(id);
-	if (!on && draft.serviceIds.length >= MAX_SERVICES) {
-		toast(`Poți alege cel mult ${MAX_SERVICES} servicii.`);
-		return false;
-	}
+	if (!on && draft.serviceIds.length >= MAX_SERVICES) return toast(`Poți alege cel mult ${MAX_SERVICES} servicii.`);
 	draft.serviceIds = on ? draft.serviceIds.filter((other) => other !== id) : [...draft.serviceIds, id];
-	$("#toast").hidden = true;
-	card.keep = draft.start;
 	dropTime();
-	if (onNewHome()) loadCard();
-	else paintPicks();
-	return !on;
+	paintPicks();
 }
 
 document.addEventListener("click", (event) => {
 	const button = event.target.closest("[data-pick]");
-	if (!button || !state.profile) return;
-	// "Programează" beside a service on the home page: its hours are in the bar.
-	if (togglePick(button.dataset.pick) && button.classList.contains("add")) toCard();
+	if (button && state.profile) togglePick(button.dataset.pick);
 });
 for (const type of ["pointerover", "focusin"]) {
 	document.addEventListener(type, (event) => {
 		const row = event.target.closest?.("[data-look]");
-		if (row && !row.closest("#home")) show($("#side"), row.dataset.look);
+		const box = row && (row.closest("#home") ? $("#jobs-photo") : $("#side"));
+		if (box) show(box, row.dataset.look);
 	});
 }
-$("#when").addEventListener("click", () => {
-	if (!onNewHome()) visit("programare/ora");
-	else if (state.draft.start) visit(stepAfterCard());
-	else toCard();
-});
+$("#when").addEventListener("click", () => visit("programare/ora"));
 
 // ── home ─────────────────────────────────────────────────────────────────────
 
@@ -200,172 +185,81 @@ function updateNextBooking() {
 }
 
 function renderHome() {
-	const phone = PHONE.matches;
 	const next = document.createElement("template");
-	next.innerHTML = phone ? phoneHomeHtml(homeNow()) : homeHtml(homeNow());
-	// What the Worker already sent stays when it is the same page: nothing flickers and the photo loads once.
+	next.innerHTML = homeHtml(homeNow());
+	// What the Worker already sent stays when it is the same page: nothing flickers and the photos load once.
 	if ($("#sent")?.innerHTML === next.innerHTML) $("#home > .loading")?.remove();
 	else $("#home").replaceChildren(next.content);
-	watchCard.disconnect();
-	if (phone) watchPhoneHome();
-	else {
-		if ($("#book-service")) watchCard.observe($("#rezervare"));
-		// On the first screen until the observer says otherwise, so the tray does not blink.
-		card.seen = true;
-		loadCard();
-	}
-	updateHours();
 	updateNextBooking();
+	findNextHour();
 }
-PHONE.addEventListener("change", () => state.view === "home" && route({ keepScroll: true }));
 
-let lastY = 0;
+/** The next hour a visit can start: the shortest service, on the first day with room for it. No hour, no line. */
+async function findNextHour() {
+	const line = $("#soon");
+	const shortest = [...state.profile.services].sort((a, b) => a.minutes - b.minutes)[0];
+	const start = shortest && (await firstFree(shortest).catch(() => null));
+	if (!line.isConnected) return;
+	line.hidden = !start;
+	if (!start) return;
+	const near = nextDays().slice(0, 7).find(({ day }) => day === shopDay(start));
+	line.lastElementChild.textContent = `${near ? (near.near ?? near.label.split(",")[0]) : shortDay(start)}, ${time(start)}`;
+}
+
+// The pin on the map opens and closes the shop's card.
+document.addEventListener("click", (event) => {
+	const pin = event.target.closest(".pin");
+	if (pin) pin.setAttribute("aria-expanded", String(pin.getAttribute("aria-expanded") !== "true"));
+});
+
+// The reviews: the arrows go round, a finger swipes, and the number follows.
+document.addEventListener("click", (event) => {
+	const turn = event.target.closest("[data-turn]");
+	if (!turn) return;
+	const reel = turn.closest(".said").querySelector(".reel");
+	const count = reel.children.length;
+	const to = (Math.round(reel.scrollLeft / reel.clientWidth) + Number(turn.dataset.turn) + count) % count;
+	reel.scrollTo({ left: to * reel.clientWidth, behavior: calm ? "instant" : "smooth" });
+});
+document.addEventListener("scroll", ({ target }) => {
+	if (!target.classList?.contains("reel")) return;
+	const text = `${Math.round(target.scrollLeft / target.clientWidth) + 1} / ${target.children.length}`;
+	const number = target.parentElement.querySelector(".nth");
+	if (number.textContent !== text) number.textContent = text;
+}, true);
+
 function onScroll() {
 	if (state.view !== "home") return;
-	const y = scrollY;
-	if (PHONE.matches) scrollPhoneHome();
-	else {
-		// The bar leaves as you read on and comes back as soon as you turn.
-		const bar = $("header");
-		if (Math.abs(y - lastY) > 6 || y < 200) bar.classList.toggle("away", y > lastY && y > 200);
-		bar.classList.toggle("stuck", y > 8);
-	}
-	lastY = y;
 	for (const li of $$(".sheet li")) li.classList.toggle("on", li.getBoundingClientRect().top < innerHeight * 0.62);
 }
 addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);
 
-// ── home: the booking bar. The same draft and the same hours as the booking pages, on the first screen ──
+// ── the first free hour ──────────────────────────────────────────────────────
 
-/** A service is picked before its day: the first of these days with a free hour is chosen. */
-const LOOK_AHEAD = 7;
-// `byHand`: the visitor chose the day, so it stays even when it is full. `keep`: the hour chosen before another service
-// was added; it stays chosen when the longer visit still fits there. `seen`: the bar is on the screen, so no tray.
-const card = { run: 0, slots: null, loading: false, error: "", byHand: false, keep: null, seen: false };
-const watchCard = new IntersectionObserver(([entry]) => {
-	card.seen = entry.isIntersecting;
-	paintPicks();
-}, { threshold: 0.3 });
+const shopDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date(iso));
 
-function toCard(behavior = calm ? "instant" : "smooth") {
-	$("#rezervare").scrollIntoView({ behavior, block: "center" });
-	$(chosen().length ? "#book-hour" : "#book-service")?.focus({ preventScroll: true });
-}
-const continueText = () => `Continuă, ${shortDay(state.draft.start)}, ${time(state.draft.start)}`;
-const stepAfterCard = () => (!chosen().length ? "programare" : state.preview ? "programare/ora" : state.me?.customer ? "programare/verifica" : "programare/telefon");
-const openDays = () => nextDays().filter((day) => day.open);
-
-/** The hours of the shop's schedule: all there is in the preview, which has no Worker to ask (the bar says so). */
-function scheduleHours(day) {
+/** The first hour of a day by the shop's schedule: all there is in the preview, which has no Worker to ask. */
+function scheduleHour(day, length) {
 	const { open, close } = state.profile.hours;
 	const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
-	const guess = Date.parse(`${day}T12:00:00Z`);
-	const zone = Date.parse(`${day}T${time(guess)}:00Z`) - guess;
-	const slots = [];
-	for (let at = minutes(open); at + totalMinutes() <= minutes(close); at += 30) {
+	const noon = Date.parse(`${day}T12:00:00Z`);
+	const zone = Date.parse(`${day}T${time(noon)}:00Z`) - noon;
+	for (let at = minutes(open); at + length <= minutes(close); at += 30) {
 		const start = Date.parse(`${day}T00:00:00Z`) + at * 60_000 - zone;
-		if (start >= Date.now() + 120 * 60_000) slots.push({ start: new Date(start).toISOString(), end: new Date(start + totalMinutes() * 60_000).toISOString() });
+		if (start >= Date.now() + 120 * 60_000) return new Date(start).toISOString();
 	}
-	return slots;
+	return null;
 }
 
-const hoursOn = async (day) => (state.preview || EMBED ? scheduleHours(day) : (await api(`/slots?day=${day}&services=${encodeURIComponent(state.draft.serviceIds.join(","))}`)).slots);
-
-async function loadCard() {
-	const run = ++card.run;
-	const { draft } = state;
-	const days = openDays();
-	if (!days.some((day) => day.day === draft.day)) draft.day = (days.find(({ day }) => scheduleHours(day).length) ?? days[0])?.day ?? null;
-	Object.assign(card, { error: "", loading: chosen().length > 0 && days.length > 0 });
-	if (!card.loading) card.slots = null;
-	paintCard();
-	if (!card.loading) return;
-	try {
-		const from = days.findIndex((day) => day.day === draft.day);
-		for (const { day } of days.slice(from, from + (card.byHand ? 1 : LOOK_AHEAD))) {
-			const slots = await hoursOn(day);
-			if (run !== card.run) return;
-			Object.assign(draft, { day });
-			card.slots = slots;
-			if (slots.length) break;
-		}
-		const same = card.slots.find((slot) => slot.start === (draft.start ?? card.keep));
-		if (same) Object.assign(draft, { start: same.start, end: same.end });
-		else if (draft.start) dropTime();
-	} catch (error) {
-		if (run !== card.run) return;
-		if (error.code === "services_changed") return servicesChanged(error.message);
-		card.error = error.message;
+/** When a service first fits, from the same API as the booking; null when there is none in the next open days. */
+async function firstFree(service) {
+	for (const { day } of nextDays().filter((candidate) => candidate.open).slice(0, 5)) {
+		const start = state.preview || EMBED ? scheduleHour(day, service.minutes) : (await api(`/slots?day=${day}&services=${encodeURIComponent(service.id)}`)).slots[0]?.start;
+		if (start) return start;
 	}
-	card.loading = false;
-	saveDraft();
-	paintCard();
+	return null;
 }
-
-function paintCard() {
-	const services = $("#book-service");
-	if (!services) return;
-	const { draft } = state;
-	const list = chosen();
-	// One service is changed in the bar; more of them are added in the list below or on the booking page.
-	services.innerHTML = (list.length > 1 ? `<option value="many">${plural(list.length)}</option>` : NO_SERVICE) + state.profile.services.map((service) => `<option value="${esc(service.id)}">${esc(service.name)}</option>`).join("");
-	services.value = list.length > 1 ? "many" : (list[0]?.id ?? "");
-	const days = $("#book-day");
-	days.innerHTML = openDays().map((day) => `<option value="${day.day}">${esc(day.near ? `${day.near}, ${day.date} ${day.month}` : day.label)}</option>`).join("") || '<option value>Nicio zi liberă</option>';
-	days.value = draft.day ?? "";
-	const hours = $("#book-hour");
-	const slots = (list.length && !card.loading && !card.error && card.slots) || [];
-	const wait = !list.length || card.error ? "Alege ora" : card.loading ? "Caut orele…" : slots.length ? "Alege ora" : "Nicio oră liberă";
-	hours.innerHTML = `<option value>${wait}</option>${slots.map((slot) => `<option value="${slot.start}">${time(slot.start)}</option>`).join("")}`;
-	hours.value = slots.some((slot) => slot.start === draft.start) ? draft.start : "";
-	const check = state.profile.services.find((service) => kindOf(service)?.id === "diagnoza");
-	$("#book-sum").innerHTML = !list.length ? (check ? `Nu știi ce are mașina? <button type="button" data-pick="${esc(check.id)}">Alege diagnoza</button>` : "")
-		: card.error ? `<span role="alert">${esc(card.error)}</span> <button type="button" id="book-again">Încearcă din nou</button>`
-		: !card.loading && !slots.length ? "Nicio oră liberă în această zi. Încearcă altă zi."
-		: `${list.length > 1 ? `${esc(names(list))}: ` : ""}${span(totalMinutes())}${priceFrom() ? `, de la ${lei(priceFrom())}` : ""}. <a href="#/programare">Adaugă alt serviciu</a>${state.preview && !EMBED ? " · Previzualizare: orele din program, fără programările din atelier." : ""}`;
-	paintPicks();
-}
-
-/** What is still missing is opened, so the orange button always leads somewhere. */
-function askFor(select, message) {
-	toast(message);
-	select.focus();
-	try { select.showPicker(); } catch { /* not in this browser: the field is focused */ }
-}
-
-$("#home").addEventListener("change", ({ target }) => {
-	const { draft } = state;
-	if (target.id === "book-service") {
-		if (target.value === "many") return;
-		draft.serviceIds = target.value ? [target.value] : [];
-		card.keep = draft.start;
-		dropTime();
-		loadCard();
-	} else if (target.id === "book-day") {
-		draft.day = target.value || null;
-		Object.assign(card, { byHand: true, keep: null, slots: null });
-		dropTime();
-		loadCard();
-	} else if (target.id === "book-hour") {
-		const slot = card.slots?.find(({ start }) => start === target.value);
-		dropTime();
-		if (slot) Object.assign(draft, { start: slot.start, end: slot.end });
-		saveDraft();
-		paintCard();
-	}
-});
-$("#home").addEventListener("click", (event) => {
-	const button = event.target.closest("button");
-	if (!button || !state.profile) return;
-	if (button.id === "book-again") loadCard();
-	else if (button.id === "book-go") {
-		if (!chosen().length) askFor($("#book-service"), "Alege întâi un serviciu.");
-		else if (card.loading) toast("Caut orele libere…");
-		else if (!state.draft.start) card.slots?.length ? askFor($("#book-hour"), "Alege ora.") : askFor($("#book-day"), "Alege altă zi.");
-		else visit(stepAfterCard());
-	}
-});
 
 // ── public pages ─────────────────────────────────────────────────────────────
 
@@ -382,22 +276,13 @@ function renderService() {
 	findFirstFree(service);
 }
 
-/** The first hour this service fits, from the same API as the booking; quiet when there is none in the next open days. */
 async function findFirstFree(service) {
 	const box = $("#first-free");
 	if (state.preview || EMBED) return;
-	try {
-		for (const day of nextDays().filter((candidate) => candidate.open).slice(0, 5)) {
-			const { slots } = await api(`/slots?day=${day.day}&services=${encodeURIComponent(service.id)}`);
-			if (!box.isConnected) return;
-			if (!slots.length) continue;
-			box.lastElementChild.textContent = `${shortDay(slots[0].start)}, ${time(slots[0].start)}`;
-			box.hidden = false;
-			return;
-		}
-	} catch {
-		// the page is complete without it
-	}
+	const start = await firstFree(service).catch(() => null); // the page is complete without it
+	if (!start || !box.isConnected) return;
+	box.lastElementChild.textContent = `${shortDay(start)}, ${time(start)}`;
+	box.hidden = false;
 }
 
 function renderPrices() {
@@ -467,12 +352,6 @@ function renderPick() {
 
 /** In the preview nothing reaches the shop: the booking says so instead of failing on the first request. */
 function renderPreviewStop() {
-	const { start } = state.draft;
-	if (start) {
-		main.innerHTML = `${stepper(2)}<h1 tabindex="-1">Intră cu telefonul</h1><div class="slip"><p class="when">${esc(longDay(start))}, ${time(start)}</p><ul>${chosen().map((service) => `<li><span>${esc(service.name)}</span><span>${span(service.minutes)}</span></li>`).join("")}</ul></div>
-			<p style="max-width:52ch;margin:24px 0">Aici se oprește previzualizarea. Pe pagina publicată, clientul intră cu numărul de telefon și trimite cererea.</p><a class="btn" href="#/">Înapoi</a>`;
-		return;
-	}
 	main.innerHTML = `${stepper(1)}<h1 tabindex="-1">Când vii?</h1><div class="none" style="margin-top:34px"><p>Aceasta este previzualizarea paginii. Clienții își aleg ora și trimit cererea pe pagina publicată.</p><a class="btn" href="#/programare">Înapoi</a></div>`;
 }
 
@@ -968,16 +847,13 @@ function paintFooter() {
 			<div><a href="#/despre">Despre noi</a><a href="#/contact">Contact și întrebări</a>${account ? '<a href="#/cont">Contul meu</a>' : ""}</div>
 		</nav></div>`;
 	$("#legal").innerHTML = `<span>${esc([shop.name, addressText(shop)].filter(Boolean).join(", "))}</span><span>${esc(hoursText(hours))}</span>
-		<details class="credits"><summary>Fotografii ilustrative: autori</summary><p>Fotografii de pe Wikimedia Commons, micșorate și decupate. Nu arată atelierul nostru.</p><ul>${CREDITS.map(({ title, by, licence, page }) => `<li><a href="${esc(page)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>, ${esc(by)}, ${LICENCES[licence] ? `<a href="${LICENCES[licence]}" target="_blank" rel="noopener noreferrer">${esc(licence)}</a>` : "domeniu public"}</li>`).join("")}</ul></details>`;
+		<details class="credits"><summary>Fotografii ilustrative: autori</summary><p>Fotografii de pe Wikimedia Commons și Unsplash, micșorate și decupate; pe una am adăugat logo-ul nostru. Nu arată atelierul nostru.</p><ul>${CREDITS.map(({ title, by, licence, page }) => `<li><a href="${esc(page)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>, ${esc(by)}, ${LICENCES[licence] ? `<a href="${LICENCES[licence]}" target="_blank" rel="noopener noreferrer">${esc(licence)}</a>` : "domeniu public"}</li>`).join("")}</ul></details>`;
 }
 
 function paintProfile() {
 	const { shop, demoLogin } = state.profile;
 	if (!contentOf(state.profile).showPrices) state.profile.services = state.profile.services.map((service) => ({ ...service, priceFrom: 0 }));
 	$("#brand").textContent = shop.name || "Service auto";
-	$("#call").hidden = !shop.phone;
-	$("#call").href = `tel:${shop.phone}`;
-	$("#call").lastElementChild.textContent = phoneText(shop.phone);
 	$("#badge").hidden = !state.preview && !demoLogin;
 	$("#badge").textContent = state.preview ? "Previzualizare" : "Demo";
 	$("#badge").title = state.preview ? "Așa arată pagina publică. Programările se trimit doar de pe pagina publicată." : "Mod demonstrativ: nu se trimit SMS-uri, iar codul este completat automat.";
@@ -1031,11 +907,14 @@ const PAGES = {
 	"programare/trimisa": { layout: "site", render: renderSent, title: () => "Cererea a fost trimisă" },
 	cont: { layout: "mine", render: renderAccount, title: () => "Contul meu" },
 };
-const ANCHORS = { servicii: "servicii", pasi: "pasi", programari: "pasi", rezervare: "rezervare", unde: "unde" };
+const ANCHORS = { servicii: "servicii", pasi: "pasi", programari: "pasi" };
+// Addresses the home had for a while: where they lead now.
+const MOVED = { rezervare: "programare", unde: "contact" };
 
 function readHash() {
 	const path = location.hash.replace(/^#\/?/, "");
 	const [name, ...rest] = path.split("/");
+	if (Object.hasOwn(MOVED, path)) return { move: MOVED[path] };
 	if (name === "serviciu") {
 		let id = "";
 		try {
@@ -1086,8 +965,6 @@ function route({ keepScroll = false, first = false } = {}) {
 	$("#foot").hidden = !home && (page.layout !== "site" || view === "contact" || view === "programare/trimisa");
 	const { shop } = state.profile;
 	document.title = home ? pageTitle(homeNow()) : `${page.title()} · ${shop.name || "Service auto"}`;
-	$("#tint").content = home ? "#ffffff" : "#050505";
-	$("header .keep").href = onNewHome() ? "#rezervare" : "#/programare";
 	if (home) {
 		if (before !== "home" || keepScroll) renderHome();
 	} else {
@@ -1096,11 +973,11 @@ function route({ keepScroll = false, first = false } = {}) {
 		show($("#side"), asks ? "chei" : chosen()[0] ? photo(chosen()[0]) : "revizie");
 	}
 	paintPicks();
+	updateHours();
 	if (keepScroll) return onScroll();
 	const target = anchor && document.getElementById(anchor);
 	const behavior = same && home && !calm ? "smooth" : "instant";
-	if (target?.id === "rezervare") toCard(behavior);
-	else if (target) target.scrollIntoView({ behavior });
+	if (target) target.scrollIntoView({ behavior });
 	else if (!same || home) scrollTo({ top: 0, behavior });
 	onScroll();
 	if (!first && !home) main.querySelector("h1")?.focus({ preventScroll: true });
@@ -1158,9 +1035,7 @@ document.addEventListener("click", (event) => {
 			startPreview(DEMO_PROFILE);
 			return begin();
 		}
-		// The home the Worker sent stays to be read, when it is on the screen; only its booking bar gives way to the message.
-		const sent = $("#sent #rezervare");
-		(sent?.offsetParent ? sent : $("#home")).innerHTML = `<div class="loading"><p>${esc(error.message)}</p><button class="btn" type="button" id="reload" style="margin-top:20px">Încearcă din nou</button></div>`;
+		$("#home").innerHTML = `<div class="loading"><p>${esc(error.message)}</p><button class="btn" type="button" id="reload" style="margin-top:20px">Încearcă din nou</button></div>`;
 		$("#reload").addEventListener("click", () => location.reload());
 	}
 })();
