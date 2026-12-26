@@ -117,8 +117,8 @@ const forLogo = (variant) => () => copy(logoFile(state.logo, "stacked", variant)
 const ACTIONS = [
 	...COLORS.map((c) => [`Copiază ${inside(c.name)}`, c.hex, `culoare cod ${c.id}`, `<i style="background:${c.hex}"></i>`, () => copy(c.hex, `${c.name} copiat: ${c.hex}`)]),
 	...Object.entries(VARIANTS).slice(0, 4).map(([id, v]) => [`Copiază logo-ul ${inside(v.name)}`, "SVG", "sigla semn", `<i style="background:${v.on}" data-pic="${id}"></i>`, forLogo(id)]),
-	["Descarcă logo-ul PNG", "Cu nume, pe hârtie, 3000 px", "sigla imagine", `<i>${icon("down")}</i>`, () => savePng(logoFile(state.logo, "stacked", "orange"), logoFile(state.logo, "stacked", "orange").name)],
-	["Descarcă logo-ul SVG", "Cu nume, pe hârtie", "sigla vector", `<i>${icon("down")}</i>`, () => saveSvg(logoFile(state.logo, "stacked", "orange"), logoFile(state.logo, "stacked", "orange").name)],
+	["Descarcă logo-ul PNG", "Cu nume, pe hârtie, 3000 px", "sigla imagine", `<i>${icon("down")}</i>`, () => savePng(logoFile(state.logo, "stacked", "paper"), logoFile(state.logo, "stacked", "paper").name)],
+	["Descarcă logo-ul SVG", "Cu nume, pe hârtie", "sigla vector", `<i>${icon("down")}</i>`, () => saveSvg(logoFile(state.logo, "stacked", "paper"), logoFile(state.logo, "stacked", "paper").name)],
 	["Descarcă kitul", ".zip cu tot", "brand kit fisiere fonturi", `<i>${icon("down")}</i>`, () => kit()],
 	...ICONS.map(([, name, body]) => [`Copiază pictograma ${name}`, "SVG", "icon", `<i>${iconSvg(body)}</i>`, () => copy(iconSvg(body), `Pictogramă copiată: ${name}`)]),
 ].map(([name, about, words, pic, task]) => ({ name, about, pic, task, text: plain(`${name} ${about} ${words}`) }));
@@ -197,27 +197,16 @@ addEventListener("keydown", (event) => {
 	field.focus();
 });
 
-// ── the opening: metal that follows the light, and a nut to tighten ────────
+// ── the opening: a nut to tighten ──────────────────────────────────────────
 {
-	const hero = $(".hero");
 	const spot = $("[data-hero]");
 	let turns = 0;
 	$("[data-field]").innerHTML = `<svg viewBox="0 0 1072 868" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${fade(1072, 868, 19, 0.3)}</svg>`;
 	onLogo((logo) => {
 		const { nut, k } = logo;
-		const mark = logoSvg(logo, "mark", "silver", { id: "hero-metal", attrs: 'role="img" aria-label="Semnul NC Motors"' }).src;
+		const mark = logoSvg(logo, "mark", "black", { attrs: 'role="img" aria-label="Semnul NC Motors"' }).src;
 		spot.innerHTML = mark.replace("</svg>", `<g class="turning" transform="matrix(1 0 ${-k} 1 0 0) translate(${nut.x} ${nut.y})"><circle r="${nut.snug * 1.4}" fill="#0000"/><g><path fill="#C2C5C9" fill-rule="evenodd" d="${ring(0, 0, nut.snug, nut.turn)}"/></g></g></svg>`);
 		turns = 0;
-	});
-	const shine = (x, y) => {
-		const angle = Math.atan2(y, x);
-		const [dx, dy] = [Math.cos(angle) / 2, Math.sin(angle) / 2];
-		const metal = $("#hero-metal");
-		for (const [name, value] of [["x1", 0.5 - dx], ["y1", 0.5 - dy], ["x2", 0.5 + dx], ["y2", 0.5 + dy]]) metal.setAttribute(name, value.toFixed(3));
-	};
-	hero.addEventListener("pointermove", (event) => {
-		const box = spot.getBoundingClientRect();
-		shine(event.clientX - box.x - box.width / 2, (event.clientY - box.y - box.height / 2) * 1.6);
 	});
 	const tighten = () => {
 		turns++;
@@ -266,12 +255,13 @@ big.addEventListener("keydown", ({ key }) => {
 
 // ── the kit ────────────────────────────────────────────────────────────────
 const ascii = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W+/g, "-");
-const logoFiles = () => Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(state.logo, form, variant)));
+// The one for black is also the one for orange: it goes in once.
+const logoFiles = () => Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).filter((variant) => variant !== "orange").map((variant) => logoFile(state.logo, form, variant)));
 const patternFiles = () => Object.keys(PATTERNS).flatMap((kind) => Object.keys(PATTERN_COLORS).map((colors) => [`Model-${ascii(PATTERNS[kind].name)}-${ascii(PATTERN_COLORS[colors].name)}`, patternSvg(kind, colors, 0.3, 5)]));
 const FONTS = ["Manrope.ttf", "IBMPlexMono-Medium.ttf", "Manrope.woff2", "IBMPlexMono-Medium.woff2", "Manrope-OFL.txt", "IBMPlexMono-OFL.txt"];
 // Each pack: its name, what is in it, how many files, and how they are made.
 const PACKS = {
-	logo: ["Logo", "Simbol, cu nume și orizontal, în cinci culori. SVG și PNG de 3000 px.", 30, async () => {
+	logo: ["Logo", "Simbol, cu nume și orizontal, în patru culori. SVG și PNG de 3000 px.", 24, async () => {
 		const files = [];
 		for (const file of logoFiles()) files.push([`Logo/SVG/${file.name}.svg`, file.src], [`Logo/PNG/${file.name}.png`, await svgToPng(file)]);
 		return files;
@@ -290,11 +280,10 @@ const readme = (picked) => `NC MOTORS, KIT DE BRAND ${VERSION}
 ${picked.map((id) => `${PACKS[id][0]}: ${PACKS[id][1]}`).join("\n")}
 
 Ce logo iau?
-  Silver        pe negru, cu margine argintie
-  Silver-Flat   pe negru, când nu se pot tipări treceri de culoare
+  White-Border  pe negru și pe portocaliu: portocaliu cu margine albă
   Orange        pe hârtie și pe fundaluri deschise
-  Asphalt       pe portocaliu
-  White         pe poze și fundaluri închise, într-o singură culoare
+  White         o singură culoare, pe poze și fundaluri închise
+  Asphalt       o singură culoare, pe deschis: ștampilă, gravură
 
 SVG pentru tipar, web și gravură. PNG transparent pentru documente și rețele sociale.
 Lasă în jurul logo-ului un spațiu cât deschiderea din C.

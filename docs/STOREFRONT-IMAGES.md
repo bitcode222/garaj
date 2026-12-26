@@ -2,14 +2,14 @@
 
 Free-licence photos from Wikimedia Commons and Unsplash, resized and cropped to WebP. They do not show the shop or its staff. The rule for choosing one: a real workshop, one clear subject, the exact work it stands for, nothing glossy (owner, Dec 2026).
 
-**To replace one with the shop's own photo:** keep the file name under `public/service/images/`, then delete its line from `public/service/credits.js`. The licences ask for the author on the page, and the footer lists what is in that file. Two photos have other files to replace with them: `atelier-nc-lat.webp` and `atelier-nc-mic.webp` (the wide and the small cut of `atelier-nc.webp`, for the card on the map) and `share.jpg` (1200 × 630, cut from `hero.webp`, the picture of a shared link).
+**To replace one with the shop's own photo:** keep the file name under `public/service/images/`, then delete its line from `public/service/credits.js`. The licences ask for the author on the page, and the footer lists what is in that file. Two photos have other files to replace with them: `atelier-nc-mic.webp` (the small cut of `atelier-nc.webp`, for the card on a phone) and `share.jpg` (1200 × 630, cut from `hero.webp`, the picture of a shared link).
 
 `atelier-nc.webp` is a real photo of another workshop with the NC Motors logo set on its wall as raised letters (owner, 26 Dec 2026). The logo is at its left, so every cut keeps the left side.
 
 | File | Where | Photo | Author | Licence |
 | --- | --- | --- | --- | --- |
 | [hero.webp](../public/service/images/hero.webp) | `share.jpg`, the picture of a shared link | [Young mechanic with laptop doing car diagnostic at automobile repair shop close](https://commons.wikimedia.org/wiki/File:Young_mechanic_with_laptop_doing_car_diagnostic_at_automobile_repair_shop_close.jpg) | Shixart1985 | CC BY 2.0 |
-| [atelier-nc.webp](../public/service/images/atelier-nc.webp) | home, the card on the map and "Vezi cum lucrăm" | [Silver car on hydraulic lift](https://unsplash.com/photos/silver-car-on-hydraulic-lift-PwI7BA_J06k) | SL Autowerkes | Unsplash License |
+| [atelier-nc.webp](../public/service/images/atelier-nc.webp) | home, the first screen of a large window, the card on a phone and "Vezi cum lucrăm" | [Silver car on hydraulic lift](https://unsplash.com/photos/silver-car-on-hydraulic-lift-PwI7BA_J06k) | SL Autowerkes | Unsplash License |
 | [interior.webp](../public/service/images/interior.webp) | Despre noi | [Mechanic stands beside a red car inside an automotive repair workshop](https://commons.wikimedia.org/wiki/File:Mechanic_stands_beside_a_red_car_inside_an_automotive_repair_workshop.jpg) | Shixart1985 | CC BY 2.0 |
 | [scule.webp](../public/service/images/scule.webp) | Despre noi, and services with no photo of their own | [Mechanic searches a tool chest in an auto repair shop during the workday](https://commons.wikimedia.org/wiki/File:Mechanic_searches_a_tool_chest_in_an_auto_repair_shop_during_the_workday.jpg) | Shixart1985 | CC BY 2.0 |
 | [chei.webp](../public/service/images/chei.webp) | phone login and "Cererea a fost trimisă" | [Man holding car keys in front of a car](https://commons.wikimedia.org/wiki/File:Man_holding_car_keys_in_front_of_a_car.jpg) | Shixart1985 | CC BY 2.0 |

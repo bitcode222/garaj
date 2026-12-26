@@ -155,7 +155,7 @@ Reminder → booking conversion · estimate approval rate · average ticket · l
 
 | Collection | Key fields |
 |---|---|
-| `settings` (singleton) | shop {name, legalName, cui, regCom, address, city, county, phone, email, iban, bank, logo}, invoicing {series, nextNumber, vatPayer, vatRate, dueDays, notes}, laborRate, partsMarkup, hours {open, close, days}, appearance {theme, clock24}, calendar prefs |
+| `settings` (singleton) | shop {name, legalName, cui, regCom, address, city, county, phone, email, iban, bank, logo}, invoicing {series, nextNumber, vatPayer, vatRate, dueDays, notes}, laborRate, partsMarkup, hours {open, close, days, week[] (days with other hours), special[] (dates with their own, or closed)}, appearance {theme, clock24}, calendar prefs |
 | `customers` | type (person / company), name, phone, email, cui, regCom, address, notes, marketingConsent, createdAt |
 | `vehicles` | customerId, plate, vin, make, model, year, engine, fuel, color, mileage[] {date, km, source}, itpExpiry, rcaExpiry, serviceIntervalKm, serviceIntervalMonths, lastServiceDate, lastServiceKm |
 | `staff` | name, role, color, active |

@@ -17,6 +17,7 @@ import { canReschedule } from "@/domain/appointment";
 import { boardClashes } from "@/domain/board-clashes";
 import { moveProblem } from "@/domain/board-move";
 import { addDaysISO, dayOfInstant, diffDaysISO, parseISODate } from "@/domain/dates";
+import { hoursOn, isOpenDay, longestHours } from "@/domain/shop-hours";
 import { assignToLane, reorderTeam, saveBay, saveStaff, setWorkEntrySpan } from "@/lib/store/actions";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,7 @@ const EDGE_STEP = 24; // px per drag event
 const EDGE = 4; // days from an end of the rail at which it grows
 const DAY = 24 * 60;
 const FOLD = 34; // px: a closed day folded to a strip
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const ANY_HOURS = { open: "08:00", close: "18:00", days: [0, 1, 2, 3, 4, 5, 6] };
 const LAST = DAY - SNAP; // a card ends by 23:45, so it never spills a sliver into the next day
 const minuteOf = (iso) => {
 	const d = new Date(iso);
@@ -153,8 +154,15 @@ function DayLanes({ rail, by, rows, day, setDay, inView, perView, today, appoint
 	const reschedule = onReschedule ?? ownReschedule;
 	const [over, setOver] = useState(null); // the lane a card or a row is dragged over
 	const [fresh, setFresh] = useState(null); // a row just added: its name opens as a field
-	const opens = Math.floor(toMinutes(settings.hours?.open ?? "08:00") / 60) * 60;
-	const closes = Math.min(DAY, Math.max(opens + 60, Math.ceil(toMinutes(settings.hours?.close ?? "18:00") / 60) * 60));
+	const shopHours = settings.hours ?? ANY_HOURS;
+	// The board is as long as the shop's longest day; each day is shaded outside its own hours.
+	const widest = longestHours(shopHours, today);
+	const opens = Math.floor(toMinutes(widest.open) / 60) * 60;
+	const closes = Math.min(DAY, Math.max(opens + 60, Math.ceil(toMinutes(widest.close) / 60) * 60));
+	const minutesOn = (d) => {
+		const own = hoursOn(d, shopHours);
+		return own && [Math.floor(toMinutes(own.open) / 60) * 60, Math.ceil(toMinutes(own.close) / 60) * 60];
+	};
 	const week = perView === 7;
 	// One day in view runs the whole 24 hours and rests on the opening hours; the week keeps to the opening hours, or its
 	// cards would be too narrow to read.
@@ -163,8 +171,11 @@ function DayLanes({ rail, by, rows, day, setDay, inView, perView, today, appoint
 	const total = to - from;
 	const home = week ? 0 : opens / DAY; // where a day's view rests, as a part of the day
 	const stretchBy = week ? 1 : DAY / (closes - opens); // how many views wide a day is
-	const openDays = settings.hours?.days ?? ALL_DAYS;
-	const offHours = (d) => (openDays.includes(parseISODate(d).getDay()) ? [[from, opens], [closes, to]].filter(([a, b]) => b > a) : [[from, to]]);
+	const openDays = shopHours.days;
+	const offHours = (d) => {
+		const own = minutesOn(d);
+		return own ? [[from, own[0]], [own[1], to]].filter(([a, b]) => b > a) : [[from, to]];
+	};
 	const tick = week ? 240 : 60; // an hour mark every so many minutes
 	const hours = [];
 	for (let m = from; m < to || (week && m === to); m += tick) hours.push(m);
@@ -174,15 +185,21 @@ function DayLanes({ rail, by, rows, day, setDay, inView, perView, today, appoint
 	const lanes = useMemo(() => rangeLanes({ days, by, rows, appointments, workOrders, now: nowISO }), [days, by, rows, appointments, workOrders, nowISO]);
 	const named = lanes.filter((lane) => lane.id);
 	const busy = useMemo(() => new Set(lanes.flatMap((lane) => Object.entries(lane.days).filter(([, blocks]) => blocks.length).map(([d]) => d))), [lanes]);
-	const foldedOn = (d) => isFoldedDay(d, { openDays, today, busy, unfolded });
+	const foldedOn = (d) => isFoldedDay(d, { openDays, hours: shopHours, today, busy, unfolded });
 	const closedInWeek = openDays.length ? 7 - new Set(openDays).size : 0;
 	// The week's open days share what the strips leave; one day is as wide as its working hours fill the view.
 	const dayPx = week ? Math.max(WEEK_DAY_MIN, (viewWidth - closedInWeek * FOLD) / Math.max(1, 7 - closedInWeek)) : Math.max(24 * HOUR_MIN, viewWidth * stretchBy);
-	const widths = useMemo(() => days.map((d) => (isFoldedDay(d, { openDays, today, busy, unfolded }) ? FOLD : dayPx)), [days, openDays, today, busy, unfolded, dayPx]);
+	const widths = useMemo(() => days.map((d) => (isFoldedDay(d, { openDays, hours: shopHours, today, busy, unfolded }) ? FOLD : dayPx)), [days, openDays, shopHours, today, busy, unfolded, dayPx]);
 	const offsets = useMemo(() => railOffsets(widths), [widths]);
 	// A row is as tall as the days in view need, so a busy day elsewhere doesn't leave it half empty.
 	const inViewDays = Array.from({ length: shown.count }, (_, i) => addDaysISO(shown.first, i));
-	const clashesByDay = useMemo(() => new Map(days.map((d) => [d, boardClashes({ lanes, day: d, from: opens, to: closes, now: nowISO, hours: settings.hours })])), [days, lanes, opens, closes, nowISO, settings.hours]);
+	const clashesByDay = useMemo(() => {
+		const clashesOn = (d) => {
+			const own = hoursOn(d, shopHours) ?? longestHours(shopHours, today);
+			return boardClashes({ lanes, day: d, from: Math.floor(toMinutes(own.open) / 60) * 60, to: Math.ceil(toMinutes(own.close) / 60) * 60, now: nowISO, hours: shopHours });
+		};
+		return new Map(days.map((d) => [d, clashesOn(d)]));
+	}, [days, lanes, nowISO, shopHours, today]);
 	const clashesInView = inViewDays.flatMap((d) => clashesByDay.get(d) ?? []);
 	const applyFix = (clash, option, fix) => {
 		const block = option.block;
@@ -389,8 +406,9 @@ function DayLanes({ rail, by, rows, day, setDay, inView, perView, today, appoint
 		const startISO = atMinute(on, start);
 		const endISO = new Date(Date.parse(startISO) + c.minutes * 60000).toISOString();
 		const problem = moved ? moveProblem(c.block, { start: startISO, end: endISO, now: new Date().toISOString() }) : null;
-		const closedDay = moved && !openDays.includes(parseISODate(on).getDay());
-		const afterHours = moved && !closedDay && (start < opens || start + c.minutes > closes);
+		const closedDay = moved && !isOpenDay(on, shopHours);
+		const own = minutesOn(on);
+		const afterHours = moved && !closedDay && (start < own[0] || start + c.minutes > own[1]);
 		return { lane: lane.id ?? "loose", day: on, start, minutes: c.minutes, moved, problem, closedDay, afterHours, startISO, endISO };
 	};
 	// A job's logged work to a new time (and maybe a new row): both or neither, with one undo; the job's log has it all.
@@ -581,7 +599,7 @@ function DayLanes({ rail, by, rows, day, setDay, inView, perView, today, appoint
 							))}
 							<span className={cn("sticky left-[132px] z-10 inline-flex items-center gap-1 px-1.5 pt-1 text-[11.5px] font-semibold", d !== today && "text-muted-foreground")}>
 									{sentence(fmtDate(d, "EEE, d MMM"))}
-									{unfolded.has(d) && !busy.has(d) && d !== today && openDays.length > 0 && !openDays.includes(parseISODate(d).getDay()) && (
+									{unfolded.has(d) && !busy.has(d) && d !== today && openDays.length > 0 && !isOpenDay(d, shopHours) && (
 										<button type="button" onClick={() => fold(d)} aria-label={`Restrânge ${fmtDate(d, "EEEE, d MMMM")}`} title="Restrânge ziua" className="flex size-4 items-center justify-center rounded-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 											<ChevronsRightLeft className="size-3" aria-hidden />
 										</button>

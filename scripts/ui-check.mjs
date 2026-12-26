@@ -1273,10 +1273,43 @@ async function checkSidebar(page, url) {
 			expect(there === now.numbers[word], `${word}: the sidebar says ${now.numbers[word]}, its page ${there}`);
 		}
 	});
-	await fresh("the shop says until when it is open; its menu has its settings, the demo data and the theme", "", async () => {
+	await fresh("the whole logo, plain on a light page, with a white border on a dark one; Program beside it", "", async () => {
+		const read = (theme) =>
+			page.eval(`(() => {
+				document.documentElement.classList.toggle("dark", ${theme === "dark"});
+				const logo = document.querySelector('${SIDE} svg[aria-label="NC Motors"]');
+				const hours = document.querySelector('${SIDE} button[aria-haspopup="dialog"]');
+				const [mark, box, side] = [logo, hours, document.querySelector('${SIDE}')].map((el) => el.getBoundingClientRect());
+				const first = document.querySelector('${SIDE} nav a');
+				return { width: mark.width, left: mark.left, first: first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft), over: box.right - side.right, border: getComputedStyle(logo.querySelector("path")).stroke, words: hours.innerText, dot: getComputedStyle(hours.querySelector("[aria-hidden]")).backgroundColor };
+			})()`);
+		const light = await read("light");
+		expect(light.border === "none" && light.width === 56 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
+		expect(light.over <= 0 && light.words === "Program\n08:00–18:00" && light.dot === "rgb(22, 163, 74)", `the hours beside it, green at 11:20: ${JSON.stringify(light)}`);
+		const dark = await read("dark");
+		expect(dark.border === "rgb(255, 255, 255)", `on a dark page its border is ${dark.border}`);
+		const tab = await page.eval(`(async () => { const link = document.querySelector('link[rel="icon"]'); return link && (await (await fetch(link.href)).text()).slice(0, 4); })()`);
+		expect(tab === "<svg", `the icon of the browser's tab: ${tab}`);
+	});
+	await fresh("Program: today's date, closed for today only, and back", "", async () => {
+		const hours = q(`${SIDE} button[aria-haspopup="dialog"]`);
+		const inside = (find) => q(`[data-slot=popover-content] ${find}`);
+		const says = (text, dot) => page.waitFor(`(() => { const b = document.querySelector('${SIDE} button[aria-haspopup="dialog"]'); return b.innerText === ${JSON.stringify(text)} && getComputedStyle(b.querySelector("[aria-hidden]")).backgroundColor === "${dot}"; })()`, text);
+		await page.click(hours, "Program");
+		await page.waitFor(`/^Marți, \\d+ [a-z]+ \\d{4}/.test(document.querySelector("[data-slot=popover-content]")?.innerText ?? "")`, "today's date");
+		await page.click(inside('[role="tab"]:nth-child(1)'), "Doar azi");
+		await page.click(inside('[role="switch"]'), "Închis toată ziua");
+		await page.click(inside('button[type="submit"]'), "Salvează");
+		await says("Program\nÎnchis azi", "rgb(255, 59, 48)");
+		await sleep(300);
+		await page.click(hours, "Program again");
+		await page.waitFor(`document.querySelector("[data-slot=popover-content]")?.innerText.includes("Revino la programul obișnuit")`, "the way back");
+		await page.click(inside('button.underline'), "Revino la programul obișnuit");
+		await says("Program\n08:00–18:00", "rgb(22, 163, 74)");
+	});
+
+	await fresh("the logo opens the shop's menu: its settings, the demo data and the theme", "", async () => {
 		const shop = q(`${SIDE} button[aria-haspopup="menu"]`);
-		const line = await page.eval(`${shop}.textContent`);
-		expect(line.endsWith("Deschis până la 18:00"), `on a Tuesday at 11:20 it reads "${line}"`);
 		await page.click(shop, "the shop");
 		const items = (await page.eval(`[...document.querySelectorAll("[role=menuitem], [role=menuitemradio]")].map((el) => el.textContent.trim())`)).join(", ");
 		expect(items === "Setările service-ului, Date demo, Automată, Luminoasă, Întunecată, Limbajul de design", `its menu has: ${items}`);
@@ -2246,17 +2279,12 @@ async function checkStorefront(page, url) {
 			await page.eval(`sessionStorage.clear(); document.documentElement.style.scrollBehavior = "auto"`); // a click must find its target where it is
 			await run();
 		});
-	await fresh("the first screen: the shop on the map, its card, and the way to book", async () => {
+	await fresh("the first screen: the workshop's photo, the card with its small map, and the way to book", async () => {
 		const first = await page.eval(`(() => {
 			const inside = (el, r = el.getBoundingClientRect()) => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
-			return { titles: document.querySelectorAll("#home h1").length, card: inside(document.querySelector(".tip")), book: inside(document.querySelector(".town .foot .hot")), over: document.documentElement.scrollWidth - innerWidth };
+			return { titles: document.querySelectorAll("#home h1").length, card: inside(document.querySelector(".tip")), map: inside(document.querySelector(".mini")), photo: document.querySelector(".wide").naturalWidth > 1000, book: inside(document.querySelector(".town .foot .hot")), over: document.documentElement.scrollWidth - innerWidth };
 		})()`);
-		expect(first.titles === 1 && first.card && first.book && first.over <= 0, JSON.stringify(first));
-		await sleep(1600); // the pin drops onto the map
-		await page.click(q(".pin"), "the pin");
-		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "hidden"`, "the card closed");
-		await page.click(q(".pin"), "the pin again");
-		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "visible"`, "the card open");
+		expect(first.titles === 1 && first.card && first.map && first.photo && first.book && first.over <= 0, JSON.stringify(first));
 		await page.click(q(".tip .hot"), "Programează");
 		await page.waitFor(`location.hash === "#/programare" && document.querySelector("#main h1")`, "the booking");
 	});
@@ -2281,6 +2309,12 @@ async function checkStorefront(page, url) {
 		await page.resize(430, 932);
 		await sleep(400);
 		const phone = await page.eval(`(() => { const r = document.querySelector(".town .foot .hot").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, inView: r.top > 0 && r.bottom <= innerHeight, high: r.height }; })()`);
+		await page.eval(`document.querySelector(".chart").scrollIntoView({ block: "end" })`);
+		await sleep(1600); // the pin drops onto the map
+		await page.click(q("button.pin"), "the pin");
+		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "hidden"`, "the card closed");
+		await page.click(q("button.pin"), "the pin again");
+		await page.waitFor(`getComputedStyle(document.querySelector(".tip")).visibility === "visible"`, "the card open");
 		await page.resize(1440, 900);
 		expect(phone.over <= 0 && phone.inView && phone.high >= 44, JSON.stringify(phone));
 	});

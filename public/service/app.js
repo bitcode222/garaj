@@ -1,10 +1,10 @@
 // The public storefront (docs/STOREFRONT.md): the shop's public pages, booking and the customer's account, hash-routed
 // over the Worker's API.
 
-import { caption, DAY_NAMES, featured, kindOf, normalize, openingText, photo } from "./catalog.js";
+import { caption, DAY_NAMES, featured, hoursOn, kindOf, normalize, openingText, photo } from "./catalog.js";
 import { CREDITS, LICENCES } from "./credits.js";
 import { bookLabel, homeHtml, homeView, questions } from "./home.js";
-import { addButton, addressText, callLink, capital, esc, facts, fmt, go, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shot, span, svg, time, ZONE } from "./parts.js";
+import { addButton, addressText, callLink, capital, esc, facts, fmt, go, hoursRows, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shopToday, shot, span, svg, time, ZONE } from "./parts.js";
 import { pageTitle } from "./seo.js";
 
 const DRAFT_KEY = "garaj.service.draft";
@@ -117,13 +117,16 @@ function updateHours() {
 	const { hours } = state.profile ?? {};
 	if (!hours) return;
 	const now = new Date();
+	const day = shopToday();
 	const today = DAY_NAMES.indexOf(fmt(now, { weekday: "long" }));
-	const { open, text } = openingText(hours, today, time(now));
+	const { open, text } = openingText(hours, day, time(now));
+	const own = hoursOn(day, hours);
+	for (const li of $$("[data-weekday]")) li.classList.toggle("today", Number(li.dataset.weekday) === today);
 	const program = $("#program");
 	program.hidden = false;
 	program.classList.toggle("open", open);
 	program.title = text;
-	program.lastElementChild.innerHTML = `${hours.days.includes(today) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis azi"}<i>, ${open ? "deschis" : "închis"} acum</i>`;
+	program.lastElementChild.innerHTML = `${own ? `${esc(own.open)}–${esc(own.close)}` : "Închis azi"}<i>, ${open ? "deschis" : "închis"} acum</i>`;
 	for (const el of $$(".status")) {
 		el.classList.toggle("open", open);
 		el.textContent = open ? "Deschis acum" : "Închis acum";
@@ -241,7 +244,8 @@ const shopDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).fo
 
 /** The first hour of a day by the shop's schedule: all there is in the preview, which has no Worker to ask. */
 function scheduleHour(day, length) {
-	const { open, close } = state.profile.hours;
+	const { open, close } = hoursOn(day, state.profile.hours) ?? {};
+	if (!open) return null;
 	const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 	const noon = Date.parse(`${day}T12:00:00Z`);
 	const zone = Date.parse(`${day}T${time(noon)}:00Z`) - noon;
@@ -308,9 +312,8 @@ function renderAbout() {
 function renderContact() {
 	const { shop, hours } = state.profile;
 	const address = addressText(shop);
-	const today = DAY_NAMES.indexOf(fmt(new Date(), { weekday: "long" }));
 	main.innerHTML = `<div class="plain-top"><h1 tabindex="-1">Hai pe la noi</h1><div class="row" style="margin-top:26px">${shop.phone ? callLink(shop.phone, "btn hot") : ""}${address ? `<a class="btn" href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">Deschide harta</a>` : ""}</div></div>
-		<div class="cols"><section><h2>Program</h2><ul class="hours">${[1, 2, 3, 4, 5, 6, 0].map((day) => `<li class="${day === today ? "today" : ""}"><span>${capital(DAY_NAMES[day])}</span><span>${hours.days.includes(day) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis"}</span></li>`).join("")}</ul></section>
+		<div class="cols"><section><h2>Program</h2><ul class="hours">${hoursRows(hours)}</ul></section>
 		<section><h2>${esc(address || shop.name || "Atelierul")}</h2>${shot("itp", "Mașină roșie pe elevator, în atelier")}</section></div>
 		<h2 class="big">Întrebări frecvente</h2><div class="faq">${questions(homeNow()).map(([question, answer]) => `<details><summary>${question}${MORE}</summary><p>${answer}</p></details>`).join("")}</div>`;
 }
@@ -356,12 +359,11 @@ function renderPreviewStop() {
 }
 
 function nextDays() {
-	const open = state.profile.hours.days;
 	const [year, month, date] = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date()).split("-").map(Number);
 	return Array.from({ length: 61 }, (_, i) => {
 		const at = new Date(Date.UTC(year, month - 1, date + i, 12));
 		const text = (options) => new Intl.DateTimeFormat("ro-RO", { timeZone: "UTC", ...options }).format(at);
-		return { day: at.toISOString().slice(0, 10), near: ["azi", "mâine"][i], weekday: text({ weekday: "short" }).replace(".", ""), date: at.getUTCDate(), month: text({ month: "short" }).replace(".", ""), label: text({ weekday: "long", day: "numeric", month: "long" }), open: open.includes(at.getUTCDay()) };
+		return { day: at.toISOString().slice(0, 10), near: ["azi", "mâine"][i], weekday: text({ weekday: "short" }).replace(".", ""), date: at.getUTCDate(), month: text({ month: "short" }).replace(".", ""), label: text({ weekday: "long", day: "numeric", month: "long" }), open: hoursOn(at.toISOString().slice(0, 10), state.profile.hours) !== null };
 	});
 }
 

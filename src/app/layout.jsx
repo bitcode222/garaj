@@ -29,8 +29,13 @@ export const metadata = {
 	description: "Programări, lucrări, facturi și clienți — tot service-ul auto într-un singur loc.",
 	applicationName: "Garaj",
 	appleWebApp: { capable: true, title: "Garaj", statusBarStyle: "default" },
-	// The home-screen icon on an iPhone: the orange G in glass (owner, 15 Dec 2026), as the iPhone app's.
-	icons: { apple: "/apple-touch-icon.png" },
+	icons: {
+		// The browser's tab: the shop's logo (src/app/icon.svg). Said here, because Next.js links no icon file by itself once
+		// `icons` is set. Not under 768 px: the phone stays as it is (docs/PHONE-LATER.md).
+		icon: [{ url: "/icon.svg", type: "image/svg+xml", media: "(min-width: 768px)" }],
+		// The home-screen icon on an iPhone: the orange G in glass (owner, 15 Dec 2026), as the iPhone app's.
+		apple: "/apple-touch-icon.png",
+	},
 	formatDetection: { telephone: false, email: false, address: false },
 };
 

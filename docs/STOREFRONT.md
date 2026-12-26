@@ -28,7 +28,7 @@ The shop edits the page in its app, at **Pagina publică** (`/storefront/`, from
 
 - **Texts:** a title, a description, up to four highlights and an optional "Despre noi" (`settings.storefront`). They are limited and cleaned by `src/domain/storefront.js`, and the Worker cleans them again with the same rules.
 - **Services:** each one can be shown or hidden (`public`), and prices can be hidden altogether. Prices and durations come from Catalog.
-- **Contact:** name, phone, city and address, the same ones as on invoices. Opening hours stay in Setări → Program.
+- **Contact:** name, phone, city and address, the same ones as on invoices. Opening hours stay in Setări → Program: each day's own hours and the special days reach the page, the free hours and the search engines' data.
 
 Changes save as you type and reach the Worker on the next sync (live socket, or at most 30 s).
 
@@ -58,10 +58,10 @@ One `index.html`, hash-routed by `public/service/app.js`. Light pages with large
 
 ### The home page
 
-Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, big photos), made light, with a map as its first screen. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
+Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, big photos), made light. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
 
-- **Order:** the shop on the map of its town; the services by name; "Vezi cum lucrăm" in a dark panel with the reviews; how a visit goes; two kinds of work as pictures; the phone number in the dark footer.
-- **First screen:** the pin opens and closes the shop's card: photo, address, open or closed, stars, the next free hour, "Programează" and "Direcții" (Google Maps). Under the map: "Programează acum" and the phone number, both on the first screen of a phone.
+- **Order:** the first screen; the services by name; "Vezi cum lucrăm" in a dark panel with the reviews; how a visit goes; two kinds of work as pictures; the phone number in the dark footer.
+- **First screen** (owner, 27 Dec 2026; picked from four), two looks of one text in `town`, `home.js`. **From 821 px up:** the workshop's photo with the logo on its wall, the title on it, and the shop's card with a small map; under them "Programează acum" and the phone number. **Up to 820 px:** the title and the two buttons, then the shop on the map of its town, a little darker than the drawing and with no white over it; the pin opens and closes the card. The card says the address, open or closed, stars and the next free hour, and has "Programează" and "Direcții" (Google Maps).
 - **The next free hour** (`findNextHour` in `app.js`) is the first one where the shop's shortest service fits, from the same `/slots` as the booking. With none in the next five open days the line is not shown.
 - **Reviews** (`public/service/reviews.js`): the ones there now are samples. **They are shown only in a preview, marked "exemplu"; the published page leaves out both the stars and the reviews until the file has real ones and says `sample: false`** (a test holds this). One review at a time, by arrows or by swiping.
 - **The shop's own words** (Pagina publică): a title of its own is shown smaller, as a sentence; its highlights stand in the dark panel and on Despre noi.
