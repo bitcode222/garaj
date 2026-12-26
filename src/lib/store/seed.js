@@ -28,8 +28,8 @@ const MARKUP = 35;
 const SETTINGS = {
 	...DEFAULT_SETTINGS,
 	shop: {
-		name: "Garaj Auto Pro",
-		legalName: "Garaj Auto Pro SRL",
+		name: "NC Motors",
+		legalName: "NC Motors SRL",
 		cui: "RO12345674",
 		regCom: "J40/1234/2019",
 		address: "Str. Mecanicilor 12",

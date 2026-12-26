@@ -1,7 +1,7 @@
 // The small pieces the storefront's files share: words, money, times, links and icons. No DOM and nothing that runs on
 // import, so the Worker uses them too (home.js, seo.js).
 
-import { daysText, photo } from "./catalog.js";
+import { DAY_NAMES, daysText, photo, specialSoon, weekdayHours } from "./catalog.js";
 
 export const ZONE = "Europe/Bucharest";
 export const MAX_SERVICES = 6;
@@ -23,7 +23,25 @@ export const PLUS = svg('<path class="off" d="M12 5v14M5 12h14"/><path class="on
 export const MORE = svg('<path d="M12 5v14M5 12h14"/>');
 
 export const imagePath = (name) => `/service/images/${name}.webp`;
-export const hoursText = (hours) => daysText(hours.days) + (hours.days.length ? `, ${hours.open}–${hours.close}` : "");
+/** "Luni – vineri, 08:00–18:00; sâmbătă, 08:00–14:00": the days with the same hours together. */
+export function hoursText(hours) {
+	const groups = new Map();
+	for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+		const own = weekdayHours(day, hours);
+		if (own) groups.set(`${own.open}–${own.close}`, [...(groups.get(`${own.open}–${own.close}`) ?? []), day]);
+	}
+	return capital([...groups].map(([text, days]) => `${daysText(days).toLowerCase()}, ${text}`).join("; ")) || daysText([]);
+}
+/** The week's hours as list rows, then the special days near (a day off, a holiday). `today`: "YYYY-MM-DD" in the shop's zone. */
+export function hoursRows(hours, today = shopToday()) {
+	const row = (own) => (own?.open ? `${esc(own.open)}–${esc(own.close)}` : "Închis");
+	const date = (day) => fmt(`${day}T12:00:00Z`, { day: "numeric", month: "short" }).replace(".", "");
+	const week = [1, 2, 3, 4, 5, 6, 0].map((day) => `<li data-weekday="${day}"><span>${capital(DAY_NAMES[day])}</span><span>${row(weekdayHours(day, hours))}</span></li>`);
+	const special = specialSoon(hours, today).map((item) => `<li><span>${esc([item.from === item.to ? date(item.from) : `${date(item.from)} – ${date(item.to)}`, item.name].filter(Boolean).join(", "))}</span><span>${row(item)}</span></li>`);
+	return [...week, ...special].join("");
+}
+/** The date in the shop's town. */
+export const shopToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 export const addressText = ({ address, city }) => [address, city].filter(Boolean).join(", ");
 export const mapsLink = (address) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
 export const facts = (service) => `${span(service.minutes)}${service.priceFrom ? `, de la ${lei(service.priceFrom)}` : ""}`;

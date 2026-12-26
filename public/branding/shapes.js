@@ -103,7 +103,7 @@ export const ART = {
 	logo: {
 		crop: "646 -40 360 360",
 		draw: (logo) => {
-			const mark = logoSvg(logo, "mark", "silver");
+			const mark = logoSvg(logo, "mark", "black");
 			const w = 330;
 			const h = (w * mark.h) / mark.w;
 			return mark.src.replace("<svg ", `<svg x="${826 - w / 2}" y="${140 - h / 2}" width="${w}" height="${h}" `);

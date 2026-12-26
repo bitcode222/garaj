@@ -3,11 +3,23 @@
 // uses the title. All of it comes from homeView (home.js), so only what the page also shows is said here: no online booking
 // on a host that has none, no prices the shop hides.
 
-import { featured, kindOf } from "./catalog.js";
+import { featured, kindOf, specialSoon, weekdayHours } from "./catalog.js";
 import { shownServices } from "./home.js";
-import { addressText, esc, lei, mapsLink } from "./parts.js";
+import { addressText, esc, lei, mapsLink, shopToday } from "./parts.js";
 
 const DESCRIPTION_MAX = 158;
+/** The week's hours, the days with the same ones together, then the special days (closed: 00:00 to 00:00, as Google asks). */
+function openingSpec(hours) {
+	const groups = new Map();
+	for (const day of hours.days) {
+		const { open, close } = weekdayHours(day, hours);
+		groups.set(`${open}|${close}`, [...(groups.get(`${open}|${close}`) ?? []), WEEK[day]]);
+	}
+	return [
+		...[...groups].map(([times, dayOfWeek]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek, opens: times.split("|")[0], closes: times.split("|")[1] })),
+		...specialSoon(hours, shopToday()).map(({ from, to, open = "00:00", close = "00:00" }) => ({ "@type": "OpeningHoursSpecification", validFrom: from, validThrough: to, opens: open, closes: close })),
+	];
+}
 const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const place = ({ city }) => (city ? `Service auto în ${city}` : "Service auto");
@@ -42,13 +54,14 @@ export function structuredData({ shop, hours, services, offline, prices }, url) 
 		"@id": `${url}#service`,
 		name: shop.name || "Service auto",
 		url,
+		logo: `${url}brand/logo.svg`,
 		...(shop.phone && { telephone: shop.phone }),
 		...(prices && { priceRange: `de la ${lei(Math.min(...services.map((service) => service.priceFrom).filter(Boolean)))}` }),
 		...(address && {
 			address: { "@type": "PostalAddress", ...(shop.address && { streetAddress: shop.address }), ...(shop.city && { addressLocality: shop.city }), addressCountry: "RO" },
 			hasMap: mapsLink(address),
 		}),
-		...(hours.days.length && { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: hours.days.map((day) => WEEK[day]), opens: hours.open, closes: hours.close }] }),
+		...(hours.days.length && { openingHoursSpecification: openingSpec(hours) }),
 		...(offers.length && { hasOfferCatalog: { "@type": "OfferCatalog", name: "Servicii auto", itemListElement: offers } }),
 		...(!offline && services.length && { potentialAction: { "@type": "ReserveAction", name: "Programare online", target: `${url}#rezervare` } }),
 	};

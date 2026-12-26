@@ -3,6 +3,7 @@ import { DomainError } from "./errors.js";
 import { uid } from "./ids.js";
 import { computeTotals } from "./lines.js";
 import { formatMoney } from "./money.js";
+import { hoursText } from "./shop-hours.js";
 import { SHOP_FIELDS } from "./operations.js";
 import { greetingName } from "./customer.js";
 import { formatPlate, vehicleName } from "./vehicle.js";
@@ -178,5 +179,5 @@ export function estimateMessage({ order, customer, vehicle, settings }) {
 /** "The car is ready" for WhatsApp / SMS: the car, its plate, when it can be picked up. */
 export function readyMessage({ customer, vehicle, settings }) {
 	const car = [vehicleName(vehicle), vehicle?.plate ? `(${formatPlate(vehicle.plate)})` : null].filter(Boolean).join(" ") || "Mașina";
-	return [`Bună ziua${customer ? `, ${greetingName(customer)}` : ""}! ${car} este gata de ridicare.`, `Program: ${settings.hours.open}–${settings.hours.close}.`, settings.shop.name].join(" ");
+	return [`Bună ziua${customer ? `, ${greetingName(customer)}` : ""}! ${car} este gata de ridicare.`, `Program: ${hoursText(settings.hours)}.`, settings.shop.name].join(" ");
 }

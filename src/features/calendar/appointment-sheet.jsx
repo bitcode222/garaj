@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { findConflicts } from "@/domain/appointment";
 import { combineDateTime, dayOfInstant, minutesBetween, pad2, todayISO } from "@/domain/dates";
+import { hoursOn } from "@/domain/shop-hours";
 import { operationsEstimate } from "@/domain/lines";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { createAppointment, deleteAppointment, resolveOperations, saveAppointment } from "@/lib/store/actions";
@@ -32,8 +33,9 @@ const durationLabel = (m) => (m === 480 ? "Toată ziua (8 h)" : m < 60 ? `${m} m
 function nextSlot(settings) {
 	const now = new Date();
 	const minutes = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30;
-	const [openH] = settings.hours.open.split(":").map(Number);
-	const [closeH] = settings.hours.close.split(":").map(Number);
+	const own = hoursOn(todayISO(now), settings.hours) ?? settings.hours;
+	const [openH] = own.open.split(":").map(Number);
+	const [closeH] = own.close.split(":").map(Number);
 	const clamped = Math.min(Math.max(minutes, openH * 60), (closeH - 1) * 60);
 	return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
 }

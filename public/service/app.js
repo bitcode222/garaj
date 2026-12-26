@@ -1,11 +1,11 @@
 // The public storefront (docs/STOREFRONT.md): the shop's public pages, booking and the customer's account, hash-routed
 // over the Worker's API.
 
-import { caption, DAY_NAMES, featured, kindOf, normalize, openingText, photo } from "./catalog.js";
+import { caption, DAY_NAMES, hoursOn, kindOf, normalize, openingText, photo } from "./catalog.js";
 import { CREDITS, LICENCES } from "./credits.js";
-import { bookLabel, homeHtml, homeView, pick, questions } from "./home.js";
+import { bookLabel, homeHtml, homeView, NO_SERVICE, questions } from "./home.js";
 import { phoneHomeHtml, scrollPhoneHome, watchPhoneHome } from "./home-phone.js";
-import { addButton, addressText, ARROW, callLink, capital, esc, facts, fmt, go, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shot, span, svg, time, ZONE } from "./parts.js";
+import { addButton, addressText, ARROW, callLink, capital, esc, facts, fmt, go, hoursRows, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shopToday, shot, span, svg, time, ZONE } from "./parts.js";
 import { pageTitle } from "./seo.js";
 
 const DRAFT_KEY = "garaj.service.draft";
@@ -120,9 +120,16 @@ function updateHours() {
 	const { hours } = state.profile ?? {};
 	if (!hours) return;
 	const now = new Date();
+	const day = shopToday();
 	const today = DAY_NAMES.indexOf(fmt(now, { weekday: "long" }));
-	const { open, text } = openingText(hours, today, time(now));
+	const { open, text } = openingText(hours, day, time(now));
+	const own = hoursOn(day, hours);
 	for (const li of $$("[data-weekday]")) li.classList.toggle("today", Number(li.dataset.weekday) === today);
+	const program = $("#program");
+	program.hidden = false;
+	program.classList.toggle("open", open);
+	program.title = text;
+	program.lastElementChild.innerHTML = `${own ? `${esc(own.open)}–${esc(own.close)}` : "Închis azi"}<i>, ${open ? "deschis" : "închis"} acum</i>`;
 	for (const el of $$(".status")) {
 		el.classList.toggle("open", open);
 		el.textContent = "until" in el.dataset ? text : open ? "Deschis acum" : "Închis acum";
@@ -132,7 +139,7 @@ if (!EMBED) setInterval(updateHours, 60000);
 
 const loginOffline = () => !state.preview && !state.me?.customer && state.profile.loginAvailable === false;
 const homeNow = () => homeView(state.profile, { offline: loginOffline() });
-/** The home page with the booking card on it. */
+/** The home page with the booking bar on it. */
 const onNewHome = () => state.view === "home" && !PHONE.matches;
 
 // ── picking services, from any page ──────────────────────────────────────────
@@ -174,7 +181,7 @@ function togglePick(id) {
 document.addEventListener("click", (event) => {
 	const button = event.target.closest("[data-pick]");
 	if (!button || !state.profile) return;
-	// "Programează" beside a service on the home page: its hours are in the card.
+	// "Programează" beside a service on the home page: its hours are in the bar.
 	if (togglePick(button.dataset.pick) && button.classList.contains("add")) toCard();
 });
 for (const type of ["pointerover", "focusin"]) {
@@ -209,7 +216,7 @@ function renderHome() {
 	watchCard.disconnect();
 	if (phone) watchPhoneHome();
 	else {
-		if ($("#book-days")) watchCard.observe($("#rezervare"));
+		if ($("#book-service")) watchCard.observe($("#rezervare"));
 		// On the first screen until the observer says otherwise, so the tray does not blink.
 		card.seen = true;
 		loadCard();
@@ -236,12 +243,13 @@ function onScroll() {
 addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);
 
-// ── home: the booking card. The same draft and the same hours as the booking pages, on the first screen ──
+// ── home: the booking bar. The same draft and the same hours as the booking pages, on the first screen ──
 
-const CARD_DAYS = 7;
+/** A service is picked before its day: the first of these days with a free hour is chosen. */
+const LOOK_AHEAD = 7;
 // `byHand`: the visitor chose the day, so it stays even when it is full. `keep`: the hour chosen before another service
-// was added; it stays chosen when the longer visit still fits there. `seen`: the card is on the screen, so no tray.
-const card = { page: 0, run: 0, slots: null, loading: false, error: "", byHand: false, keep: null, seen: false };
+// was added; it stays chosen when the longer visit still fits there. `seen`: the bar is on the screen, so no tray.
+const card = { run: 0, slots: null, loading: false, error: "", byHand: false, keep: null, seen: false };
 const watchCard = new IntersectionObserver(([entry]) => {
 	card.seen = entry.isIntersecting;
 	paintPicks();
@@ -249,16 +257,16 @@ const watchCard = new IntersectionObserver(([entry]) => {
 
 function toCard(behavior = calm ? "instant" : "smooth") {
 	$("#rezervare").scrollIntoView({ behavior, block: "center" });
-	$("#book-title")?.focus({ preventScroll: true });
+	$(chosen().length ? "#book-hour" : "#book-service")?.focus({ preventScroll: true });
 }
 const continueText = () => `Continuă, ${shortDay(state.draft.start)}, ${time(state.draft.start)}`;
 const stepAfterCard = () => (!chosen().length ? "programare" : state.preview ? "programare/ora" : state.me?.customer ? "programare/verifica" : "programare/telefon");
 const openDays = () => nextDays().filter((day) => day.open);
 
-/** The hours of the shop's schedule: shown faded until a service is picked, and all there is in the preview, which has no
- *  Worker to ask (the card says so). */
+/** The hours of the shop's schedule: all there is in the preview, which has no Worker to ask (the bar says so). */
 function scheduleHours(day) {
-	const { open, close } = state.profile.hours;
+	const { open, close } = hoursOn(day, state.profile.hours) ?? {};
+	if (!open) return [];
 	const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 	const guess = Date.parse(`${day}T12:00:00Z`);
 	const zone = Date.parse(`${day}T${time(guess)}:00Z`) - guess;
@@ -270,7 +278,7 @@ function scheduleHours(day) {
 	return slots;
 }
 
-const hoursOn = async (day) => (state.preview || EMBED ? scheduleHours(day) : (await api(`/slots?day=${day}&services=${encodeURIComponent(state.draft.serviceIds.join(","))}`)).slots);
+const slotsOn = async (day) => (state.preview || EMBED ? scheduleHours(day) : (await api(`/slots?day=${day}&services=${encodeURIComponent(state.draft.serviceIds.join(","))}`)).slots);
 
 async function loadCard() {
 	const run = ++card.run;
@@ -283,8 +291,8 @@ async function loadCard() {
 	if (!card.loading) return;
 	try {
 		const from = days.findIndex((day) => day.day === draft.day);
-		for (const { day } of days.slice(from, from + (card.byHand ? 1 : CARD_DAYS))) {
-			const slots = await hoursOn(day);
+		for (const { day } of days.slice(from, from + (card.byHand ? 1 : LOOK_AHEAD))) {
+			const slots = await slotsOn(day);
 			if (run !== card.run) return;
 			Object.assign(draft, { day });
 			card.slots = slots;
@@ -299,65 +307,72 @@ async function loadCard() {
 		card.error = error.message;
 	}
 	card.loading = false;
-	card.page = Math.floor(days.findIndex((day) => day.day === draft.day) / CARD_DAYS);
 	saveDraft();
 	paintCard();
 }
 
 function paintCard() {
-	if (!$("#book-days")) return;
+	const services = $("#book-service");
+	if (!services) return;
 	const { draft } = state;
 	const list = chosen();
-	const days = openDays();
-	const lead = featured(state.profile.services);
-	$("#book-more").innerHTML = list.filter((service) => !lead.includes(service)).map((service) => pick(service, true)).join("");
-	$("#book-days").innerHTML = days.slice(card.page * CARD_DAYS, (card.page + 1) * CARD_DAYS).map((day) => `<button type="button" data-d="${day.day}" aria-pressed="${day.day === draft.day}" aria-label="${esc(day.label)}"><span>${esc(day.near ?? day.weekday)}</span><b>${day.date} ${esc(day.month)}</b></button>`).join("") || "<p>Nu sunt zile disponibile pentru programări.</p>";
-	$("#book-back").disabled = !card.page;
-	$("#book-on").disabled = (card.page + 1) * CARD_DAYS >= days.length;
-	const hours = $("#book-hours");
-	hours.classList.toggle("busy", card.loading);
-	hours.classList.toggle("soon", !list.length);
-	hours.innerHTML = !list.length ? (draft.day ? scheduleHours(draft.day).map((slot) => `<button type="button" tabindex="-1" aria-disabled="true">${time(slot.start)}</button>`).join("") : "")
-		: card.error ? `<p role="alert">${esc(card.error)} <button type="button" id="book-again">Încearcă din nou</button></p>`
-		: !card.slots ? "<p>Caut orele libere…</p>"
-		: !card.slots.length ? "<p>Nicio oră liberă în această zi. Încearcă altă zi.</p>"
-		: card.slots.map((slot) => `<button type="button" data-h="${slot.start}" aria-pressed="${slot.start === draft.start}">${time(slot.start)}</button>`).join("") + (state.preview && !EMBED ? "<p>Previzualizare: orele din program, fără programările din atelier.</p>" : "");
-	const [first, second] = $$("#rezervare .ask i");
-	first.classList.toggle("on", list.length > 0);
-	second.classList.toggle("on", Boolean(draft.start));
-	$("#book-sum").innerHTML = list.length
-		? `<b>${esc(list.length === 1 ? list[0].name : plural(list.length))}</b><span>${span(totalMinutes())}${priceFrom() ? `, de la ${lei(priceFrom())}` : ""}</span>`
-		: "Alege un serviciu, sau mai multe, ca să vezi orele libere.";
-	const button = $("#book-go");
-	button.disabled = list.length > 0 && !draft.start;
-	button.firstElementChild.textContent = !list.length ? (loginOffline() ? "Alege serviciile" : "Programează-te") : draft.start ? continueText() : "Alege ora";
+	// One service is changed in the bar; more of them are added in the list below or on the booking page.
+	services.innerHTML = (list.length > 1 ? `<option value="many">${plural(list.length)}</option>` : NO_SERVICE) + state.profile.services.map((service) => `<option value="${esc(service.id)}">${esc(service.name)}</option>`).join("");
+	services.value = list.length > 1 ? "many" : (list[0]?.id ?? "");
+	const days = $("#book-day");
+	days.innerHTML = openDays().map((day) => `<option value="${day.day}">${esc(day.near ? `${day.near}, ${day.date} ${day.month}` : day.label)}</option>`).join("") || '<option value>Nicio zi liberă</option>';
+	days.value = draft.day ?? "";
+	const hours = $("#book-hour");
+	const slots = (list.length && !card.loading && !card.error && card.slots) || [];
+	const wait = !list.length || card.error ? "Alege ora" : card.loading ? "Caut orele…" : slots.length ? "Alege ora" : "Nicio oră liberă";
+	hours.innerHTML = `<option value>${wait}</option>${slots.map((slot) => `<option value="${slot.start}">${time(slot.start)}</option>`).join("")}`;
+	hours.value = slots.some((slot) => slot.start === draft.start) ? draft.start : "";
+	const check = state.profile.services.find((service) => kindOf(service)?.id === "diagnoza");
+	$("#book-sum").innerHTML = !list.length ? (check ? `Nu știi ce are mașina? <button type="button" data-pick="${esc(check.id)}">Alege diagnoza</button>` : "")
+		: card.error ? `<span role="alert">${esc(card.error)}</span> <button type="button" id="book-again">Încearcă din nou</button>`
+		: !card.loading && !slots.length ? "Nicio oră liberă în această zi. Încearcă altă zi."
+		: `${list.length > 1 ? `${esc(names(list))}: ` : ""}${span(totalMinutes())}${priceFrom() ? `, de la ${lei(priceFrom())}` : ""}. <a href="#/programare">Adaugă alt serviciu</a>${state.preview && !EMBED ? " · Previzualizare: orele din program, fără programările din atelier." : ""}`;
 	paintPicks();
 }
 
-$("#home").addEventListener("click", (event) => {
-	const button = event.target.closest("button");
-	if (!button || !state.profile) return;
+/** What is still missing is opened, so the orange button always leads somewhere. */
+function askFor(select, message) {
+	toast(message);
+	select.focus();
+	try { select.showPicker(); } catch { /* not in this browser: the field is focused */ }
+}
+
+$("#home").addEventListener("change", ({ target }) => {
 	const { draft } = state;
-	if (button.getAttribute("aria-disabled") === "true") return toast("Alege întâi un serviciu.");
-	if (button.dataset.d) {
-		draft.day = button.dataset.d;
+	if (target.id === "book-service") {
+		if (target.value === "many") return;
+		draft.serviceIds = target.value ? [target.value] : [];
+		card.keep = draft.start;
+		dropTime();
+		loadCard();
+	} else if (target.id === "book-day") {
+		draft.day = target.value || null;
 		Object.assign(card, { byHand: true, keep: null, slots: null });
 		dropTime();
 		loadCard();
-	} else if (button.dataset.h) {
-		const slot = card.slots.find((candidate) => candidate.start === button.dataset.h);
+	} else if (target.id === "book-hour") {
+		const slot = card.slots?.find(({ start }) => start === target.value);
 		dropTime();
-		Object.assign(draft, { start: slot.start, end: slot.end });
+		if (slot) Object.assign(draft, { start: slot.start, end: slot.end });
 		saveDraft();
 		paintCard();
-	} else if (button.id === "book-back" || button.id === "book-on") {
-		card.page += button.id === "book-on" ? 1 : -1;
-		paintCard();
-	} else if (button.id === "book-again") loadCard();
-	else if (button.id === "book-go") visit(stepAfterCard());
-	// The card is drawn again: the keyboard stays on the button that was pressed.
-	const again = button.id ? `#${button.id}` : button.dataset.d ? `[data-d="${button.dataset.d}"]` : button.dataset.h ? `[data-h="${button.dataset.h}"]` : null;
-	if (again && document.activeElement !== button) $(again)?.focus({ preventScroll: true });
+	}
+});
+$("#home").addEventListener("click", (event) => {
+	const button = event.target.closest("button");
+	if (!button || !state.profile) return;
+	if (button.id === "book-again") loadCard();
+	else if (button.id === "book-go") {
+		if (!chosen().length) askFor($("#book-service"), "Alege întâi un serviciu.");
+		else if (card.loading) toast("Caut orele libere…");
+		else if (!state.draft.start) card.slots?.length ? askFor($("#book-hour"), "Alege ora.") : askFor($("#book-day"), "Alege altă zi.");
+		else visit(stepAfterCard());
+	}
 });
 
 // ── public pages ─────────────────────────────────────────────────────────────
@@ -416,9 +431,8 @@ function renderAbout() {
 function renderContact() {
 	const { shop, hours } = state.profile;
 	const address = addressText(shop);
-	const today = DAY_NAMES.indexOf(fmt(new Date(), { weekday: "long" }));
 	main.innerHTML = `<div class="plain-top"><h1 tabindex="-1">Hai pe la noi</h1><div class="row" style="margin-top:26px">${shop.phone ? callLink(shop.phone, "btn hot") : ""}${address ? `<a class="btn" href="${mapsLink(address)}" target="_blank" rel="noopener noreferrer">Deschide harta</a>` : ""}</div></div>
-		<div class="cols"><section><h2>Program</h2><ul class="hours">${[1, 2, 3, 4, 5, 6, 0].map((day) => `<li class="${day === today ? "today" : ""}"><span>${capital(DAY_NAMES[day])}</span><span>${hours.days.includes(day) ? `${esc(hours.open)}–${esc(hours.close)}` : "Închis"}</span></li>`).join("")}</ul></section>
+		<div class="cols"><section><h2>Program</h2><ul class="hours">${hoursRows(hours)}</ul></section>
 		<section><h2>${esc(address || shop.name || "Atelierul")}</h2>${shot("itp", "Mașină roșie pe elevator, în atelier")}</section></div>
 		<h2 class="big">Întrebări frecvente</h2><div class="faq">${questions(homeNow()).map(([question, answer]) => `<details><summary>${question}${MORE}</summary><p>${answer}</p></details>`).join("")}</div>`;
 }
@@ -470,12 +484,11 @@ function renderPreviewStop() {
 }
 
 function nextDays() {
-	const open = state.profile.hours.days;
 	const [year, month, date] = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date()).split("-").map(Number);
 	return Array.from({ length: 61 }, (_, i) => {
 		const at = new Date(Date.UTC(year, month - 1, date + i, 12));
 		const text = (options) => new Intl.DateTimeFormat("ro-RO", { timeZone: "UTC", ...options }).format(at);
-		return { day: at.toISOString().slice(0, 10), near: ["azi", "mâine"][i], weekday: text({ weekday: "short" }).replace(".", ""), date: at.getUTCDate(), month: text({ month: "short" }).replace(".", ""), label: text({ weekday: "long", day: "numeric", month: "long" }), open: open.includes(at.getUTCDay()) };
+		return { day: at.toISOString().slice(0, 10), near: ["azi", "mâine"][i], weekday: text({ weekday: "short" }).replace(".", ""), date: at.getUTCDate(), month: text({ month: "short" }).replace(".", ""), label: text({ weekday: "long", day: "numeric", month: "long" }), open: hoursOn(at.toISOString().slice(0, 10), state.profile.hours) !== null };
 	});
 }
 
@@ -991,6 +1004,9 @@ async function loadProfile({ view = false } = {}) {
 	paintProfile();
 }
 
+// This computer, or its address on the home network, as a phone opens the dev server.
+const HOME_NETWORK = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|[\w-]+\.local)$/i;
+
 /** No Worker here (the dev server, the Mac) or the editor's frame: the shop's own device's copy, kept live. */
 function startPreview(profile = readPreview()) {
 	if (!profile) return false;
@@ -1086,6 +1102,7 @@ function route({ keepScroll = false, first = false } = {}) {
 		show($("#side"), asks ? "chei" : chosen()[0] ? photo(chosen()[0]) : "revizie");
 	}
 	paintPicks();
+	updateHours();
 	if (keepScroll) return onScroll();
 	const target = anchor && document.getElementById(anchor);
 	const behavior = same && home && !calm ? "smooth" : "instant";
@@ -1143,12 +1160,12 @@ document.addEventListener("click", (event) => {
 		// Not published, or no Worker on this host: the shop's own copy when this device has one.
 		if (startPreview()) return begin();
 		// A fresh local development tab may not have opened the shop app yet.
-		if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && error.status === 404) {
+		if (HOME_NETWORK.test(location.hostname) && error.status === 404) {
 			const { DEMO_PROFILE } = await import("./demo.js");
 			startPreview(DEMO_PROFILE);
 			return begin();
 		}
-		// The home the Worker sent stays to be read, when it is on the screen; only its booking card gives way to the message.
+		// The home the Worker sent stays to be read, when it is on the screen; only its booking bar gives way to the message.
 		const sent = $("#sent #rezervare");
 		(sent?.offsetParent ? sent : $("#home")).innerHTML = `<div class="loading"><p>${esc(error.message)}</p><button class="btn" type="button" id="reload" style="margin-top:20px">Încearcă din nou</button></div>`;
 		$("#reload").addEventListener("click", () => location.reload());

@@ -27,19 +27,22 @@ downloaded from where it is shown; the kit is one `.zip` made in the browser. "/
 
 | To change | Where |
 |---|---|
-| The current logo | `LOGOS.actual` in `brand.js`: the settings copied from the NC logo studio. The guide, its files and its kit are drawn from them; `icon.svg` and the photos are not |
+| The current logo | `LOGOS.actual` in `brand.js`: the settings copied from the NC logo studio. The guide, its files and its kit are drawn from them; `icon.svg` and the photos are not, nor the app's own copies: `src/components/shell/logo.jsx` (the sidebar) and `src/app/icon.svg` (the browser's tab) |
 | Colours, messages, icons, the list of photos | `brand.js` |
 | A photo | The `.webp` in `images/` and its line in `PHOTOS` (title, size, what it shows, author). Where it stands: `data-photos` in `index.html`, a comma for a new row |
 | Texts, chapters, pages | `index.html`: a `<section>` is a chapter, an `<article>` a page; the menu and the search are made from them |
 | What a card does | `widgets.js`, `canvas.js` (what ends as a picture), `motion.js` (the animation); `app.js` has the menu, the search, the photos and the kit |
 
-- **The logo is upright, its C is a wrench and only the N's first stroke leans, by 8.5°** (owner, 25 Dec 2026). It is chosen
-  once for the whole guide (Logo principal: Actual, or settings pasted from the studio) and kept on the device.
+- **The logo is upright, its C is a wrench, the N's first stroke leans by 8.5° and its last one is shorter and round** (owner,
+  25 Dec 2026). It is chosen once for the whole guide (Logo principal: Actual, or settings pasted from the studio) and kept on
+  the device.
+- **On black and on orange it is orange with a white border**, the same file (owner, 25 Dec 2026; before: a silver border on
+  black, a black logo on orange). On paper it has no border. White alone and asphalt alone are for one-colour prints.
 - **The photos still show the logo of 24 Dec**, slanted and with a plain C: the owner wanted only the logo and its variations
   redone. The card in Logo principal says so; change that text with the photos.
 - **`geometry.js` is the studio's own file**, copied as it is: the same settings give the same outlines in both. Do not edit it here.
 - **The photos are mockups** (the logo set on Unsplash photos, and 3D objects). Their authors are in `PHOTOS` and `MODELS_3D` and
   are shown at the end of the page; the 3D models ask for it (CC BY 4.0). The fonts are under the SIL Open Font License,
   which goes with them.
-- `src/domain/branding.test.js` checks that everything the guide names is there. `UI_CHECK_ONLY="Branding" node
-  scripts/ui-check.mjs` opens the built page and uses it.
+- `src/domain/branding.test.js` checks that everything the guide names is there and that the app has the guide's logo.
+  `UI_CHECK_ONLY="Branding" node scripts/ui-check.mjs` opens the built page and uses it.

@@ -2,7 +2,8 @@
 // Pure; src/features/calendar calls these.
 
 import { isActiveAppointment } from "./appointment.js";
-import { addDaysISO, minutesBetween, parseISODate } from "./dates.js";
+import { addDaysISO, minutesBetween } from "./dates.js";
+import { isOpenDay, openMinutes } from "./shop-hours.js";
 import { visitStage } from "./visit.js";
 
 /** The states a booking is drawn in, in the order of a visit; the two that did not happen come last. */
@@ -25,13 +26,7 @@ export function calendarState(appointment, order = null) {
 	return "shop";
 }
 
-const minutesOf = (hhmm) => {
-	const [h, m] = hhmm.split(":").map(Number);
-	return h * 60 + (m || 0);
-};
-
-/** Whether the shop works on `day`. `hours` is the shop's { open, close, days }. */
-export const isOpenDay = (day, hours) => hours.days.includes(parseISODate(day).getDay());
+export { isOpenDay };
 
 /**
  * How full a day is: its bookings (cancelled and no-shows aside), the minutes they take, and their share of the
@@ -40,7 +35,7 @@ export const isOpenDay = (day, hours) => hours.days.includes(parseISODate(day).g
 export function dayLoad(appointments, { day, hours, people = 1 }) {
 	const kept = appointments.filter(isActiveAppointment);
 	const minutes = kept.reduce((sum, a) => sum + Math.max(0, minutesBetween(a.start, a.end)), 0);
-	const open = isOpenDay(day, hours) ? Math.max(0, minutesOf(hours.close) - minutesOf(hours.open)) * people : 0;
+	const open = openMinutes(day, hours) * people;
 	return { count: kept.length, minutes, open, share: open ? minutes / open : null };
 }
 

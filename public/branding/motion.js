@@ -2,7 +2,7 @@
 // rises. Every step is a Web Animation on one clock, so that it can be played, slowed down or dragged by hand.
 
 import { hex } from "./brand.js";
-import { EDGE, METAL } from "./logo.js";
+import { EDGE } from "./logo.js";
 import { ring } from "./shapes.js";
 import { $, $$, calm, fileButton, onDo, onLogo, slider } from "./ui.js";
 
@@ -37,7 +37,6 @@ export function motion(el) {
 		const r = Math.hypot(m.width - cx, 50) * 0.55;
 		const half = (sweep) => `M${cx - r} ${cy + (sweep ? 0.6 : -0.6)}A${r} ${r} 0 0 ${sweep} ${cx + r} ${cy}`;
 		svg.innerHTML = `<defs>
-				<linearGradient id="motion-metal" x1="0" y1="0" x2="1" y2="1">${METAL}</linearGradient>
 				<clipPath id="motion-c"><path d="M${m.x0} -20H400V120H${m.x0}Z"/></clipPath>
 				<mask id="motion-mask" maskUnits="userSpaceOnUse" x="-60" y="-20" width="460" height="160"><g transform="${lean}">
 					${line("up", stem, wide * Math.cos(Math.atan2(head[0] - foot[0], 124)))}${down("across", beside, Nw - w - 0.1, 1)}${down("last", Nw - w - 0.6, Nw + 0.3, -1)}
@@ -45,10 +44,10 @@ export function motion(el) {
 					<g clip-path="url(#motion-c)">${line("c", half(1), 2 * r)}${line("c", half(0), 2 * r)}</g>
 				</g></mask>
 			</defs>
-			<path data-step="edge" fill="url(#motion-metal)" stroke="url(#motion-metal)" stroke-width="${2 * e}" stroke-linejoin="round" d="${d.mark}" opacity="0"/>
+			<path data-step="edge" fill="#fff" stroke="#fff" stroke-width="${2 * e}" stroke-linejoin="round" d="${d.mark}" opacity="0"/>
 			<g mask="url(#motion-mask)"><path fill="${hex.orange}" d="${d.mark}"/></g>
 			<g transform="${lean}"><g transform="translate(${nut.x} ${nut.y})"><g data-step="nut" opacity="0"><path data-step="turn" fill="${hex.steel}" fill-rule="evenodd" d="${ring(0, 0, nut.snug, nut.turn)}"/></g></g></g>
-			<g transform="translate(0 ${e})">${d.letters.map((letter) => `<path data-step="name" fill="${hex.steel}" opacity="0" d="${letter}"/>`).join("")}</g>`;
+			<g transform="translate(0 ${e})">${d.letters.map((letter) => `<path data-step="name" fill="#fff" opacity="0" d="${letter}"/>`).join("")}</g>`;
 		const step = (name, frames, from, to, easing, delay = 0) =>
 			$$(`[data-step="${name}"]`, svg).map((part, i) => part.animate(frames, { delay: from + i * delay, duration: to - from, easing, fill: "both" }));
 		steps = [

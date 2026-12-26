@@ -25,22 +25,13 @@ import { todayISO } from "@/domain/dates";
 import { useSheetsFlag } from "@/lib/flags";
 import { useDraft, useHydrated, useLocalPreference, useMediaQuery } from "@/lib/hooks";
 import { PHONE } from "@/components/ds/nav-bar";
+import { HoursSummary } from "./hours-summary";
 import { PhoneSettings } from "@/features/phone/phone-settings";
 import { BAY_KINDS, STAFF_ROLES } from "@/lib/labels";
 import { openSheet } from "@/lib/sheets";
 import { addStressInvoices, exportBackup, importBackup, resetToDemo, setNextInvoiceNumber, startFresh, updateSettings } from "@/lib/store/actions";
 import { useCollection, useIsReady, useSettings, useStoreValue } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
-
-const DAYS = [
-	[1, "Lu"],
-	[2, "Ma"],
-	[3, "Mi"],
-	[4, "Jo"],
-	[5, "Vi"],
-	[6, "Sâ"],
-	[0, "Du"],
-];
 
 /** Downscales an image to a ≤256 px PNG data URL (kept in the settings record). */
 function readLogo(file) {
@@ -402,29 +393,8 @@ function Settings({ settings }) {
 					</Field>
 				</Section>
 
-				<Section id="program" icon={CalendarClock} title="Program" description="Calendarul arată aceste ore">
-					<div className="grid gap-4">
-						<div className="grid grid-cols-2 gap-4">
-							<Field label="Deschidere">{(id) => <Input id={id} type="time" value={draft.hours.open} onChange={(e) => setHours({ open: e.target.value })} />}</Field>
-							<Field label="Închidere">{(id) => <Input id={id} type="time" value={draft.hours.close} onChange={(e) => setHours({ close: e.target.value })} />}</Field>
-						</div>
-						<div className="flex flex-wrap gap-2" role="group" aria-label="Zile lucrătoare">
-							{DAYS.map(([day, label]) => {
-								const on = draft.hours.days.includes(day);
-								return (
-									<button
-										key={day}
-										type="button"
-										aria-pressed={on}
-										onClick={() => setHours({ days: on ? draft.hours.days.filter((d) => d !== day) : [...draft.hours.days, day] })}
-										className={cn("h-10 w-12 rounded-lg border text-sm font-medium transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground")}
-									>
-										{label}
-									</button>
-								);
-							})}
-						</div>
-					</div>
+				<Section id="program" icon={CalendarClock} title="Program" description="După el merg calendarul, programările online și pagina publică">
+					<HoursSummary />
 				</Section>
 
 				<Section id="online" icon={Globe} title="Programări online" description="Clienții cer o programare pe site, iar cererea apare la De acceptat">
