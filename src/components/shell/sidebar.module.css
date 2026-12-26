@@ -191,7 +191,7 @@
 		margin-top: 6px;
 		padding-left: 20px;
 	}
-	.logo { width: 74px; }
+	.logo { width: 56px; }
 	.hours { padding: 5px 9px; }
 	.hours .program {
 		font-size: 14.5px;
@@ -264,7 +264,7 @@
 		gap: 5px;
 		padding-top: 11px;
 	}
-	.logo { width: 54px; }
+	.logo { width: 44px; }
 	.hours { padding: 3px 4px; }
 	.hours > span { justify-content: center; }
 	.hours .program {

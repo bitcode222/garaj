@@ -1284,7 +1284,7 @@ async function checkSidebar(page, url) {
 				return { width: mark.width, left: mark.left, first: first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft), over: box.right - side.right, border: getComputedStyle(logo.querySelector("path")).stroke, words: hours.innerText, dot: getComputedStyle(hours.querySelector("[aria-hidden]")).backgroundColor };
 			})()`);
 		const light = await read("light");
-		expect(light.border === "none" && light.width === 74 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
+		expect(light.border === "none" && light.width === 56 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
 		expect(light.over <= 0 && light.words === "Program\n08:00–18:00" && light.dot === "rgb(22, 163, 74)", `the hours beside it, green at 11:20: ${JSON.stringify(light)}`);
 		const dark = await read("dark");
 		expect(dark.border === "rgb(255, 255, 255)", `on a dark page its border is ${dark.border}`);

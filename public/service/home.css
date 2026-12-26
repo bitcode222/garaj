@@ -8,7 +8,7 @@
 
 /* The whole logo, on every page of the site: orange and asphalt on white, with a white border on black */
 .brand svg { display: none; }
-.brand::before { content: ""; width: 76px; height: 51px; margin-block: -4px; background: url("/service/brand/logo-dark.svg") left / contain no-repeat; }
+.brand::before { content: ""; width: 58px; height: 39px; background: url("/service/brand/logo-dark.svg") left / contain no-repeat; }
 body[data-layout=home] .brand::before { background-image: url("/service/brand/logo.svg"); }
 #brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
