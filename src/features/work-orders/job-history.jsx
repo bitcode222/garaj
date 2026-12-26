@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, CalendarClock, Check, ChevronDown, CirclePlus, Clock, Pencil, Play, Square, Trash2, Undo2, Wrench } from "lucide-react";
+import { ArrowDownUp, ArrowLeftRight, CalendarClock, Check, ChevronDown, CirclePlus, Clock, Pencil, Play, Square, Trash2, Undo2, Wrench } from "lucide-react";
 import { Timeline } from "@/components/ds/data";
 import { Button } from "@/components/ui/button";
 import { jobTimeline } from "@/domain/job-log";
 import { fmtDate, fmtTime, formatMoney, plural } from "@/lib/format";
 import { OPERATION_STATE, WORK_ORDER_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import styles from "./job-page.module.css";
 
 const FIELD = { title: "Titlu", complaint: "Ce spune clientul", diagnosis: "Diagnostic", notes: "Note interne", mileage: "Kilometraj", fuelLevel: "Combustibil" };
 const DATE_FIELD = { arrived: "Data intrării", promised: "Termenul", ready: "Data de gata", delivered: "Data predării" };
@@ -51,6 +52,8 @@ function describe(entry, currency) {
 			return { title: "Lucru oprit", icon: Square, content: `${fmtTime(entry.start)}–${fmtTime(entry.end)}` };
 		case "edited":
 			return { title: `${FIELD[entry.field] ?? entry.field} modificat`, icon: Pencil, content: `${shortText(entry.from)} → ${shortText(entry.to)}` };
+		case "lines_moved":
+			return { title: "Ordinea operațiilor schimbată", icon: ArrowDownUp };
 		case "line_added":
 			return { title: "Linie adăugată", icon: CirclePlus, content: entry.name };
 		case "line_removed":
@@ -66,13 +69,53 @@ function describe(entry, currency) {
 	}
 }
 
-/** Everything that happened to a job, newest first (src/domain/job-log.js): who, when, from what to what. */
-export function JobHistory({ order, currency, limit = 6 }) {
-	const [all, setAll] = useState(false);
-	const list = jobTimeline(order).map((entry, index) => {
+/** The operation a stretch of work was logged on, by name. */
+function workedOn(entry, order) {
+	const lineId = order.timeLog?.find((span) => span.id === entry.entryId)?.lineId;
+	return order.lines?.find((line) => line.id === lineId)?.description || null;
+}
+
+/** The job's log in words. `detailed`: a clock started or stopped also says on what (the phone's list does not, docs/PHONE-LATER.md). */
+function eventsOf(order, currency, { detailed = false } = {}) {
+	return jobTimeline(order).map((entry, index) => {
 		const { title, icon, tone, content } = describe(entry, currency);
-		return { id: `${entry.at}-${index}`, title, icon, tone, content, meta: [fmtDate(entry.at, "d MMM, HH:mm"), entry.by].filter(Boolean).join(" · ") };
+		const on = detailed && entry.type.startsWith("work_") ? workedOn(entry, order) : null;
+		return { id: `${entry.at}-${index}`, title, icon, tone, content: !on ? content : entry.type === "work_started" ? on : `${on} · ${content}`, meta: [fmtDate(entry.at, "d MMM, HH:mm"), entry.by].filter(Boolean).join(" · ") };
 	});
+}
+
+/** The last things that happened, on the car's colour (job-page.jsx): at most `max`, the last one fading when there are more. */
+export function JobLog({ order, currency, onAll, max = 4, className }) {
+	const list = eventsOf(order, currency, { detailed: true });
+	const more = list.length > max;
+	return (
+		<section aria-label="Ultimele modificări" className={className}>
+			<h2 className="font-semibold">Ultimele modificări</h2>
+			<ol className={cn(styles.logList, more && styles.fading)} data-more={more || undefined}>
+				{list.slice(0, max).map(({ id, title, icon: Icon, content, meta }) => (
+					<li key={id} className={styles.logItem}>
+						<span className={styles.logIcon} aria-hidden>
+							{Icon && <Icon className="size-3.5" />}
+						</span>
+						<div className="min-w-0 pt-1">
+							<p className="font-semibold">{title}</p>
+							{content && <p className={styles.logText}>{content}</p>}
+							<p className="text-[12px] opacity-75">{meta}</p>
+						</div>
+					</li>
+				))}
+			</ol>
+			<button type="button" className={styles.logAll} onClick={onAll}>
+				Arată tot{more ? ` (${list.length})` : ""}
+			</button>
+		</section>
+	);
+}
+
+/** Everything that happened to a job, newest first (src/domain/job-log.js): who, when, from what to what. */
+export function JobHistory({ order, currency, limit = 6, detailed = false }) {
+	const [all, setAll] = useState(false);
+	const list = eventsOf(order, currency, { detailed });
 	const hidden = all ? 0 : Math.max(0, list.length - limit);
 	return (
 		<div className="space-y-2">

@@ -33,6 +33,18 @@ test("typing folds into one entry from first to last value; typing it back remov
 	assert.deepEqual(order.activity, []);
 });
 
+test("operations put in another order are one entry, gone once they are back; adding one is no new order", () => {
+	const labor = (id) => line(id, { kind: "labor" });
+	const [a, b, c] = ["a", "b", "c"].map(labor);
+	const part = line("p", { kind: "part" });
+	let order = { lines: [a, part, b, c], activity: [] };
+	order = recordJobChanges(order, { ...order, lines: [b, a, part, c] }, { now: T });
+	order = recordJobChanges(order, { ...order, lines: [b, c, a, part] }, { now: later(1) });
+	assert.deepEqual(order.activity.map(({ type, from, to }) => [type, from, to]), [["lines_moved", "a b c", "b c a"]]);
+	assert.deepEqual(recordJobChanges(order, { ...order, lines: [a, b, c, part] }, { now: later(2) }).activity, []);
+	assert.deepEqual(jobChanges({ lines: [a, c] }, { lines: [a, b, c] }).map((e) => e.type), ["line_added"]);
+});
+
 test("another person, or later on, is a new entry", () => {
 	let order = appendJobLog({ activity: [] }, [{ type: "edited", field: "notes", from: "", to: "a" }], { now: T, by: "Ana" });
 	order = appendJobLog(order, [{ type: "edited", field: "notes", from: "a", to: "b" }], { now: later(1), by: "Dan" });
