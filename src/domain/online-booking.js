@@ -1,4 +1,5 @@
 import { normalizePhone } from "./customer.js";
+import { hoursOn } from "./shop-hours.js";
 
 // The storefront's booking rules (docs/STOREFRONT.md). Pure, shared by the Cloudflare Worker and the shop's app.
 
@@ -42,10 +43,6 @@ const toMinutes = (time) => {
 	const [hour, minute] = String(time).split(":").map(Number);
 	return hour * 60 + (minute || 0);
 };
-const weekday = (day) => {
-	const [year, month, date] = day.split("-").map(Number);
-	return new Date(Date.UTC(year, month - 1, date)).getUTCDay();
-};
 const addDays = (day, count) => {
 	const [year, month, date] = day.split("-").map(Number);
 	return new Date(Date.UTC(year, month - 1, date + count)).toISOString().slice(0, 10);
@@ -76,13 +73,15 @@ export function peakLoad(blocks, start, end) {
 
 /** The times a job of `minutes` can start on `day`: inside opening hours, ahead of the notice, with a lift free throughout. */
 export function openSlots({ day, hours, minutes, blocks = [], capacity = 1, now, zone = SHOP_TIME_ZONE }) {
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !hours?.days?.includes(weekday(day))) return [];
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !hours?.days) return [];
+	const own = hoursOn(day, hours);
+	if (!own) return [];
 	const today = shopDay(now, zone);
 	if (day < today || day > addDays(today, HORIZON_DAYS)) return [];
 	const earliest = new Date(Date.parse(now) + LEAD_MINUTES * MINUTE).toISOString();
-	const close = toMinutes(hours.close);
+	const close = toMinutes(own.close);
 	const slots = [];
-	for (let at = toMinutes(hours.open); at + minutes <= close; at += STEP_MINUTES) {
+	for (let at = toMinutes(own.open); at + minutes <= close; at += STEP_MINUTES) {
 		const start = shopInstant(day, at, zone);
 		const finish = shopInstant(day, at + minutes, zone);
 		if (!start || !finish || start < earliest) continue;

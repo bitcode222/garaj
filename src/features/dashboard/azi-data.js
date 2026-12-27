@@ -1,6 +1,7 @@
 // What Azi shows (docs/DESIGN.md §4, Azi A and B), worked out from the collections. Pure: no store, no React.
 
-import { dayOfInstant, parseISODate } from "../../domain/dates.js";
+import { dayOfInstant } from "../../domain/dates.js";
+import { isOpenDay } from "../../domain/shop-hours.js";
 import { isRunning, runningEntry } from "../../domain/work-clock.js";
 import { OPEN_STATUSES } from "../../domain/work-order.js";
 
@@ -107,8 +108,8 @@ export function dropMinute({ px, width, from, to, minutes, snap = 15 }) {
  * A closed day folds to a strip on the board, unless it is today, holds a card (nothing gets hidden) or was opened by
  * hand. With no working day set at all, nothing folds.
  */
-export function isFoldedDay(day, { openDays, today, busy, unfolded }) {
-	if (!openDays.length || openDays.includes(parseISODate(day).getDay())) return false;
+export function isFoldedDay(day, { openDays, hours = { days: openDays }, today, busy, unfolded }) {
+	if (!openDays.length || isOpenDay(day, hours)) return false;
 	return day !== today && !busy.has(day) && !unfolded.has(day);
 }
 

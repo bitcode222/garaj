@@ -1,6 +1,5 @@
 import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { homeHtml, homeView } from "../../public/service/home.js";
-import { phoneText } from "../../public/service/parts.js";
 import { headTags, pageDescription, pageTitle, robotsTxt, sitemapXml } from "../../public/service/seo.js";
 import { MAX_OPEN_BOOKINGS, bookingMinutes, canCustomerCancel, customerPhone, customerStatus, openSlots, shopDay } from "../../src/domain/online-booking.js";
 import { storefrontContent } from "../../src/domain/storefront.js";
@@ -413,13 +412,27 @@ async function isShop(request, env, url) {
 	return Boolean(await env.DB.prepare("SELECT 1 FROM shop_sessions WHERE token_hash = ? AND expires_at > ?").bind(await sha256(token), nowISO()).first());
 }
 
+const isWeekday = (day) => Number.isInteger(day) && day >= 0 && day <= 6;
+const isDate = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day);
+
+/** The shop's hours (src/domain/shop-hours.js): the usual ones, the days of the week with others, the special days. */
+function cleanHours(hours) {
+	const times = ({ open, close }) => ({ open: text(open, 5), close: text(close, 5) });
+	return {
+		...times(hours),
+		days: hours.days.filter(isWeekday),
+		week: (Array.isArray(hours.week) ? hours.week : []).filter((item) => isWeekday(item?.day)).slice(0, 7).map((item) => ({ day: item.day, ...times(item) })),
+		special: (Array.isArray(hours.special) ? hours.special : []).filter((item) => isDate(item?.from) && isDate(item?.to)).slice(0, 200).map((item) => ({ from: item.from, to: item.to, name: text(item.name, 80), ...(item.open && times(item)) })),
+	};
+}
+
 async function publish(env, input) {
 	const { profile: next, busy = [], visits = [] } = input;
 	if (!next?.shop?.name || !Array.isArray(next.services) || next.services.length > 300 || !Array.isArray(next.hours?.days)) throw new HttpError(400, "profile", "Date incomplete.");
 	if (!Array.isArray(busy) || busy.length > 500 || !Array.isArray(visits) || visits.length > 500) throw new HttpError(413, "too_many", "Prea multe rânduri.");
 	const clean = {
 		shop: { name: text(next.shop.name, 120), phone: text(next.shop.phone, 30), address: text(next.shop.address, 160), city: text(next.shop.city, 80) },
-		hours: { open: text(next.hours.open, 5), close: text(next.hours.close, 5), days: next.hours.days.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6) },
+		hours: cleanHours(next.hours),
 		capacity: Math.max(1, Math.min(50, Number(next.capacity) || 1)),
 		services: next.services.map((service) => ({ id: text(service.id, 64), name: text(service.name, 120), category: text(service.category, 60), minutes: Math.max(15, Math.min(1440, Math.round(Number(service.minutes) || 60))), priceFrom: Math.max(0, Math.round(Number(service.priceFrom) || 0)) })).filter((service) => service.id && service.name),
 
@@ -560,14 +573,11 @@ async function storefrontPage(request, env, url) {
 		return out;
 	}
 	const view = homeView({ ...shop, content: storefrontContent(shop.content) }, { offline: !loginAvailable(env, url) });
-	const { name, phone } = view.shop;
 	return new HTMLRewriter()
 		.on("title", { element: (title) => void title.setInnerContent(pageTitle(view)) })
 		.on('meta[name="description"]', { element: (meta) => void meta.setAttribute("content", pageDescription(view)) })
 		.on("head", { element: (head) => void head.append(headTags(view, url.origin), { html: true }) })
-		.on("#brand", { element: (brand) => void brand.setInnerContent(name || "Service auto") })
-		.on("#call", { element: (call) => void (phone && call.removeAttribute("hidden").setAttribute("href", `tel:${phone}`)) })
-		.on("#call span", { element: (number) => void number.setInnerContent(phoneText(phone)) })
+		.on("#brand", { element: (brand) => void brand.setInnerContent(view.shop.name || "Service auto") })
 		.on("#home", { element: (home) => void home.append(`<div id="sent">${homeHtml(view)}</div>`, { html: true }) })
 		.transform(out);
 }

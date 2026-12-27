@@ -2,6 +2,7 @@ import { addDaysISO, diffDaysISO, dayOfInstant, timeOfInstant } from "./dates.js
 import { greetingName } from "./customer.js";
 import { formatInvoiceNumber, invoiceBalance, invoiceState } from "./invoice.js";
 import { formatMoney } from "./money.js";
+import { hoursText } from "./shop-hours.js";
 import { deadline, formatPlate, serviceDue, vehicleName } from "./vehicle.js";
 
 // Retention engine: who should the shop contact today, and what to say.
@@ -144,7 +145,7 @@ export function reminderMessage(reminder, { customer, vehicle, invoice, settings
 		case "unpaid":
 			return `${hello} Factura ${invoice ? formatInvoiceNumber(invoice.series, invoice.number) : ""} are un rest de plată de ${formatMoney(reminder.amount, settings.currency)}, scadent pe ${fmtDate(reminder.due)}.${settings.shop.iban ? ` IBAN: ${settings.shop.iban}.` : ""} Mulțumim! ${shop}`;
 		case "pickup":
-			return `${hello} ${car} este gata și vă așteaptă la ${shop}. Program: ${settings.hours.open}–${settings.hours.close}.${phone}`;
+			return `${hello} ${car} este gata și vă așteaptă la ${shop}. Program: ${hoursText(settings.hours)}.${phone}`;
 		case "tomorrow":
 			return `${hello} Vă reamintim programarea de mâine, ${fmtDate(reminder.due)}, ora ${timeOfInstant(reminder.start)}, pentru ${car}. Confirmați, vă rugăm? ${shop}`;
 		default:

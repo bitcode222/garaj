@@ -1,5 +1,6 @@
 import { findConflicts, isActiveAppointment, overlaps } from "./appointment.js";
-import { addDaysISO, combineDateTime, dayOfInstant, diffDaysISO, minutesBetween, pad2, parseISODate, timeOfInstant } from "./dates.js";
+import { addDaysISO, combineDateTime, dayOfInstant, diffDaysISO, minutesBetween, pad2, timeOfInstant } from "./dates.js";
+import { hoursOn } from "./shop-hours.js";
 import { deadline } from "./vehicle.js";
 import { arrivalDelay } from "./visit.js";
 
@@ -32,7 +33,8 @@ const hhmm = (minutes) => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60
 const minuteOf = (instant) => toMinutes(timeOfInstant(instant));
 const isAhead = (a) => a.status === "scheduled" || a.status === "confirmed";
 const byStart = (a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
-const isOpenDay = (day, hours) => (hours?.days ?? [0, 1, 2, 3, 4, 5, 6]).includes(parseISODate(day).getDay());
+/** The day's hours, or null when closed; a caller that knows none has the whole day. */
+const openOn = (day, hours) => (hours ? hoursOn(day, hours) : { open: "00:00", close: "24:00" });
 
 /** The first instant from `now` on a whole `step` of minutes (a quarter of an hour by default). */
 const roundUp = (now, step = STEP) => {
@@ -50,10 +52,11 @@ const roundUp = (now, step = STEP) => {
  */
 export function freeSlot(appointment, candidates, { now, hours, day = dayOfInstant(appointment.start) }) {
 	const today = dayOfInstant(now);
-	if (day < today || !isOpenDay(day, hours)) return null;
+	const own = openOn(day, hours);
+	if (day < today || !own) return null;
 	const length = minutesBetween(appointment.start, appointment.end);
-	const open = toMinutes(hours?.open ?? "00:00");
-	const close = toMinutes(hours?.close ?? "24:00");
+	const open = toMinutes(own.open);
+	const close = toMinutes(own.close);
 	const from = day === today ? Math.max(open, Math.ceil(minuteOf(now) / STEP) * STEP) : open;
 	const wanted = minuteOf(appointment.start);
 	const starts = [];
@@ -134,7 +137,7 @@ export function jobWarnings(order, { now, appointment = null, sameDay = [] } = {
  *   sameDay   every booking of its day (the calendar's filters do not apply)
  *   bookingsOn(day)  bookings of another day (for a free slot when its own day is closed)
  *   staff     the active mechanics · bays: the active elevators
- *   customer, vehicle, hours ({ open, close, days })
+ *   customer, vehicle, hours (the shop's, shop-hours.js)
  *   light     the cards' summary: no fix search, no info-level warnings
  */
 export function bookingWarnings(appointment, ctx) {
@@ -208,8 +211,9 @@ export function bookingWarnings(appointment, ctx) {
 	}
 
 	if (ahead && !past && hours) {
-		const closedDay = !isOpenDay(day, hours);
-		const outside = !closedDay && (minuteOf(a.start) < toMinutes(hours.open) || dayOfInstant(a.end) !== day || minuteOf(a.end) > toMinutes(hours.close));
+		const own = openOn(day, hours);
+		const closedDay = !own;
+		const outside = !closedDay && (minuteOf(a.start) < toMinutes(own.open) || dayOfInstant(a.end) !== day || minuteOf(a.end) > toMinutes(own.close));
 		if (closedDay || outside) {
 			let slot = null;
 			if (!light) {
@@ -218,7 +222,7 @@ export function bookingWarnings(appointment, ctx) {
 					slot = freeSlot(a, d === day ? sameDay : (bookingsOn?.(d) ?? []), { now, hours, day: d });
 				}
 			}
-			add("closed", "warning", { closedDay, open: hours.open, close: hours.close }, slot ? [{ id: "moveTo", ...slot }, { id: "reschedule" }] : [{ id: "reschedule" }]);
+			add("closed", "warning", { closedDay, open: (own ?? hours).open, close: (own ?? hours).close }, slot ? [{ id: "moveTo", ...slot }, { id: "reschedule" }] : [{ id: "reschedule" }]);
 		}
 	}
 

@@ -20,10 +20,12 @@ const SLANTED = {
 	cForm: "wrench", lock: false, cStroke: 33.5, cBack: 32, cUpper: -4, cLower: -4, inSoft: 47, inUp: false, cOuter: 100, cInner: 0, cEdge: 22.5, twin: true,
 	wGap: 5.5, track: -4,
 };
-const START = { ...SLANTED, slant: 0, nTilt: 8.5 }; // upright, only the first stroke of the N leans
+const TILTED_N = { ...SLANTED, slant: 0, nTilt: 8.5 }; // upright, only the first stroke of the N leans
+// The same with the last stroke of the N shorter and round, a longer bridge and a closer opening.
+const START = { ...TILTED_N, nEnd: 50, nDrop: 12, gap: 9, hOpen: 40, hBack: 37.5, hRound: 81 };
 export const LOGOS = { actual: START }; // the owner's choice of 25 Dec 2026; the photos still show the one before it
 /** What the studio's settings are the differences from, by the version in the copied text. */
-const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...START, nTilt: 7 }, 5: START };
+const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...TILTED_N, nTilt: 7 }, 5: TILTED_N, 6: START };
 
 /** The settings in a text copied from the studio, or null when it has none. */
 export function readSettings(text) {
@@ -43,11 +45,11 @@ export function readSettings(text) {
 // print: how the CMYK values look on paper, worked out with macOS's generic CMYK profile. share: out of 100.
 export const COLORS = [
 	{ id: "orange", name: "Portocaliu NC", hex: "#FF5809", cmyk: [0, 78, 100, 0], print: "#E0582A", share: 45, use: "Fundaluri mari, logo, butoane. După el ne recunoști." },
-	{ id: "asphalt", name: "Asfalt", hex: "#17181A", cmyk: [60, 50, 50, 90], print: "#141514", share: 25, use: "Text, fundaluri închise, logo pe portocaliu." },
+	{ id: "asphalt", name: "Asfalt", hex: "#17181A", cmyk: [60, 50, 50, 90], print: "#141514", share: 25, use: "Text, fundaluri închise, numele de sub logo pe hârtie." },
 	{ id: "paper", name: "Hârtie", hex: "#F7F4EE", cmyk: [2, 3, 6, 0], print: "#FAF4E9", share: 18, use: "Fundal pentru documente și ecrane." },
 	{ id: "apricot", name: "Caisă", hex: "#FF9361", cmyk: [0, 52, 62, 0], print: "#E98C65", share: 4, use: "Fundal cald, când portocaliul plin ar fi prea mult." },
 	{ id: "peach", name: "Piersică", hex: "#FFD9BF", cmyk: [0, 17, 23, 0], print: "#F8D4B8", share: 3, use: "Fundal pentru sfaturi și mesaje." },
-	{ id: "steel", name: "Oțel", hex: "#C2C5C9", cmyk: [23, 17, 16, 0], print: "#BEC0BE", share: 3, use: "Marginea logo-ului pe negru, numele pe negru, linii." },
+	{ id: "steel", name: "Oțel", hex: "#C2C5C9", cmyk: [23, 17, 16, 0], print: "#BEC0BE", share: 3, use: "Linii, piulițe și text mic pe negru." },
 	{ id: "burnt", name: "Portocaliu ars", hex: "#C94300", cmyk: [12, 85, 100, 3], print: "#C0462B", share: 1, use: "Butonul portocaliu când e apăsat." },
 	{ id: "oxide", name: "Oxid", hex: "#A93100", cmyk: [20, 90, 100, 15], print: "#9E3729", share: 1, use: "Text și linkuri pe hârtie." },
 ];

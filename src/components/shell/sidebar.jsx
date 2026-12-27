@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useServerInsertedHTML } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, CaretUpDown, SidebarSimple, Swatches } from "@phosphor-icons/react";
+import { ArrowUpRight, SidebarSimple, Swatches } from "@phosphor-icons/react";
 import { Database, LockKeyhole, Palette, Store } from "lucide-react";
 import {
 	DropdownMenu,
@@ -16,19 +16,14 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { StatusDot } from "@/components/ds/blocks";
-import { diffDaysISO } from "@/domain/dates";
-import { shopStatus } from "@/domain/shop-hours";
-import { atMinute } from "@/features/calendar/utils";
 import { useTabMarker } from "@/features/dashboard/today-motion";
 import { useAccess } from "@/lib/access";
-import { STATE } from "@/lib/colors";
-import { fmtDate } from "@/lib/format";
-import { useHydrated, useNowMinute } from "@/lib/hooks";
-import { useIsReady, useSettings, useStoreValue, useToday } from "@/lib/store/hooks";
+import { useHydrated } from "@/lib/hooks";
+import { useStoreValue } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
-import { LogoMark } from "./logo";
+import { Logo } from "./logo";
 import { NAV, isActive } from "./nav";
+import { ShopHours } from "./shop-hours";
 import styles from "./sidebar.module.css";
 
 // The sidebar of tablets and desktops (docs/DESIGN.md §2; "Cuvinte", the owner's pick of 23 Dec 2026): words, and icons
@@ -101,77 +96,48 @@ function useTarget(pathname) {
 	return [waiting ?? NAV.find((item) => isActive(item, pathname))?.href ?? null, pick];
 }
 
-/** "Deschis până la 18:00", "Închis până mâine, 08:00", "Închis până luni, 08:00". */
-function statusText(status, today) {
-	if (status.open) return `Deschis până la ${status.until}`;
-	const days = diffDaysISO(today, status.day);
-	if (!days) return `Închis până la ${status.from}`;
-	return `Închis până ${days === 1 ? "mâine" : fmtDate(status.day, "EEEE")}, ${status.from}`;
-}
-
-/** The shop: its name, open or closed by its hours (Setări → Program), and a menu for what belongs to it. */
-function Shop({ demo, folded }) {
-	const { shop, hours } = useSettings();
-	const ready = useIsReady();
-	const today = useToday();
-	const minute = useNowMinute();
+/** The shop's logo, which opens the menu of what belongs to the shop, and its opening hours beside it. */
+function Shop({ demo }) {
 	const { theme, setTheme } = useTheme();
 	const mounted = useHydrated();
-	const known = ready && today && minute != null;
-	const status = known ? shopStatus(atMinute(today, minute), hours) : null;
-	const text = status && statusText(status, today);
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<button
-					type="button"
-					className={styles.shop}
-					aria-label={known ? [shop.name, text, "meniul service-ului"].filter(Boolean).join(", ") : "Meniul service-ului"}
-					title={known && folded ? [shop.name, text].filter(Boolean).join(" · ") : undefined}
-				>
-					<LogoMark className="rounded-[10px]" />
-					{/* The name is the shop's own, so nothing is written until its data is here. */}
-					{known && (
-						<span className={styles.who}>
-							<b title={shop.name}>{shop.name}</b>
-							{status && (
-								<StatusDot color={status.open ? STATE.ok : STATE.off} className={styles.status}>
-									{text}
-								</StatusDot>
-							)}
-						</span>
-					)}
-					<CaretUpDown className={styles.caret} aria-hidden />
-				</button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-60">
-				<DropdownMenuItem asChild>
-					<Link href="/settings/#service">
-						<Store /> Setările service-ului
-					</Link>
-				</DropdownMenuItem>
-				{demo && (
+		<div className={styles.shop}>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<button type="button" className={styles.brand} aria-label="NC Motors, meniul service-ului">
+						<Logo className={styles.logo} />
+					</button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start" className="w-60">
 					<DropdownMenuItem asChild>
-						<Link href="/settings/#date">
-							<Database /> Date demo
+						<Link href="/settings/#service">
+							<Store /> Setările service-ului
 						</Link>
 					</DropdownMenuItem>
-				)}
-				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-xs text-muted-foreground">Temă</DropdownMenuLabel>
-				<DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
-					<DropdownMenuRadioItem value="system">Automată</DropdownMenuRadioItem>
-					<DropdownMenuRadioItem value="light">Luminoasă</DropdownMenuRadioItem>
-					<DropdownMenuRadioItem value="dark">Întunecată</DropdownMenuRadioItem>
-				</DropdownMenuRadioGroup>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem asChild>
-					<Link href="/design/">
-						<Palette /> Limbajul de design
-					</Link>
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+					{demo && (
+						<DropdownMenuItem asChild>
+							<Link href="/settings/#date">
+								<Database /> Date demo
+							</Link>
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuSeparator />
+					<DropdownMenuLabel className="text-xs text-muted-foreground">Temă</DropdownMenuLabel>
+					<DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
+						<DropdownMenuRadioItem value="system">Automată</DropdownMenuRadioItem>
+						<DropdownMenuRadioItem value="light">Luminoasă</DropdownMenuRadioItem>
+						<DropdownMenuRadioItem value="dark">Întunecată</DropdownMenuRadioItem>
+					</DropdownMenuRadioGroup>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem asChild>
+						<Link href="/design/">
+							<Palette /> Limbajul de design
+						</Link>
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<ShopHours />
+		</div>
 	);
 }
 
@@ -226,7 +192,7 @@ export function Sidebar({ pathname, badges }) {
 	return (
 		// Azi begins with its sky, so there the top bar's line stops at the page.
 		<aside data-shell="sidebar" className={cn(styles.side, pathname !== "/" && styles.lined)}>
-			<Shop demo={demo} folded={folded} />
+			<Shop demo={demo} />
 			<nav className={styles.nav} aria-label="Navigare principală">
 				<div className={styles.list}>
 					{GROUPS.map(([group, name]) => (

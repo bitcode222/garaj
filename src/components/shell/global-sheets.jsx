@@ -16,6 +16,7 @@ const loaders = {
 	part: () => import("@/features/catalog/part-sheet"),
 	service: () => import("@/features/catalog/service-sheet"),
 	staff: () => import("@/features/settings/team-sheets").then((m) => ({ default: m.StaffSheet })),
+	hours: () => import("@/features/settings/hours-sheet"),
 	bay: () => import("@/features/settings/team-sheets").then((m) => ({ default: m.BaySheet })),
 	"appointment-view": () => import("@/features/calendar/appointment-view"),
 	"customer-view": () => import("@/features/customers/customer-view"),

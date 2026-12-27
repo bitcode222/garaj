@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CALENDAR_STATES, dayLoad, isOpenDay, monthWeeks, shownDays, stepDay } from "@/domain/calendar";
+import { hoursOn, widestHours } from "@/domain/shop-hours";
 import { addDaysISO, addMonthsISO, dayOfInstant, isISODate } from "@/domain/dates";
 import { AgendaSwitch } from "@/features/appointments/agenda-switch";
 import { useOpenDetail } from "@/lib/detail-mode";
@@ -168,16 +169,22 @@ function Calendar({ today }) {
 	}, []);
 
 	// ── What is in view ────────────────────────────────────────────────────────
-	const shop = { open: toMinutes(hours.open), close: toMinutes(hours.close) };
 	const slot = prefs.defaultDuration || 60;
 	const week = weekDays(day);
 	const weeks = view === "month" ? monthWeeks(monthGrid(day), { ...rule, month }) : null;
 	const days = view === "day" ? [day] : view === "week" ? shownDays(week, rule) : weeks.flat().filter((d) => d.startsWith(month));
 	const inView = days.flatMap(byState);
+	const minutesOn = (d) => {
+		const own = hoursOn(d, hours) ?? hours;
+		return { open: toMinutes(own.open), close: toMinutes(own.close) };
+	};
+	// The grid is as tall as the longest day in view; each column is shaded outside its own hours.
+	const widest = widestHours(days, hours);
+	const shop = { open: toMinutes(widest.open), close: toMinutes(widest.close) };
 	const count = days.reduce((sum, d) => sum + shown(d).length, 0);
 	const byBay = view === "day" && !phone && lanes === "bays" && bays.length > 0;
 
-	const column = (key, d, list, fields) => ({ key, day: d, today: d === today, closed: !isOpenDay(d, hours), list, events: agenda.place(list), ...fields });
+	const column = (key, d, list, fields) => ({ key, day: d, today: d === today, closed: !isOpenDay(d, hours), shop: minutesOn(d), list, events: agenda.place(list), ...fields });
 	const dayColumns = () => {
 		const list = shown(day);
 		if (byBay) {
@@ -199,7 +206,7 @@ function Calendar({ today }) {
 	// ── What is done with it ───────────────────────────────────────────────────
 	const create = (input = {}) => openSheet("appointment", { ...(person ? { staffId: person.id } : null), ...input });
 	/** A new booking from the button: on the day in view, unless that is today (the form knows the next free hour). */
-	const createHere = () => create(view === "day" && day !== today ? { start: atMinute(day, shop.open), end: atMinute(day, shop.open + slot) } : {});
+	const createHere = () => create(view === "day" && day !== today ? { start: atMinute(day, minutesOn(day).open), end: atMinute(day, minutesOn(day).open + slot) } : {});
 	/** The press that closed the details does nothing else, as in any calendar. */
 	const onlyClosed = () => {
 		const was = dismissed.current || opened != null;
@@ -215,7 +222,8 @@ function Calendar({ today }) {
 	const createOn = (d) => {
 		if (onlyClosed()) return;
 		const soon = Math.ceil((agenda.nowMinute ?? 0) / 30) * 30;
-		const start = d === today ? Math.min(Math.max(soon, shop.open), Math.max(shop.open, shop.close - slot)) : shop.open;
+		const own = minutesOn(d);
+		const start = d === today ? Math.min(Math.max(soon, own.open), Math.max(own.open, own.close - slot)) : own.open;
 		create({ start: atMinute(d, start), end: atMinute(d, start + slot) });
 	};
 	const move = (appointment, { column: index, start, end }) => {

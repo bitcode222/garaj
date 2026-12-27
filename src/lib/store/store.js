@@ -226,6 +226,14 @@ function withDemoBodyTypes(vehicles) {
 	return changed ? next : vehicles;
 }
 
+/** A demo shop saved under its first name gets the owner's (25 Dec 2026); a name somebody typed stays. */
+function withShopName(settings) {
+	const { shop } = settings;
+	const name = shop.name === "Garaj Auto Pro" ? "NC Motors" : shop.name;
+	const legalName = shop.legalName === "Garaj Auto Pro SRL" ? "NC Motors SRL" : shop.legalName;
+	return name === shop.name && legalName === shop.legalName ? settings : { ...settings, shop: { ...shop, name, legalName } };
+}
+
 function applySnapshot({ collections, meta }, persistence) {
 	state = {
 		...state,
@@ -236,7 +244,10 @@ function applySnapshot({ collections, meta }, persistence) {
 		counters: meta.counters ?? INITIAL_STATE.counters,
 		...Object.fromEntries(COLLECTIONS.map((name) => [name, toMap(collections[name])])),
 	};
-	if (state.demo) state.vehicles = withDemoBodyTypes(state.vehicles);
+	if (state.demo) {
+		state.vehicles = withDemoBodyTypes(state.vehicles);
+		state.settings = withShopName(state.settings);
+	}
 	notify(Object.keys(state));
 }
 

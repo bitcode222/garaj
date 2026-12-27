@@ -1,4 +1,5 @@
-import { addDaysISO, dayOfInstant, parseISODate } from "./dates.js";
+import { addDaysISO, dayOfInstant } from "./dates.js";
+import { hoursOn } from "./shop-hours.js";
 
 // What overlaps on one lift or mechanic of the day board, and the quick ways out. Minutes of the day, no words: the
 // board words them. Only what can still be acted on counts: a past day or an overlap already over is left alone.
@@ -11,6 +12,11 @@ const MAX_FIXES = 6;
 const minuteOf = (instant) => {
 	const d = new Date(instant);
 	return d.getHours() * 60 + d.getMinutes();
+};
+
+const minutesOf = (time) => {
+	const [h, m] = time.split(":").map(Number);
+	return h * 60 + (m || 0);
 };
 
 /** A block's stretch on `day`, in minutes (one running over midnight is cut at the day's edge). */
@@ -72,14 +78,15 @@ function freePart(spans, mover) {
 /** The first day after this one, open and on the board, with room: at the same hour if it can, else the earliest. */
 function nextDay(lane, mover, { day, from, to, hours }) {
 	const length = mover.end - mover.start;
-	const open = hours?.days ?? [0, 1, 2, 3, 4, 5, 6];
 	for (let i = 1; i <= 14; i++) {
 		const next = addDaysISO(day, i);
 		if (!lane.days[next]) return null;
-		if (!open.includes(parseISODate(next).getDay())) continue;
+		const own = hours ? hoursOn(next, hours) : {};
+		if (!own) continue;
+		const [opens, closes] = [own.open ? minutesOf(own.open) : from, own.close ? minutesOf(own.close) : to];
 		const spans = spansOf(lane.days[next], next);
-		if (mover.start >= from && mover.end <= to && isFree(spans, mover.start, mover.end)) return { type: "day", day: next, start: mover.start, end: mover.end };
-		for (let start = from; start + length <= to; start += STEP) if (isFree(spans, start, start + length)) return { type: "day", day: next, start, end: start + length };
+		if (mover.start >= opens && mover.end <= closes && isFree(spans, mover.start, mover.end)) return { type: "day", day: next, start: mover.start, end: mover.end };
+		for (let start = opens; start + length <= closes; start += STEP) if (isFree(spans, start, start + length)) return { type: "day", day: next, start, end: start + length };
 	}
 	return null;
 }
