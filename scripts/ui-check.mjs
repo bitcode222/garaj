@@ -1882,7 +1882,7 @@ async function checkJob(page, url) {
 		await page.click(byText("main button", "Clientul a acceptat"), "accept");
 		await sleep(400);
 		const after = await read();
-		expect(after.state === "Aprobat" && after.operations.length === 1 && !after.lines && !after.warns, `after: ${JSON.stringify(after)}`);
+		expect(after.state === "Aprobat" && after.operations.length >= 1 && !after.lines && !after.warns, `after: ${JSON.stringify(after)}`);
 	});
 	await check("Lucrare: an added operation warns, and only one clock runs", async () => {
 		await page.click(byText("main button", "Adaugă"), "Adaugă");
@@ -1890,7 +1890,6 @@ async function checkJob(page, url) {
 		await page.press("Enter", "Enter", 13);
 		await sleep(600);
 		expect((await read()).warns, "no warning after a change");
-		if ((await read()).operations.length === 1) await page.click(`document.querySelector('section[aria-label="De făcut"] button[aria-expanded]')`, "Vezi toate");
 		const play = (index) => page.click(`document.querySelectorAll("[data-operation]")[${index}].querySelector('button[aria-label^="Pornește"]')`, "play");
 		await play(0);
 		await play(1);
@@ -1948,6 +1947,25 @@ async function checkJob(page, url) {
 		await sleep(700);
 		expect((await read()).operations.join() === before.join(), "the arrow did not move it back");
 		expect(await page.eval(`document.activeElement === document.querySelector("[data-grip]")`), "the grip lost the focus");
+	});
+	await check("Lucrare: Stop ends an operation, the log says it, and Anulează starts it again", async () => {
+		const log = () => page.eval(`document.querySelector('section[aria-label="Ultimele modificări"]').innerText`);
+		if (!(await read()).running) await page.click(`document.querySelector('[data-operation][data-state="todo"] button[aria-label^="Pornește"]')`, "play");
+		await page.click(labelled("Stop:"), "Stop");
+		await sleep(400);
+		expect(!(await read()).running && (await states()).includes("done") && /Lucru oprit/.test(await log()), `${await states()}: ${await log()}`);
+		await page.click(`[...document.querySelectorAll("[data-sonner-toast]")].find((t) => t.textContent.includes("Oprit și gata")).querySelector("[data-button]")`, "undo");
+		await sleep(400);
+		expect((await read()).running === 1, "the clock did not start again");
+	});
+	await check("Lucrare: at most four of the last changes, the rest in Istoric", async () => {
+		const shown = await page.eval(`document.querySelectorAll('section[aria-label="Ultimele modificări"] li').length`);
+		expect(shown === 4 && (await page.eval(`Boolean(document.querySelector("[data-more]"))`)), `${shown} shown`);
+		await page.click(q('section[aria-label="Ultimele modificări"] > button'), "Arată tot");
+		await sleep(700);
+		const all = await page.eval(`document.querySelectorAll('[role=tabpanel][aria-label="Istoric"] li').length`);
+		expect(all > 4, `${all} in Istoric`);
+		await page.click(byText("[role=tab]", "General"), "General");
 	});
 	await check("Lucrare: the pencil opens everything about an operation, saved as it is typed", async () => {
 		await page.click(`document.querySelector('[data-operation] button[aria-label^="Modifică:"]')`, "the pencil");

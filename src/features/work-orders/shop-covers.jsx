@@ -88,7 +88,7 @@ const Stop = ({ label, at, today }) => (
 );
 
 /** Like a boarding pass: in on the left, out on the right, the car as far along the line as the time that passed. */
-const Trip = ({ trip, today }) => (
+export const Trip = ({ trip, today }) => (
 	<div className={styles.trip}>
 		<Stop label="Intrare" at={trip.arrived} today={today} />
 		<span className={styles.route}>

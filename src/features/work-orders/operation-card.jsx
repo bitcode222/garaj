@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, Ellipsis, GripVertical, Minus, Pause, Pencil, Play, StickyNote, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Ellipsis, GripVertical, Minus, Pause, Pencil, Play, Square, StickyNote, Trash2, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { OPERATION_STATES, isOffState, operationState } from "@/domain/operations";
 import { TONE_COLOR } from "@/lib/colors";
@@ -80,6 +80,13 @@ export function OperationCard({ line, on, worked, facts, panel, grip, style, lif
 						{!(fixed && off) && (
 							<button type="button" className={cn(styles.round, styles.play)} aria-label={`${on ? "Pauză" : "Pornește"}: ${name}`} title={on ? "Pauză" : "Pornește"} onClick={() => (on ? actions.pause() : actions.start(line))}>
 								{on ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
+								<span>{on ? "Pauză" : "Pornește"}</span>
+							</button>
+						)}
+						{on && (
+							<button type="button" className={cn(styles.round, styles.stop)} aria-label={`Stop: ${name}`} title="Oprește ceasul și marchează gata" onClick={() => actions.stop(line)}>
+								<Square className="size-3 fill-current" aria-hidden />
+								<span>Stop</span>
 							</button>
 						)}
 						<button type="button" className={styles.round} aria-label={`Modifică: ${name}`} title="Modifică" onClick={() => actions.edit(line)}>

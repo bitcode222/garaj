@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check, ChevronDown, ChevronRight, CircleX, Warehouse, MessageCircle, MessageSquareText, Pencil, Printer, Send, Share2, Star, Trash2 } from "lucide-react";
 import { StatusDot } from "@/components/ds/blocks";
@@ -26,12 +26,14 @@ import { todayISO } from "@/domain/dates";
 import { buildSnapshot } from "@/domain/invoice";
 import { acceptedTotal, billableLines } from "@/domain/lucrare";
 import { vehicleName } from "@/domain/vehicle";
+import { visitTrip } from "@/domain/visit-dates";
 import { isRunning } from "@/domain/work-clock";
 import { estimateMessage, inspectionSummary, isOpen, orderTotals, readyMessage } from "@/domain/work-order";
 import { JobWarnings } from "@/features/calendar/booking-warnings";
 import { useWalk } from "@/features/flow/visit-links";
 import { InvoiceDocument } from "@/features/invoices/invoice-document";
 import { TotalsBlock } from "@/features/lines/totals-block";
+import { useTick } from "@/features/running/running-job";
 import { makeCover, makeInk, TONE_COLOR } from "@/lib/colors";
 import { fmtDate, fmtHours, fmtKm, fmtWorkOrder } from "@/lib/format";
 import { printPage, shareText, useDraft } from "@/lib/hooks";
@@ -45,15 +47,17 @@ import { workOrderTrail } from "@/lib/trails";
 import { cn } from "@/lib/utils";
 import { DevizTable } from "./deviz-table";
 import { InspectionChecklist } from "./inspection";
-import { JobHistory } from "./job-history";
+import { JobHistory, JobLog } from "./job-history";
 import { JobOperations } from "./job-operations";
 import { JobReasonDialog, useJobMoves } from "./job-state";
 import { jobHeadline } from "./job-text";
+import { Trip } from "./shop-covers";
 import styles from "./job-page.module.css";
 
 // One job's own page, from the tablet up (owner, 25 Dec 2026, docs/DESIGN.md §4; the phone's is phone-job.jsx). In the
-// car's colour: the car, the title, and once the client accepted the deviz what is to do. Below: who repairs it and
-// where, the deviz, what the client says; to the right whose car it is.
+// car's colour, in the same two columns as below it: its stay, the title, the car, and once the client accepted the deviz
+// what is to do; to the right the state and the last things that happened. Below: who repairs it and where, the deviz,
+// what the client says; to the right whose car it is.
 
 const TABS = { general: "General", inspectie: "Inspecție", note: "Note", istoric: "Istoric" };
 const NOT_ACCEPTED = ["estimate", "cancelled", "declined"];
@@ -73,6 +77,7 @@ export function JobPage({ order }) {
 	const staff = selectActive(useCollection("staff"));
 	const bays = selectActive(useCollection("bays"));
 	const [tab, setTab] = useState("general");
+	const tabs = useRef(null);
 	const [devizOpen, setDevizOpen] = useState(false);
 	const [printing, setPrinting] = useState(false);
 	const [draft, update, flush] = useDraft(order, ({ title, complaint, diagnosis, notes, lines, inspection, staffId, bayId }) =>
@@ -124,6 +129,12 @@ export function JobPage({ order }) {
 			toast.error(error.message);
 		}
 	};
+	const showHistory = () => {
+		flushSync(() => setTab("istoric"));
+		const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		tabs.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+		tabs.current?.querySelector("[aria-selected=true]")?.focus({ preventScroll: true });
+	};
 	const share = async () => {
 		if ((await shareText({ title: `Deviz ${fmtWorkOrder(order.number)}`, text: message })) === "copied") toast.success("Devizul a fost copiat.");
 	};
@@ -160,40 +171,42 @@ export function JobPage({ order }) {
 
 	return (
 		<Page className="max-w-none">
-			<div className={cn(styles.width, "-mt-2 mb-3")}>
-				<Breadcrumbs items={workOrderTrail(order)} className="-ml-1" />
-			</div>
-			<header className={cn(styles.head, "-mx-4 px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8")} style={{ "--cover": makeCover(vehicle?.make), "--on-cover": makeInk(vehicle?.make) }}>
+			<header className={cn(styles.head, "-mx-4 -mt-4 px-4 md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8")} style={{ "--cover": makeCover(vehicle?.make), "--on-cover": makeInk(vehicle?.make) }}>
 				<div className={styles.width}>
-					<div className="flex items-center justify-between gap-3">
-						<p className="min-w-0 truncate text-[13px]">
-							<span className="font-semibold">
-								{order.status === "estimate" ? "Devizul" : "Lucrarea"} {fmtWorkOrder(order.number)}
-							</span>
-							<span className="opacity-75"> · deschisă {fmtDate(order.createdAt, "d MMM, HH:mm")}</span>
-						</p>
-						<StatePill order={order} moves={moves} onRemove={remove} />
+					<div className={cn(styles.grid, styles.top)}>
+						{/* The trail's last step is the job's number. */}
+						<div className={cn(styles.trail, "flex items-center text-[13px]")}>
+							<Breadcrumbs items={workOrderTrail(order)} onColor className="shrink-0" />
+							<p className="min-w-0 truncate opacity-75">· deschisă {fmtDate(order.createdAt, "d MMM, HH:mm")}</p>
+						</div>
+						<div className={styles.state}>
+							<StatePill order={order} moves={moves} onRemove={remove} />
+						</div>
+						<div className={styles.main}>
+							<JobStay order={order} appointment={appointment} />
+							<JobTitle draft={draft} locked={!open} onChange={(title) => update({ title })} />
+							{vehicle && <CarLink vehicle={vehicle} order={order} />}
+							{accepted && <JobOperations order={current} onLines={(lines) => update({ lines })} flush={flush} staff={staff} vatPayer={vatPayer} readOnly={!open} fixed={fixed} />}
+						</div>
+						<JobLog order={order} currency={settings.currency} onAll={showHistory} className={styles.log} />
 					</div>
-					{vehicle && <CarLink vehicle={vehicle} order={order} />}
-					<JobTitle draft={draft} locked={!open} onChange={(title) => update({ title })} />
-					{accepted && <JobOperations order={current} onLines={(lines) => update({ lines })} flush={flush} staff={staff} vatPayer={vatPayer} readOnly={!open} fixed={fixed} />}
 				</div>
 			</header>
 
 			<div className={styles.width}>
-				<PageTabs
-					className="mt-3"
-					label="Secțiunile lucrării"
-					value={tab}
-					onValueChange={setTab}
-					options={[
-						{ value: "general", label: TABS.general },
-						{ value: "inspectie", label: TABS.inspectie, count: summary.urgent + summary.attention || null, alert: true },
-						{ value: "note", label: TABS.note },
-						{ value: "istoric", label: TABS.istoric },
-					]}
-				/>
-				<div className={styles.columns}>
+				<div ref={tabs} className={cn(styles.grid, styles.columns)}>
+					<PageTabs
+						className={styles.tabs}
+						label="Secțiunile lucrării"
+						value={tab}
+						onValueChange={setTab}
+						options={[
+							{ value: "general", label: TABS.general },
+							{ value: "inspectie", label: TABS.inspectie, count: summary.urgent + summary.attention || null, alert: true },
+							{ value: "note", label: TABS.note },
+							{ value: "istoric", label: TABS.istoric },
+						]}
+					/>
 					<div role="tabpanel" aria-label={TABS[tab]} className={styles.column}>
 						{tab === "general" && (
 							<>
@@ -263,12 +276,12 @@ export function JobPage({ order }) {
 							<Card>
 								<CardHeader title="Istoric" />
 								<CardContent>
-									<JobHistory order={order} currency={settings.currency} />
+									<JobHistory order={order} currency={settings.currency} limit={Infinity} detailed />
 								</CardContent>
 							</Card>
 						)}
 					</div>
-					<aside aria-label="Client și total" className={styles.column}>
+					<aside aria-label="Client și total" className={cn(styles.column, styles.side)}>
 						<Card>
 							<CardContent className="space-y-4 md:p-4">
 								{owner && <Person role="Proprietar" customer={owner} message={order.status === "ready" ? readyMessage({ customer: owner, vehicle, settings }) : undefined} />}
@@ -368,7 +381,17 @@ function StatePill({ order, moves, onRemove }) {
 	);
 }
 
-/** The car, first under the job's number: all of it is the way to the car's page. */
+/** When the car came in, when it leaves and how far along it is, as on its cover in Lucrări (shop-covers.jsx). */
+function JobStay({ order, appointment }) {
+	const now = useTick(isOpen(order));
+	return (
+		<div className={styles.stay}>
+			<Trip trip={visitTrip({ order, appointment, now })} today={todayISO()} />
+		</div>
+	);
+}
+
+/** The car, under the title: the whole row is the way to the car's page. */
 function CarLink({ vehicle, order }) {
 	const facts = [vehicle.year, vehicle.engine, order.mileage != null && fmtKm(order.mileage), order.fuelLevel != null && `combustibil ${FUEL_LEVELS[order.fuelLevel]}`];
 	return (

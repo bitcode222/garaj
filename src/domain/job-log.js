@@ -28,6 +28,10 @@ function lineChanges(before = [], after = []) {
 		if (fields.length) entries.push({ type: "line_changed", lineId: line.id, name: line.description ?? "", fields, from: Object.fromEntries(fields.map((f) => [f, old[f] ?? null])), to: Object.fromEntries(fields.map((f) => [f, line[f] ?? null])) });
 	}
 	for (const line of before) if (!now.has(line.id)) entries.push({ type: "line_removed", lineId: line.id, name: line.description ?? "" });
+	// Only the operations' own order counts: their parts follow them.
+	const order = (lines, others) => lines.filter((line) => line.kind === "labor" && others.has(line.id)).map((line) => line.id).join(" ");
+	const [from, to] = [order(before, now), order(after, was)];
+	if (from !== to) entries.push({ type: "lines_moved", from, to });
 	return entries;
 }
 
@@ -59,8 +63,8 @@ export function jobChanges(prev, next, { names = {} } = {}) {
 	return [...entries, ...lineChanges(prev.lines, next.lines), ...workChanges(prev.timeLog, next.timeLog)];
 }
 
-// Only typing folds; a card moved on the board is a decision, and each one stays in the log.
-const mergeKey = (entry) => (entry.type === "edited" ? `edited:${entry.field}` : entry.type === "line_changed" ? `line:${entry.lineId}` : null);
+// Only typing folds, and putting the operations in order; a card moved on the board is a decision, and each one stays in the log.
+const mergeKey = (entry) => (entry.type === "edited" ? `edited:${entry.field}` : entry.type === "line_changed" ? `line:${entry.lineId}` : entry.type === "lines_moved" ? "order" : null);
 
 /** Adds entries to a job's log, folding one into the same recent change by the same person (back to where it began: gone). */
 export function appendJobLog(order, entries, { now, by = null }) {
