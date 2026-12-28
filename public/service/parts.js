@@ -49,7 +49,8 @@ export const serviceLink = (service) => `#/serviciu/${encodeURIComponent(service
 export const go = (path, label) => `<a class="go" href="${path}"><span>${label}</span><span>${ARROW}</span></a>`;
 export const callLink = (phone, className = "btn") => `<a class="${className}" href="tel:${esc(phone)}">Sună la ${esc(phoneText(phone))}</a>`;
 export const addButton = (service) => `<button type="button" class="plus" data-pick="${esc(service.id)}" aria-pressed="false" aria-label="Adaugă la programare: ${esc(service.name)}">${PLUS}</button>`;
-export const serviceRow = (service) => `<div class="svc" data-look="${photo(service)}"><a href="${serviceLink(service)}"><strong>${esc(service.name)}</strong><span>${facts(service)}</span></a>${addButton(service)}</div>`;
+/** `lead`: one the home shows first; the others wait for their category. */
+export const serviceRow = (service, { lead = true } = {}) => `<div class="svc" data-kind="${esc(service.category || "")}"${lead ? " data-lead" : " hidden"}><a href="${serviceLink(service)}"><strong>${esc(service.name)}</strong><span>${facts(service)}</span></a>${addButton(service)}</div>`;
 export const shot = (name, alt, text = "") => `<figure class="shotbox"><img src="${imagePath(name)}" alt="${esc(alt)}" loading="lazy">${text ? `<figcaption>${esc(text)}</figcaption>` : ""}</figure>`;
 
 /** The first sentence of a longer text, or its beginning when that sentence is too long. */

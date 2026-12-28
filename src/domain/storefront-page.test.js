@@ -66,7 +66,16 @@ describe("home page", () => {
 		assert.equal(html.match(/<h1/g).length, 1);
 		for (const { id } of featured(DEMO_PROFILE.services)) assert.equal(html.split(`data-pick="${id}"`).length - 1, 1, id);
 		assert.equal(html.split('class="hot" href="#/programare"').length - 1, 2);
+		assert.equal(html.split('class="btn hot book"').length - 1, 1);
 		assert.ok(html.includes("© OpenStreetMap"));
+	});
+
+	test("the services: every one is there, the first ones shown, the rest behind their category", () => {
+		const html = homeHtml(online);
+		assert.equal(html.match(/class="svc"/g).length, DEMO_PROFILE.services.length);
+		assert.equal(html.match(/ data-lead>/g).length, 6);
+		assert.equal(html.match(/<button type="button" data-kind=/g).length, 1 + new Set(DEMO_PROFILE.services.map(({ category }) => category)).size);
+		assert.ok(!homeHtml(without({ services: DEMO_PROFILE.services.slice(0, 4) })).includes('class="cats"'));
 	});
 
 	test("a title of the shop's own is a sentence, and the page still says where", () => {

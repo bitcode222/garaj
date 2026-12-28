@@ -171,8 +171,7 @@ document.addEventListener("click", (event) => {
 for (const type of ["pointerover", "focusin"]) {
 	document.addEventListener(type, (event) => {
 		const row = event.target.closest?.("[data-look]");
-		const box = row && (row.closest("#home") ? $("#jobs-photo") : $("#side"));
-		if (box) show(box, row.dataset.look);
+		if (row) show($("#side"), row.dataset.look);
 	});
 }
 $("#when").addEventListener("click", () => visit("programare/ora"));
@@ -208,6 +207,15 @@ async function findNextHour() {
 	const near = nextDays().slice(0, 7).find(({ day }) => day === shopDay(start));
 	line.lastElementChild.textContent = `${near ? (near.near ?? near.label.split(",")[0]) : shortDay(start)}, ${time(start)}`;
 }
+
+// The home's services by category; the first button brings back the ones it leads with.
+document.addEventListener("click", ({ target }) => {
+	const chip = target.closest(".jobs .cats button");
+	if (!chip) return;
+	const { kind } = chip.dataset;
+	for (const other of chip.parentElement.children) other.setAttribute("aria-pressed", String(other === chip));
+	for (const row of $$(".jobs .svc")) row.hidden = kind ? row.dataset.kind !== kind : !("lead" in row.dataset);
+});
 
 // The pin on the map opens and closes the shop's card.
 document.addEventListener("click", (event) => {
