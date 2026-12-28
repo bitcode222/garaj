@@ -32,7 +32,15 @@ struct AppointmentsView: View {
                                               tokens: Search.tokens(query), sort: sort, today: today, now: now, lookups: lookups)
             let groups = sort == "time" ? AppointmentList.groupByDay(result.rows) : [AppointmentList.DayGroup(day: "", items: result.rows, minutes: 0)]
             Group {
-            if mode == "calendar" {
+            if mode == "timeline" {
+                VStack(spacing: 8) {
+                    modePicker.padding(.horizontal, 16)
+                    AgendaTimelineView(day: $calendarDay, open: { path.append(.appointment($0)) }, book: { editing = .newAt($0, nil) },
+                                       menu: { a in AppointmentMenu(appointment: a, edit: { editing = .edit(a.id) }, cancel: { cancelling = a }, act: act, checkIn: checkIn) },
+                                       leading: { leadingActions($0) }, trailing: { trailingActions($0) })
+                }
+                .background(Color.groupedBackground)
+            } else if mode == "calendar" {
                 VStack(spacing: 8) {
                     modePicker.padding(.horizontal, 16)
                     CalendarDayView(day: $calendarDay, open: { path.append(.appointment($0)) }, book: { editing = .newAt($0, $1) })
@@ -88,10 +96,10 @@ struct AppointmentsView: View {
             }
             }
             .navigationTitle("Agendă")
-            .navigationBarTitleDisplayMode(mode == "calendar" ? .inline : .large)
+            .navigationBarTitleDisplayMode(mode == "list" ? .large : .inline)
             .sensoryFeedback(.selection, trigger: mode)
             .toolbar {
-                if mode == "calendar" && calendarDay != Dates.today() {
+                if mode != "list" && calendarDay != Dates.today() {
                     ToolbarItem(placement: .topBarLeading) { Button("Azi") { calendarDay = Dates.today() } }
                 }
                 if mode == "list" {
@@ -143,10 +151,11 @@ struct AppointmentsView: View {
         }
     }
 
-    /// Listă / Calendar, under the title (look A).
+    /// Listă / Cronologie / Calendar, under the title (look A).
     private var modePicker: some View {
         Picker("Vedere", selection: $mode) {
             Text("Listă").tag("list")
+            Text("Cronologie").tag("timeline")
             Text("Calendar").tag("calendar")
         }
         .pickerStyle(.segmented)

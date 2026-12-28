@@ -61,4 +61,17 @@ struct CalendarTests {
         #expect(CalendarGeometry.snap(-8) == -15)
         #expect(CalendarGeometry.snap(52.5) == 60)
     }
+
+    @Test func freeGaps() {
+        func gaps(_ busy: [(start: Int, end: Int)], from: Int = 0) -> [[Int]] {
+            CalendarGeometry.freeGaps(open: 480, close: 1080, busy: busy, from: from).map { [$0.start, $0.end] }
+        }
+        #expect(gaps([]) == [[480, 1080]])
+        #expect(gaps([(600, 690), (690, 780), (810, 900)]) == [[480, 600], [780, 810], [900, 1080]])
+        #expect(gaps([(480, 900), (540, 600)]) == [[900, 1080]]) // one inside another
+        #expect(gaps([(420, 500), (520, 1200)]) == []) // under 30 minutes, and past closing
+        #expect(gaps([(600, 660)], from: 581) == [[660, 1080]]) // from now on
+        #expect(gaps([], from: 1070) == [])
+        #expect(gaps([(1140, 1200)]) == [[480, 1080]]) // a booking after closing
+    }
 }

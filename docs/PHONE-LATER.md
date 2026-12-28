@@ -12,7 +12,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 |---|---|---|---|
 | Agendă | The covers: a booking in its car's colour, with the logo (the phone: in the mechanic's colour) | 24 Dec 2026 | `calendar/event-card.jsx` |
 | Agendă | How far a car is along its stay in the shop, on its card | 24 Dec 2026 | `calendar/event-card.jsx` |
-| Agendă | Săptămână and Lună; the month as the cars' logos | 23 Dec 2026, #157 | `calendar/time-grid.jsx`, `calendar/month-grid.jsx` |
+| Agendă | Săptămână and Lună (the iPhone app has the day as a list, a timeline and columns); the month as the cars' logos | 23 Dec 2026, #157 | `calendar/time-grid.jsx`, `calendar/month-grid.jsx` |
 | Agendă | Zi by lift (Elevatoare), and to the right, a row per mechanic or lift | 24 Dec 2026 | `calendar/row-grid.jsx` |
 | Agendă | A booking's details beside its card, without leaving the calendar | #157 | `calendar/event-popover.jsx` |
 | Agendă | The search over the calendar | #157 | `calendar/calendar-search.jsx` |
