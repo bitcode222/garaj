@@ -27,8 +27,8 @@ const geistMono = Geist_Mono({
 export const metadata = {
 	title: { default: "Garaj", template: "%s · Garaj" },
 	description: "Programări, lucrări, facturi și clienți — tot service-ul auto într-un singur loc.",
-	applicationName: "Garaj",
-	appleWebApp: { capable: true, title: "Garaj", statusBarStyle: "default" },
+	applicationName: "NC Motors",
+	appleWebApp: { capable: true, title: "NC Motors", statusBarStyle: "default" },
 	icons: {
 		// The browser's tab: the shop's logo (src/app/icon.svg). Said here, because Next.js links no icon file by itself once
 		// `icons` is set. Not under 768 px: the phone stays as it is (docs/PHONE-LATER.md).
