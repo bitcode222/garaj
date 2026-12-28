@@ -1,6 +1,7 @@
 // The public storefront (docs/STOREFRONT.md): the shop's public pages, booking and the customer's account, hash-routed
 // over the Worker's API.
 
+import { paintBar } from "./bar.js";
 import { caption, DAY_NAMES, featured, hoursOn, kindOf, normalize, openingText, photo } from "./catalog.js";
 import { CREDITS, LICENCES } from "./credits.js";
 import { bookLabel, homeHtml, homeView, questions } from "./home.js";
@@ -241,6 +242,7 @@ document.addEventListener("scroll", ({ target }) => {
 
 function onScroll() {
 	document.body.toggleAttribute("data-scrolled", scrollY > 8);
+	paintBar();
 	if (state.view !== "home") return;
 	for (const li of $$(".sheet li")) li.classList.toggle("on", li.getBoundingClientRect().top < innerHeight * 0.62);
 }

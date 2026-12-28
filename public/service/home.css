@@ -126,6 +126,17 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 /* ---------- The web (owner, 29 Dec 2026): the way in is orange, the first screen has no text under the title, and the services
    stand on the same paper as "Cum decurge o vizită", by category, with the booking at their end ---------- */
 @media (min-width: 821px) {
+	header { padding-block: 10px; } .town { padding-top: 68px; }
+	/* No background: every piece is the opposite of what is under it (bar.js); "Programează" stays orange */
+	header::before { content: none; }
+	header nav a:not(.keep), body:is([data-layout=side], [data-layout=site]) header nav a:not(.keep):not(:hover) { border-color: var(--asphalt); background: var(--asphalt); color: #fff; }
+	header nav a:not(.keep):hover { border-color: #3c3f44; background: #3c3f44; color: #fff; }
+	header nav a[data-over]:not(.keep), body:is([data-layout=side], [data-layout=site]) header nav a[data-over]:not(.keep):not(:hover) { border-color: #fff; background: #fff; color: var(--asphalt); }
+	header nav a[data-over]:not(.keep):hover { border-color: #dcd8d1; background: #dcd8d1; color: var(--asphalt); }
+	.program { transition: color .2s; } .program[data-over] { color: #fff; }
+	.brand { position: relative; } .brand::before, .brand::after { transition: opacity .2s; }
+	.brand::after { content: ""; position: absolute; left: -1.3px; top: 50%; width: 66.7px; height: 45px; margin-top: -22.5px; background: url("/service/brand/logo-dark.svg") center / contain no-repeat; opacity: 0; }
+	.brand[data-over]::before { opacity: 0; } .brand[data-over]::after { opacity: 1; }
 	header nav a.keep, body:is([data-layout=side], [data-layout=site]) header nav a.keep:not(:hover) { border-color: var(--ember); background: var(--ember); color: #fff; font-weight: 600; }
 	header nav a.keep:hover { border-color: #e64b00; background: #e64b00; color: #fff; }
 	.town .foot p, .town .foot .hot { display: none; } .town .foot > div:first-child { gap: 0; } .town .foot .next:not([hidden]) { margin: 0 32px 0 0; }
