@@ -24,14 +24,6 @@ export function homeView(profile, { offline = false, preview = false } = {}) {
 	return { shop: profile.shop, hours: profile.hours, services, content, offline, prices: services.some((service) => service.priceFrom), reviews: preview || !REVIEWS.sample ? REVIEWS : null };
 }
 
-/** Why people look for a workshop, in their words; only for the work this shop does. */
-const REASONS = [[["diagnoza"], "Martor aprins în bord?"], [["frane", "discuri"], "Frâne care scârțâie?"], [["revizie", "ulei"], "E timpul pentru revizie?"], [["clima"], "Aer condiționat slab?"]];
-function reasonsText({ content, services }) {
-	if (content.headline !== CONTENT.headline) return "";
-	const kinds = new Set(services.map((service) => kindOf(service)?.id));
-	return REASONS.filter(([ids]) => ids.some((id) => kinds.has(id))).slice(0, 2).map(([, text]) => text).join(" ");
-}
-
 /** The first services by name, as in a sentence, as many as fit in two lines. */
 function workNames(services) {
 	const names = featured(services).map(({ name }, i) => (i && /^.\p{Ll}/u.test(name) ? name[0].toLowerCase() + name.slice(1) : name));
@@ -123,7 +115,7 @@ function town(view) {
 	const { lines, tagline } = titleLines(content.headline, shop.city);
 	// A title of the shop's own can be a whole sentence: it gets a smaller size and more than one line.
 	const long = lines.some((line) => line.length > 14);
-	const small = (tagline && reasonsText(view)) || tagline || (shop.city && !content.headline.includes(shop.city) && lines[1] !== `în ${shop.city}` ? `Service auto în ${shop.city}` : "");
+	const small = content.headline === CONTENT.headline ? "" : tagline || (shop.city && !content.headline.includes(shop.city) && lines[1] !== `în ${shop.city}` ? `Service auto în ${shop.city}` : "");
 	const intro = introText(view);
 	const address = addressText(shop);
 	return `<section class="town">
