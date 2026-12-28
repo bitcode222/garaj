@@ -43,7 +43,7 @@ struct StoreTests {
         let (store, _) = makeStore()
         let data = try fixture()
         try await store.replaceAll(with: data)
-        let original = try Backup.decode(data)
+        let original = ShopName.current(try Backup.decode(data)) // the shop's old name is the only thing replaced
         let again = try Backup.decode(store.exportBackup())
         for name in Collection.allCases {
             let a = Set(original.collections[name] ?? [])

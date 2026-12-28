@@ -3,7 +3,7 @@ export const SCHEMA_VERSION = 1;
 export const DEFAULT_SETTINGS = {
 	currency: "RON",
 	shop: {
-		name: "Garajul meu",
+		name: "NC Motors",
 		legalName: "",
 		cui: "",
 		regCom: "",

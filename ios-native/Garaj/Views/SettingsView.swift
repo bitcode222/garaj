@@ -49,7 +49,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                field("Nume comercial", ["shop", "name"], fallback: "Garajul meu")
+                field("Nume comercial", ["shop", "name"], fallback: "NC Motors")
                 field("Denumire firmă", ["shop", "legalName"], prompt: "Service Exemplu SRL")
                 field("CUI", ["shop", "cui"], caps: .characters, plain: true, warning: !cui.isEmpty && !People.isValidCUI(cui) ? "Nu trece verificarea cifrei de control." : nil)
                 field("Nr. Reg. Comerțului", ["shop", "regCom"], caps: .characters, plain: true)
@@ -185,7 +185,7 @@ struct SettingsView: View {
                     .badge(online.waitingCount)
                 NavigationLink { DataView() } label: { Label("Date și backup", systemImage: "externaldrive") }
             } footer: {
-                Text("Totul stă pe acest iPhone, fără cont. Fă un backup săptămânal.\n\nGaraj \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                Text("Totul stă pe acest iPhone, fără cont. Fă un backup săptămânal.\n\nNC Motors \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
             }
         }
         .groupedBackground()

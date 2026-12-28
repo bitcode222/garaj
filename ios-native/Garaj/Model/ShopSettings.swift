@@ -3,7 +3,7 @@ import Foundation
 /// The settings the phone reads (src/lib/store/defaults.js DEFAULT_SETTINGS), from meta.settings.
 struct ShopSettings: Sendable {
     var currency = "RON"
-    var shopName = "Garajul meu"
+    var shopName = "NC Motors"
     var vatPayer = true
     var vatRate = 21.0
     var laborRate = 15_000

@@ -13,8 +13,8 @@ enum Backup {
         case invalidJSON, notGaraj, damaged(String)
         var errorDescription: String? {
             switch self {
-            case .invalidJSON: "Fișierul nu este un backup Garaj valid (JSON invalid)."
-            case .notGaraj: "Fișierul nu este un backup Garaj."
+            case .invalidJSON: "Fișierul nu este un backup NC Motors valid (JSON invalid)."
+            case .notGaraj: "Fișierul nu este un backup NC Motors."
             case .damaged(let name): "Backup deteriorat: colecția „\(name)” are înregistrări invalide."
             }
         }

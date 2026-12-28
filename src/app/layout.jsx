@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-	title: { default: "Garaj", template: "%s · Garaj" },
+	title: { default: "NC Motors", template: "%s · NC Motors" },
 	description: "Programări, lucrări, facturi și clienți — tot service-ul auto într-un singur loc.",
 	applicationName: "NC Motors",
 	appleWebApp: { capable: true, title: "NC Motors", statusBarStyle: "default" },

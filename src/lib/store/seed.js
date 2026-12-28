@@ -36,7 +36,7 @@ const SETTINGS = {
 		city: "București",
 		county: "Sector 3",
 		phone: "0722 555 010",
-		email: "programari@garaj-demo.ro",
+		email: "programari@ncmotors.example",
 		iban: "RO49AAAA1B31007593840000",
 		bank: "Banca Exemplu",
 		logo: null,

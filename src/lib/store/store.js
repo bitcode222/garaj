@@ -226,12 +226,29 @@ function withDemoBodyTypes(vehicles) {
 	return changed ? next : vehicles;
 }
 
-/** A demo shop saved under its first name gets the owner's (25 Dec 2026); a name somebody typed stays. */
-function withShopName(settings) {
-	const { shop } = settings;
-	const name = shop.name === "Garaj Auto Pro" ? "NC Motors" : shop.name;
-	const legalName = shop.legalName === "Garaj Auto Pro SRL" ? "NC Motors SRL" : shop.legalName;
-	return name === shop.name && legalName === shop.legalName ? settings : { ...settings, shop: { ...shop, name, legalName } };
+// What the shop was called before 25 Dec 2026, and what it is called now.
+const SHOP_NAMES = {
+	"Garajul meu": "NC Motors",
+	"Garaj Auto Pro": "NC Motors",
+	"Garaj Auto Pro SRL": "NC Motors SRL",
+	"programari@garaj-demo.ro": "programari@ncmotors.example",
+};
+
+/** The same record with the shop's old names replaced; a name somebody typed stays. */
+function renamed(shop) {
+	const next = { ...shop };
+	for (const key of ["name", "legalName", "brand", "email"]) if (Object.hasOwn(SHOP_NAMES, next[key] ?? "")) next[key] = SHOP_NAMES[next[key]];
+	return next;
+}
+
+/** The demo invoices carry the seller's name as it was when they were made; real invoices are never rewritten. */
+function withSellerName(invoices) {
+	return Object.fromEntries(
+		Object.entries(invoices).map(([id, invoice]) => {
+			const seller = invoice.snapshot?.seller;
+			return [id, seller ? { ...invoice, snapshot: { ...invoice.snapshot, seller: renamed(seller) } } : invoice];
+		}),
+	);
 }
 
 function applySnapshot({ collections, meta }, persistence) {
@@ -246,8 +263,9 @@ function applySnapshot({ collections, meta }, persistence) {
 	};
 	if (state.demo) {
 		state.vehicles = withDemoBodyTypes(state.vehicles);
-		state.settings = withShopName(state.settings);
+		state.invoices = withSellerName(state.invoices);
 	}
+	state.settings = { ...state.settings, shop: renamed(state.settings.shop) };
 	notify(Object.keys(state));
 }
 

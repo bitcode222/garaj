@@ -243,7 +243,7 @@ function Settings({ settings }) {
 	};
 
 	const doExport = async () => {
-		const result = await saveFile(exportBackup(), `garaj-backup-${todayISO()}.json`);
+		const result = await saveFile(exportBackup(), `nc-motors-backup-${todayISO()}.json`);
 		if (result !== "cancelled") toast.success("Backup creat. Păstrează fișierul într-un loc sigur.");
 	};
 
@@ -528,7 +528,7 @@ function Settings({ settings }) {
 						<Switch checked={sheetsFlag === "on"} onCheckedChange={(on) => setSheetsFlag(on ? "on" : "off")} aria-label="Panouri laterale" />
 					</label>
 				</Section>
-				<p className="pb-4 text-center text-xs text-muted-foreground">Garaj 0.1 · prototip MVP</p>
+				<p className="pb-4 text-center text-xs text-muted-foreground">NC Motors 0.1 · prototip MVP</p>
 			</div>
 			</div>
 		</WorkspacePage>
