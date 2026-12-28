@@ -26,7 +26,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Lucrare | The time worked on an operation, corrected, added or removed | 25 Dec 2026 | `work-orders/operation-sheet.jsx` |
 | Lucrare | The amount the client accepted, and a warning when the lines are no longer that | 25 Dec 2026 | `work-orders/job-page.jsx` |
 | Lucrare | The stay (in, out, how far along) above the title; the last four changes beside it | 26 Dec 2026 | `work-orders/job-page.jsx`, `work-orders/job-history.jsx` |
-| Lucrare | Stop on an operation: its clock stops and it is done, with Anulează | 26 Dec 2026 | `work-orders/operation-card.jsx` |
+| Lucrare | Pauză and Gata on a running operation; Continuă, Gata and Stop (left incomplete, asks why) on a paused one, with Anulează | 29 Dec 2026 | `work-orders/operation-card.jsx` |
 | Lucrare | The log says on which operation a clock was started or stopped | 26 Dec 2026 | `work-orders/job-history.jsx` |
 | Facturi | How late the money owed is: in term, 1–30, 31–60, over 60 days; a click shows those invoices | 23 Dec 2026, #158 | `invoices/invoice-money.jsx` |
 | Facturi | Billed this month, against the same days of last month | #158 | `invoices/invoice-money.jsx` |

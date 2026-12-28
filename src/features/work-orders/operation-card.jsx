@@ -23,6 +23,8 @@ export function OperationCard({ line, on, worked, facts, panel, grip, style, lif
 	const off = isOffState(state);
 	const name = line.description || "Operație fără nume";
 	const Mark = MARK[state];
+	const paused = !on && state === "todo" && worked > 0;
+	const clock = on ? "Pauză" : paused ? "Continuă" : "Pornește";
 	const planned = (Number(line.qty) || 0) * 3600000;
 	const over = planned > 0 && worked > planned;
 	// A menu gives the focus back to its button when it closes; what it opened here should have it.
@@ -78,13 +80,19 @@ export function OperationCard({ line, on, worked, facts, panel, grip, style, lif
 				{!readOnly && (
 					<>
 						{!(fixed && off) && (
-							<button type="button" className={cn(styles.round, styles.play)} aria-label={`${on ? "Pauză" : "Pornește"}: ${name}`} title={on ? "Pauză" : "Pornește"} onClick={() => (on ? actions.pause() : actions.start(line))}>
+							<button type="button" className={cn(styles.round, styles.play)} aria-label={`${clock}: ${name}`} title={clock} onClick={() => (on ? actions.pause() : actions.start(line))}>
 								{on ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
-								<span>{on ? "Pauză" : "Pornește"}</span>
+								<span>{clock}</span>
 							</button>
 						)}
-						{on && (
-							<button type="button" className={cn(styles.round, styles.stop)} aria-label={`Stop: ${name}`} title="Oprește ceasul și marchează gata" onClick={() => actions.stop(line)}>
+						{(on || paused) && (
+							<button type="button" className={cn(styles.round, styles.finish)} aria-label={`Termină: ${name}`} title="Oprește ceasul și marchează gata" onClick={() => actions.finish(line, "done")}>
+								<Check className="size-3.5 stroke-3" aria-hidden />
+								<span>Gata</span>
+							</button>
+						)}
+						{paused && (
+							<button type="button" className={cn(styles.round, styles.stop)} aria-label={`Stop: ${name}`} title="Renunță: rămâne neterminată, cu timpul lucrat" onClick={() => actions.finish(line, "incomplete")}>
 								<Square className="size-3 fill-current" aria-hidden />
 								<span>Stop</span>
 							</button>

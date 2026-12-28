@@ -1948,15 +1948,34 @@ async function checkJob(page, url) {
 		expect((await read()).operations.join() === before.join(), "the arrow did not move it back");
 		expect(await page.eval(`document.activeElement === document.querySelector("[data-grip]")`), "the grip lost the focus");
 	});
-	await check("Lucrare: Stop ends an operation, the log says it, and Anulează starts it again", async () => {
+	await check("Lucrare: running has Pauză and Gata, paused Continuă, Gata and Stop; Anulează puts it back", async () => {
 		const log = () => page.eval(`document.querySelector('section[aria-label="Ultimele modificări"]').innerText`);
-		if (!(await read()).running) await page.click(`document.querySelector('[data-operation][data-state="todo"] button[aria-label^="Pornește"]')`, "play");
-		await page.click(labelled("Stop:"), "Stop");
+		const has = async () => Object.fromEntries(await Promise.all(["Pauză:", "Continuă:", "Termină:", "Stop:"].map(async (text) => [text, await page.eval(`Boolean(${labelled(text)})`)])));
+		const undo = (text) => page.click(`[...document.querySelectorAll("[data-sonner-toast]")].find((t) => t.textContent.includes(${JSON.stringify(text)})).querySelector("[data-button]")`, "undo");
+		if (!(await read()).running) await page.click(`document.querySelector('[data-operation][data-state="todo"] :is(button[aria-label^="Pornește"], button[aria-label^="Continuă"])')`, "play");
+		await sleep(1200);
+		await page.click(labelled("Termină:"), "Gata");
 		await sleep(400);
 		expect(!(await read()).running && (await states()).includes("done") && /Lucru oprit/.test(await log()), `${await states()}: ${await log()}`);
-		await page.click(`[...document.querySelectorAll("[data-sonner-toast]")].find((t) => t.textContent.includes("Oprit și gata")).querySelector("[data-button]")`, "undo");
+		await undo("Gata:");
 		await sleep(400);
 		expect((await read()).running === 1, "the clock did not start again");
+		await page.click(labelled("Pauză:"), "Pauză");
+		await sleep(400);
+		const paused = await has();
+		expect(!paused["Pauză:"] && paused["Continuă:"] && paused["Termină:"] && paused["Stop:"], JSON.stringify(paused));
+		const before = await states();
+		const incomplete = (text) => text.split(",").filter((state) => state === "incomplete").length;
+		await page.click(labelled("Stop:"), "Stop");
+		await sleep(400);
+		expect(incomplete(await states()) === incomplete(before) + 1, `after Stop: ${await states()}`);
+		await undo("Oprit, neterminat");
+		await sleep(400);
+		expect((await states()) === before && !(await read()).running, `after Anulează: ${await states()}`);
+		await page.click(labelled("Continuă:"), "Continuă");
+		await sleep(400);
+		const running = await has();
+		expect(running["Pauză:"] && running["Termină:"] && (await read()).running === 1, JSON.stringify(running));
 	});
 	await check("Lucrare: at most four of the last changes, the rest in Istoric", async () => {
 		const shown = await page.eval(`document.querySelectorAll('section[aria-label="Ultimele modificări"] li').length`);

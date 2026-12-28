@@ -120,10 +120,11 @@
 .tick[data-mark="impossible"] { border-color: #e5484d; background: #e5484d; color: #fff; }
 .tick[data-mark="cancelled"] { border-color: transparent; background: color-mix(in srgb, currentColor 28%, transparent); }
 .round { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; }
-.play, .stop { gap: 6px; width: auto; padding: 0 13px 0 11px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+.play, .finish, .stop { gap: 6px; width: auto; padding: 0 13px 0 11px; border-radius: 99px; font-size: 13px; font-weight: 600; }
 .play { background: #fff; color: #18181b; }
 .on .play { background: #ececef; color: #18181b; }
-.stop { background: #ed7a34; color: #18181b; }
+.finish { background: #ed7a34; color: #18181b; }
+.stop { border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
 /* The others, tucked behind the one in front. */
 .stack { position: relative; padding-bottom: 16px; }
 .stack .op { position: relative; z-index: 2; background: color-mix(in srgb, var(--on-cover) 16%, var(--cover)); }
@@ -147,14 +148,14 @@
 	.car:hover, .title:hover, .quiet:hover { background: var(--glass); }
 	.logAll:hover { background: color-mix(in srgb, var(--on-cover) 20%, transparent); }
 	.car:hover .go { opacity: 1; translate: 3px; }
-	.round:not(.play, .stop):hover { background: color-mix(in srgb, currentColor 13%, transparent); }
+	.round:not(.play, .finish):hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 	.pill:hover, .play:hover { background: #ececef; }
 	.on .play:hover { background: #dfdfe3; }
-	.stop:hover { background: #f08c4e; }
+	.finish:hover { background: #f08c4e; }
 }
 @media (pointer: coarse) {
 	.round { width: 40px; height: 40px; }
-	.play, .stop { width: auto; min-width: 40px; }
+	.play, .finish, .stop { width: auto; min-width: 40px; }
 	.pill { height: 44px; }
 	.quiet { min-height: 40px; }
 	.tick { position: relative; }
@@ -230,8 +231,8 @@
 	.columns > .side { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
 }
 @container ops (width < 40rem) {
-	.play, .stop { width: 32px; padding: 0; }
-	:is(.play, .stop) > span { display: none; }
+	.play, .finish, .stop { width: 32px; padding: 0; }
+	:is(.play, .finish, .stop) > span { display: none; }
 }
 @container job (width < 42rem) {
 	.team, .pair, .side { grid-template-columns: 1fr; }
