@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ReceiptText, Search, Users, Wrench } from "lucide-react";
 import { MakeTile } from "@/components/ds/car";
 import { PageTitle, SectionHeader } from "@/components/ds/blocks";
 import { IosEmpty, IosGroup, IosPill, IosRow, IosSearchField } from "@/components/ds/ios";
 import { PHONE } from "@/components/ds/nav-bar";
-import { useMediaQuery } from "@/lib/hooks";
+import { useMediaQuery, writeQuery } from "@/lib/hooks";
+import { useListSearch, useWorkspaceChoice } from "@/lib/workspace-state";
+import { WorkspacePage, WorkspaceHeader, WorkspaceFilters } from "@/components/ds/workspace";
+import { EmptyState } from "@/components/ds/data";
+import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ds/page";
 import { Plate } from "@/components/ds/plate";
 import { ListPageSkeleton } from "@/components/ds/skeletons";
@@ -18,7 +21,6 @@ import { AREA, TONE_COLOR } from "@/lib/colors";
 import { plural } from "@/lib/format";
 import { WORK_ORDER_STATUS } from "@/lib/labels";
 import { useCollection, useIsReady } from "@/lib/store/hooks";
-import { cn } from "@/lib/utils";
 import { StatusDot } from "@/components/ds/blocks";
 
 // Caută as a page (docs/DESIGN.md §4, "File"): one big field and every match, grouped. ⌘K stays the quick window; its
@@ -28,23 +30,23 @@ const COLORS = { customer: AREA.clienti, workOrder: AREA.lucrare, invoice: AREA.
 
 export function SearchPage() {
 	const ready = useIsReady();
-	const params = useSearchParams();
+	const phone = useMediaQuery(PHONE);
 	const router = useRouter();
-	const [query, setQuery] = useState(params.get("q") ?? "");
-	const [only, setOnly] = useState("all");
+	const [query, change] = useListSearch((text) => {
+		if (!phone) return writeQuery({ q: text, kind: null });
+		router.replace(text ? `/search/?q=${encodeURIComponent(text)}` : "/search/", { scroll: false });
+	});
+	const [only, setOnly] = useWorkspaceChoice("kind", GROUPS.map((g) => g.type), "all");
 	const vehicles = useCollection("vehicles");
 	const workOrders = useCollection("workOrders");
 	const search = useSearch(query, 60);
-	const phone = useMediaQuery(PHONE);
 	if (!ready) return <ListPageSkeleton />;
 
-	const change = (text) => {
-		setQuery(text);
-		router.replace(text ? `/search/?q=${encodeURIComponent(text)}` : "/search/", { scroll: false });
-	};
 	const counts = Object.fromEntries(GROUPS.map((group) => [group.type, search.results[group.type]?.length ?? 0]));
 	const total = Object.values(counts).reduce((n, count) => n + count, 0);
-	const shown = GROUPS.filter((group) => counts[group.type] && (only === "all" || only === group.type));
+	const selected = counts[only] ? only : "all";
+	const matches = GROUPS.filter((group) => counts[group.type]);
+	const shown = matches.filter((group) => selected === "all" || selected === group.type);
 
 	// The phone: the iPhone's Caută (ios-native/Garaj/Views/HomeView.swift, SearchView): the large title, the field under
 	// it, the empty state while nothing is typed, the matches in grey-capped groups with their state as a pill.
@@ -76,8 +78,8 @@ export function SearchPage() {
 	}
 
 	return (
-		<Page width="wide" className="space-y-6">
-			<PageTitle title="Caută" subtitle="După număr de înmatriculare, VIN, nume, telefon sau număr de document" />
+		<WorkspacePage className="space-y-5">
+			<WorkspaceHeader title="Caută" description="Număr de înmatriculare, VIN, nume, telefon sau număr de document" />
 			<label className="flex h-14 items-center gap-3 rounded-2xl border bg-card px-4 focus-within:ring-2 focus-within:ring-ring">
 				<Search className="size-5 text-muted-foreground" aria-hidden />
 				<input
@@ -88,26 +90,20 @@ export function SearchPage() {
 					className="min-w-0 flex-1 bg-transparent text-[20px] outline-none placeholder:text-muted-foreground/70"
 					aria-label="Caută"
 				/>
-				{search.tokens.length > 0 && <span className="shrink-0 text-sm text-muted-foreground">{plural(total, "rezultat", "rezultate")}</span>}
+				{search.tokens.length > 0 && <span role="status" className="shrink-0 text-sm text-muted-foreground">{plural(total, "rezultat", "rezultate")}</span>}
 			</label>
-			{search.tokens.length > 0 && (
-				<div className="flex flex-wrap gap-1.5" role="group" aria-label="Arată">
-					{[{ type: "all", heading: "Tot" }, ...GROUPS].map((group) => {
-						const count = group.type === "all" ? total : counts[group.type];
-						if (group.type !== "all" && !count) return null;
-						return (
-							<button key={group.type} type="button" aria-pressed={only === group.type} onClick={() => setOnly(group.type)} className={cn("inline-flex h-7 items-center gap-1 rounded-[7px] border px-2.5 text-xs font-medium", only === group.type ? "border-transparent bg-primary text-primary-foreground" : "bg-card")}>
-								{group.heading}
-								<span className="tabular-nums opacity-60">{count}</span>
-							</button>
-						);
-					})}
-				</div>
+			{total > 0 && (
+				<WorkspaceFilters
+					value={selected}
+					onChange={setOnly}
+					label="Tip de rezultat"
+					options={[{ value: "all", label: "Tot", count: total }, ...matches.map(({ type, heading }) => ({ value: type, label: heading, count: counts[type] }))]}
+				/>
 			)}
 			{!search.tokens.length ? (
 				<p className="rounded-xl border border-dashed bg-card px-6 py-10 text-center text-sm text-muted-foreground">Scrie ce cauți. Merge și cu o parte din număr sau din nume.</p>
 			) : !total ? (
-				<p className="rounded-xl border border-dashed bg-card px-6 py-10 text-center text-sm text-muted-foreground">Nimic găsit pentru „{search.deferred}”.</p>
+				<EmptyState icon={Search} title={`Nimic găsit pentru „${search.deferred}”`} description="Încearcă o parte din număr sau din nume." action={<Button variant="outline" onClick={() => change("")}>Șterge căutarea</Button>} />
 			) : (
 				shown.map((group) => (
 					<section key={group.type} className="space-y-3" aria-label={group.heading}>
@@ -160,6 +156,6 @@ export function SearchPage() {
 					</section>
 				))
 			)}
-		</Page>
+		</WorkspacePage>
 	);
 }

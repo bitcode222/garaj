@@ -28,12 +28,20 @@ const STEP = {
 const SUGGEST_VERB = { marca: "marca", model: "modelul", caroserie: "caroseria", combustibil: "combustibilul", proprietar: "proprietarul" };
 
 /** The list's filters, read from and written to the address. A change is a new history entry: Back undoes it. */
-export function useVehicleFilters() {
+export function useVehicleFilters(keepScope = false) {
 	const params = useSearchParams();
 	const router = useRouter();
 	const pathname = usePathname() ?? "/vehicles/";
 	const filters = useMemo(() => parseListFilters(params), [params]);
-	const setFilters = (next) => router.push(listHref(pathname, next), { scroll: false });
+	const setFilters = (next) => {
+		const href = listHref(pathname, next);
+		if (!keepScope) return router.push(href, { scroll: false });
+		// One history entry per facet change. A suggestion can also clear the text in the same event.
+		const url = new URL(href, window.location.origin);
+		const current = new URLSearchParams(window.location.search);
+		for (const key of ["status", "q"]) if (current.get(key)) url.searchParams.set(key, current.get(key));
+		window.history.pushState(null, "", url.pathname + url.search);
+	};
 	return [filters, setFilters];
 }
 
@@ -238,9 +246,10 @@ export function SmartSearch({ query, onQuery, filters, options, onChange, summar
 			<input
 				type="search"
 				role="combobox"
+				aria-label="Caută în mașini"
 				aria-expanded={show}
-				aria-controls="vehicle-suggestions"
-				aria-activedescendant={show && active >= 0 ? `vehicle-suggestion-${active}` : undefined}
+				aria-controls={show ? "vehicle-suggestions" : undefined}
+				aria-activedescendant={show && suggestions[active] ? `vehicle-suggestion-${active}` : undefined}
 				aria-autocomplete="list"
 				value={query}
 				onChange={(e) => {
@@ -256,19 +265,24 @@ export function SmartSearch({ query, onQuery, filters, options, onChange, summar
 					} else if (e.key === "ArrowUp") {
 						e.preventDefault();
 						setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-					} else if (e.key === "Enter" && active >= 0) {
+					} else if (e.key === "Enter" && suggestions[active]) {
 						e.preventDefault();
 						apply(suggestions[active]);
 					} else if (e.key === "Escape") {
 						setFocus(false);
 					}
 				}}
-				placeholder={summary ? `Caută în ${summary}…` : "Nr. înmatriculare, VIN, marcă, proprietar…"}
+				placeholder={summary ? `Caută în ${summary}…` : "Nr. auto, VIN, marcă, proprietar…"}
 				autoComplete="off"
 				autoCapitalize="characters"
 				spellCheck={false}
-				className="h-10 w-full rounded-md border bg-background pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:text-sm [&::-webkit-search-cancel-button]:hidden"
+				className="h-10 w-full rounded-md border bg-background pr-9 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:text-sm [&::-webkit-search-cancel-button]:hidden"
 			/>
+			{query && (
+				<button type="button" aria-label="Șterge căutarea" className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground" onClick={() => { onQuery(""); setActive(-1); }}>
+					<X className="size-4" />
+				</button>
+			)}
 			{show && (
 				<ul id="vehicle-suggestions" role="listbox" aria-label="Filtre sugerate" className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-md border bg-popover p-1 shadow-md">
 					{suggestions.map((s, i) => (

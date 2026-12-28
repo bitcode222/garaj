@@ -2,7 +2,7 @@
    artwork. What is owed stands first, then a register made to be scanned. */
 .page {
 	container: page / inline-size;
-	padding: 30px 0 80px;
+	padding: 32px 0 80px;
 	--selected: #315a96;
 	--icon: #77869b;
 	--steel: #315a96;
@@ -28,34 +28,8 @@
 	--go-ink: #122347;
 }
 
-/* ── the head ── */
-.head {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	min-height: 40px;
-}
-.head h1 { font-size: 25px; line-height: 1.24; }
-.head p { margin-top: 5px; font-size: 15px; color: var(--dim); }
-.headActions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-:global(.dark) .headActions { --muted: #1a1e27; --card: #333b4c; }
-.go {
-	display: inline-flex;
-	align-items: center;
-	gap: 9px;
-	height: 39px;
-	padding: 0 17px;
-	border-radius: 10px;
-	box-shadow: 0 2px 4px #0e366a15;
-	background: var(--go);
-	color: var(--go-ink);
-	font-weight: 600;
-	white-space: nowrap;
-	transition: background 150ms;
-}
-.go svg { width: 16px; height: 16px; }
-.go:hover { background: var(--go-hover); }
-.go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* Heading placeholder while the register loads. */
+.head { display: flex; align-items: center; min-height: 36px; }
 
 /* ── the money: owed · billed · collected ── */
 .money {
@@ -199,6 +173,9 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
 	opacity: 0;
 	transition: opacity 120ms;
 }
+/* Align the edge months inwards. Even an invisible tooltip contributes to page scroll width. */
+.bar:is(:first-child, :nth-child(2)) .tip { left: 0; transform: none; }
+.bar:is(:last-child, :nth-last-child(2)) .tip { right: 0; left: auto; transform: none; }
 .tip span { font-weight: 500; opacity: 0.72; }
 .bar:focus-visible .tip { opacity: 1; }
 /* Not after a tap: the month's own figures say it over the chart. */
@@ -479,8 +456,6 @@ button.line:disabled b { color: var(--dim); font-weight: 500; }
 /* ── less room: Azi's own steps for the column, the rail and the type ── */
 @container page (width <= 1020px) {
 	.money, .register { --gutter: 30px; }
-	.head h1 { font-size: 23px; }
-	.head p { font-size: 13.5px; }
 	.figure { font-size: 28px; }
 	.page .heading h2 { font-size: 21px; }
 	.tab { gap: 10px; font-size: 14px; }

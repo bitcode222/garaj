@@ -2,20 +2,22 @@
 
 import { LayoutGrid, MoreHorizontal, Pause, Phone, Play, Plus, Rows3, Search } from "lucide-react";
 import { CarCover, CarHeader, CoverButton, CoverIconButton, MakeArt, MakeTile } from "@/components/ds/car";
-import { KeyHint, KindLabel, PageTitle, SectionHeader, StatCard, StatusDot, useViewSwitch } from "@/components/ds/blocks";
-import { Page } from "@/components/ds/page";
+import { KeyHint, KindLabel, SectionHeader, StatCard, StatusDot, useViewSwitch } from "@/components/ds/blocks";
+import { WorkspacePage, WorkspaceHeader } from "@/components/ds/workspace";
+import { useMediaQuery } from "@/lib/hooks";
+import { PHONE } from "@/components/ds/nav-bar";
 import { Plate } from "@/components/ds/plate";
 import { Button } from "@/components/ui/button";
 import { AREA, MAKE_COLORS, STATE, makeCover, makeInk } from "@/lib/colors";
 
 // The live reference of docs/DESIGN.md: every colour, text level and building block, in both themes.
 
-const RULES = [
+const rules = (phone) => [
 	["Culoarea vine din mașină", "Lucrarea, mașina și paginile lor iau culoarea mărcii. Restul e gri și alb."],
 	["Fiecare zonă are o culoare", "Pe iconiță, pe eticheta tipului și pe placa ei din „Nou”. Niciodată ca fundal de pagină."],
 	["Starea e un punct cu cuvinte", "Verde gata, galben așteaptă, roșu întârziat, gri închis. O culoare de zonă nu e o stare."],
 	["Un singur buton plin", "Butonul negru e pasul următor (alb pe culoarea mașinii). Restul sunt butoane cu contur sau „…”."],
-	["Patru trepte de text", "Titlu 26 → secțiune 15,5 cu „›” → card → rând 13,5. Sumele în cifre aliniate."],
+	["Patru trepte de text", `Titlu ${phone ? 26 : 25} → secțiune 15,5 cu „›” → card → rând 13,5. Sumele în cifre aliniate.`],
 	["Lucrarea pornită e mereu la vedere", "O bară închisă care plutește jos, pe orice pagină."],
 ];
 
@@ -59,17 +61,18 @@ function Block({ title, subtitle, children }) {
 }
 
 export function DesignPage() {
+	const phone = useMediaQuery(PHONE);
 	const [view, viewSwitch] = useViewSwitch("garaj.design.view", [
 		{ value: "a", label: "Tabel", icon: Rows3 },
 		{ value: "b", label: "Plăci", icon: LayoutGrid },
 	]);
 	return (
-		<Page className="space-y-10">
-			<PageTitle title="Limbajul de design" subtitle="Același pe site și pe iPhone · docs/DESIGN.md" />
+		<WorkspacePage className="space-y-10">
+			<WorkspaceHeader title="Limbajul de design" description={phone ? "Același pe site și pe iPhone · docs/DESIGN.md" : "Tipografie, culori și componente pentru atelier"} />
 
 			<Block title="Reguli">
 				<ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-					{RULES.map(([title, text]) => (
+					{rules(phone).map(([title, text]) => (
 						<li key={title} className="rounded-xl border bg-card px-3.5 py-3">
 							<p className="text-[13.5px] font-semibold">{title}</p>
 							<p className="mt-0.5 text-[13px] text-muted-foreground">{text}</p>
@@ -95,7 +98,7 @@ export function DesignPage() {
 
 			<Block title="Text">
 				<div className="space-y-2 rounded-xl border bg-card p-4">
-					<p className="text-[1.625rem] leading-tight font-semibold tracking-tight">Titlu de pagină · 26</p>
+					<p className="text-[1.625rem] leading-tight font-semibold tracking-tight md:text-[25px]">Titlu de pagină · {phone ? "26" : "25"}</p>
 					<p className="flex items-center gap-1 text-[15.5px] font-semibold tracking-tight">Secțiune · 15,5 ›</p>
 					<p className="text-[12.5px] text-muted-foreground">Rândul gri de sub secțiune · 12,5</p>
 					<p className="text-[15px] font-semibold">Titlu de card · 15</p>
@@ -177,6 +180,7 @@ export function DesignPage() {
 				<div className="overflow-hidden rounded-xl border">
 					<div className="px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8">
 						<CarHeader
+							heading={phone ? "h1" : "h3"}
 							make="Volkswagen"
 							plate="B123GRJ"
 							status="În lucru"
@@ -194,6 +198,6 @@ export function DesignPage() {
 					</div>
 				</div>
 			</Block>
-		</Page>
+		</WorkspacePage>
 	);
 }

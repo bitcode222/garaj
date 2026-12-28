@@ -4,14 +4,14 @@ import { PhoneVehicles } from "@/features/phone/registry-lists";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo } from "react";
 import { CarFront, Plus, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/ds/data";
 import { MakeLogo } from "@/components/ds/make-logo";
-import { FilterChips, SearchInput } from "@/components/ds/inputs";
 import { DataList, ListHeader, ListRow } from "@/components/ds/list";
-import { Page, Toolbar } from "@/components/ds/page";
-import { PageTitle, useViewSwitch } from "@/components/ds/blocks";
+import { WorkspaceFilters, WorkspaceHeader, WorkspacePage } from "@/components/ds/workspace";
+import { useListSearch, useWorkspaceChoice } from "@/lib/workspace-state";
+import { useViewSwitch } from "@/components/ds/blocks";
 import { CarCover, MakeTile } from "@/components/ds/car";
 import { PEOPLE_LOOKS, PEOPLE_LOOK_KEY } from "@/features/common/people-look";
 import { PlateTag, VehicleLabel } from "@/components/ds/make-logo";
@@ -58,13 +58,13 @@ export function VehiclesPage() {
 	const vehicles = useCollection("vehicles");
 	const customers = useCollection("customers");
 	const workOrders = useCollection("workOrders");
-	const [filter, setFilter] = useState("all");
+	const [filter, setFilter] = useWorkspaceChoice("status", FILTERS.map((f) => f.value), "all");
 	const [look, lookSwitch] = useViewSwitch(PEOPLE_LOOK_KEY, PEOPLE_LOOKS);
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useListSearch();
 	const deferred = useDeferredValue(query);
 	// Body types › makes › models, then fuel, year and owner, in the address (owner, 15 Dec 2026). A car page's
 	// breadcrumb links here with its steps picked.
-	const [filters, setFilters] = useVehicleFilters();
+	const [filters, setFilters] = useVehicleFilters(!phone);
 	const options = useFilterOptions(vehicles, customers, filters);
 	const summary = filtersSummary(filters, options);
 	const filtered = activeCount(filters) > 0;
@@ -108,27 +108,36 @@ export function VehiclesPage() {
 	if (!ready || !today) return <ListPageSkeleton />;
 	if (phone) return <PhoneVehicles />;
 
-	const emptyState = deferred.trim() ? (
-		<EmptyState icon={CarFront} title={`Nimic pentru „${deferred.trim()}”`} description={filtered ? `Caut doar în ${summary}.` : "Verifică ce ai scris sau încearcă altceva."} action={filtered ? <Button variant="outline" onClick={() => setFilters(emptyFilters())}>Caută în toate mașinile</Button> : undefined} />
-	) : filtered ? (
-		<EmptyState icon={CarFront} title={`Nicio mașină ${summary}`} description="Nicio mașină nu se potrivește cu filtrele alese." action={<Button variant="outline" onClick={() => setFilters(emptyFilters())}>Șterge filtrele</Button>} />
+	const clear = () => {
+		if (filtered) setFilters(emptyFilters());
+		setFilter("all");
+		setQuery("");
+	};
+	const emptyState = filtered || filter !== "all" || deferred.trim() ? (
+		<EmptyState
+			icon={CarFront}
+			title={deferred.trim() ? `Nimic pentru „${deferred.trim()}”` : "Nicio mașină pentru filtrele alese"}
+			description={filtered ? `Caut doar în ${summary}.` : "Schimbă căutarea sau verifică filtrele alese."}
+			action={<Button variant="outline" onClick={clear}>Șterge filtrele</Button>}
+		/>
 	) : (
-		<EmptyState icon={CarFront} title="Nicio mașină pentru filtrul ales" action={<Button onClick={() => openSheet("vehicle")}>Adaugă mașină</Button>} />
+		<EmptyState icon={CarFront} title="Nicio mașină încă" action={<Button onClick={() => openSheet("vehicle")}>Adaugă mașină</Button>} />
 	);
 
 	return (
-		<Page>
-			<PageTitle title="Mașini" subtitle={[plural(rows.length, "mașină", "mașini"), summary, `${counts.shop} ${IN_SHOP_LABEL.toLowerCase()}`].filter(Boolean).join(" · ")} className="mb-4">
+		<WorkspacePage>
+			<WorkspaceHeader title="Mașini" summary={`${plural(rows.length, "mașină", "mașini")} · ${counts.shop} ${IN_SHOP_LABEL.toLowerCase()}`}>
 				{lookSwitch}
-				<Button onClick={() => openSheet("vehicle")} className="max-md:hidden">
-					<Plus /> Mașină nouă
-				</Button>
-			</PageTitle>
-			<VehicleFilterBar filters={filters} options={options} onChange={setFilters} className="mb-3" />
-			<Toolbar className="flex-col items-stretch md:flex-row md:items-center">
-				<SmartSearch query={query} onQuery={setQuery} filters={filters} options={options} onChange={setFilters} summary={summary} className="md:w-80" />
-				<FilterChips value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ ...f, count: counts[f.value] }))} />
-			</Toolbar>
+				<Button onClick={() => openSheet("vehicle")}><Plus /> Mașină nouă</Button>
+			</WorkspaceHeader>
+			<WorkspaceFilters
+				label="Starea mașinii"
+				value={filter}
+				onChange={setFilter}
+				options={FILTERS.map((f) => ({ ...f, count: counts[f.value] }))}
+				search={<SmartSearch query={query} onQuery={setQuery} filters={filters} options={options} onChange={setFilters} summary={summary} />}
+			/>
+			<VehicleFilterBar filters={filters} options={options} onChange={setFilters} className="mb-4" />
 			{look === "gallery" ? (
 				visible.length ? (
 					<div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -157,55 +166,55 @@ export function VehiclesPage() {
 					emptyState
 				)
 			) : (
-			<DataList
-				items={visible}
-				getKey={(r) => r.vehicle.id}
-				empty={emptyState}
-				header={
-					<ListHeader cols="md:grid-cols-[minmax(0,1.2fr)_120px_minmax(0,1fr)_110px_minmax(0,1fr)]">
-						<span>Mașină</span>
-						<span>Nr.</span>
-						<span>Proprietar</span>
-						<span className="text-right">Kilometraj</span>
-						<span>Termene</span>
-					</ListHeader>
-				}
-				renderRow={(r, index) => (
-					<SwipeRow
-						leading={contactSwipeActions(r.owner?.phone)}
-						trailing={[{ key: "checkin", label: "Primire", icon: Wrench, tone: "orange", onSelect: () => openSheet("checkin", { vehicleId: r.vehicle.id }) }]}
-						peek={index === 0}
-					>
-					<ListRow onClick={() => openDetail("vehicle", r.vehicle.id)} className="md:grid md:grid-cols-[minmax(0,1.2fr)_120px_minmax(0,1fr)_110px_minmax(0,1fr)] md:gap-3">
-						<div className="flex min-w-0 flex-1 items-center gap-3">
-							<MakeTile make={r.vehicle.make} size={32} className="max-md:hidden" />
-							<div className="min-w-0 flex-1">
-								<p className="flex items-center gap-2 text-[15px] font-medium md:text-sm">
-									<MakeLogo make={r.vehicle.make} className="md:hidden" />
-									<span className="truncate">{vehicleName(r.vehicle) || "Mașină"}</span>
-									{r.inShop && <ToneBadge tone="orange" size="sm">în service</ToneBadge>}
-								</p>
-								<p className="truncate text-xs text-muted-foreground">
-									{[r.vehicle.year, r.vehicle.engine, FUELS[r.vehicle.fuel]].filter(Boolean).join(" · ")}
-									<span className="md:hidden"> · {r.owner?.name}</span>
-								</p>
-							</div>
-							<PlateTag value={r.vehicle.plate} className="md:hidden" />
-						</div>
-						<span className="hidden md:block">
-							<PlateTag value={r.vehicle.plate} />
-						</span>
-						<span className="hidden truncate text-sm md:block">{r.owner?.name}</span>
-						<span className="hidden text-right text-sm text-muted-foreground tabular-nums md:block">{fmtKm(r.km)}</span>
-						<span className="hidden flex-wrap gap-1 md:flex">
-							<DeadlineChip label="ITP" info={r.itp} />
-							<DeadlineChip label="RCA" info={r.rca} />
-						</span>
-					</ListRow>
-					</SwipeRow>
-				)}
-			/>
+				<DataList
+					items={visible}
+					getKey={(r) => r.vehicle.id}
+					empty={emptyState}
+					header={
+						<ListHeader cols="md:grid-cols-[minmax(0,1.35fr)_94px_minmax(0,1fr)_90px_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.2fr)_120px_minmax(0,1fr)_110px_minmax(0,1fr)]">
+							<span>Mașină</span>
+							<span>Nr.</span>
+							<span>Proprietar</span>
+							<span className="text-right">Kilometraj</span>
+							<span>Termene</span>
+						</ListHeader>
+					}
+					renderRow={(r, index) => (
+						<SwipeRow
+							leading={contactSwipeActions(r.owner?.phone)}
+							trailing={[{ key: "checkin", label: "Primire", icon: Wrench, tone: "orange", onSelect: () => openSheet("checkin", { vehicleId: r.vehicle.id }) }]}
+							peek={index === 0}
+						>
+							<ListRow onClick={() => openDetail("vehicle", r.vehicle.id)} className="md:grid md:grid-cols-[minmax(0,1.35fr)_94px_minmax(0,1fr)_90px_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.2fr)_120px_minmax(0,1fr)_110px_minmax(0,1fr)] md:gap-3">
+								<div className="flex min-w-0 flex-1 items-center gap-3">
+									<MakeTile make={r.vehicle.make} size={32} className="max-md:hidden" />
+									<div className="min-w-0 flex-1">
+										<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium md:text-sm">
+											<MakeLogo make={r.vehicle.make} className="md:hidden" />
+											<span className="min-w-0 [overflow-wrap:anywhere]">{vehicleName(r.vehicle) || "Mașină"}</span>
+											{r.inShop && <ToneBadge tone="orange" size="sm">în service</ToneBadge>}
+										</p>
+										<p className="truncate text-xs text-muted-foreground">
+											{[r.vehicle.year, r.vehicle.engine, FUELS[r.vehicle.fuel]].filter(Boolean).join(" · ")}
+											<span className="md:hidden"> · {r.owner?.name}</span>
+										</p>
+									</div>
+									<PlateTag value={r.vehicle.plate} className="md:hidden" />
+								</div>
+								<span className="hidden md:block">
+									<PlateTag value={r.vehicle.plate} />
+								</span>
+								<span className="hidden truncate text-sm md:block">{r.owner?.name}</span>
+								<span className="hidden text-right text-sm text-muted-foreground tabular-nums md:block">{fmtKm(r.km)}</span>
+								<span className="hidden flex-wrap gap-1 md:flex">
+									<DeadlineChip label="ITP" info={r.itp} />
+									<DeadlineChip label="RCA" info={r.rca} />
+								</span>
+							</ListRow>
+						</SwipeRow>
+					)}
+				/>
 			)}
-		</Page>
+		</WorkspacePage>
 	);
 }

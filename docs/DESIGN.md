@@ -259,6 +259,8 @@ the desktop gets meanwhile is listed in [`PHONE-LATER.md`](PHONE-LATER.md).
 | `src/components/ds/glass.jsx` | `Glass` and `useGlass(preset)` (`bar`, `float`, `menu`): liquid glass on a floating surface, off with the device's switch (`garaj.glass`) |
 | `src/components/ds/blocks.jsx` | `PageTitle`, `SectionHeader` (with "›" when it links), `StatusDot`, `KindLabel`, `StatCard`, `ViewSwitch` and `useViewSwitch` (the A/B switch, kept per device), `KeyHint` |
 | `src/components/ds/azi-page.jsx` | `AziPage`: a page in Azi's look, its colours, type (Manrope) and column (Facturi, Lucrări) |
+| `src/components/ds/workspace.jsx` | `WorkspacePage`, `WorkspaceHeader`, `WorkspaceFilters`: the one frame of every list and utility page from the tablet up (title at 25 px, underlined words choose the rows, the segmented switch only the look). Programare, Lucrare and Factură keep their own (owner, 28 Dec 2026). Why: [`continuity/`](continuity/plan.md) |
+| `src/lib/workspace-state.js` | `useListSearch`, `useWorkspaceChoice`: the search and the filter in the address, so Back restores them |
 | `src/components/ds/record-link.jsx` | `RecordLink`: a link to a record that opens it as every record opens here and keeps ⌘-click |
 | `src/components/ui/button.jsx` | 32 px buttons (28 small, 40 on touch screens), radius 8; the default is the black one |
 | `src/components/shell/` | The sidebar (`sidebar.jsx`; its pages, for ⌘K too, in `nav.js`); the top bar with "Nou"; ⌘K; the phone tab bar with Registru and Caută |

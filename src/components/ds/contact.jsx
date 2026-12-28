@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * native apps from the iPhone app and the browser alike. `onContact(channel)`
  * lets reminders log the contact.
  */
-export function ContactActions({ phone, message, onContact, size = "sm", labels = true, className }) {
+export function ContactActions({ phone, message, onContact, callOnly = false, size = "sm", labels = true, className }) {
 	if (!phone) return null;
 	const channels = [
 		{ key: "call", label: "Sună", icon: Phone, href: telHref(phone) },
@@ -26,7 +26,7 @@ export function ContactActions({ phone, message, onContact, size = "sm", labels 
 	];
 	return (
 		<div className={cn("flex flex-wrap gap-2", className)}>
-			{channels.map((c) => (
+			{channels.filter((c) => !callOnly || c.key === "call").map((c) => (
 				<Button
 					key={c.key}
 					asChild

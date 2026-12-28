@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CalendarClock, CalendarPlus, CarFront, ChevronLeft, EllipsisVertical, FileSearch, Gauge, IdCard, Pencil, ReceiptText, Shield, ShieldCheck, Trash2, TriangleAlert, User, Wrench } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Card, CardContent, CardHeader } from "@/components/ds/card";
@@ -11,7 +11,7 @@ import { ContactActions } from "@/components/ds/contact";
 import { EmptyState, KeyValue, KeyValueGrid, Money, Stat, Timeline } from "@/components/ds/data";
 import { ListRow } from "@/components/ds/list";
 import { NumberInput } from "@/components/ds/inputs";
-import { Page, PageHeader, PageTabs } from "@/components/ds/page";
+import { RecordPage, PageHeader, PageTabs } from "@/components/ds/page";
 import { MakeLogo, PlateTag } from "@/components/ds/make-logo";
 import { DetailPageSkeleton } from "@/components/ds/skeletons";
 import { StatusBadge, ToneBadge } from "@/components/ds/tone";
@@ -26,7 +26,8 @@ import { reminderMessage } from "@/domain/reminders";
 import { deadline, estimateKm, formatPlate, kmPerDay, lastReading, serviceDue, vehicleName } from "@/domain/vehicle";
 import { fmtDate, fmtKm, fmtRelativeTo, fmtTime, fmtWorkOrder } from "@/lib/format";
 import { useOpenDetail } from "@/lib/detail-mode";
-import { useQueryId } from "@/lib/hooks";
+import { useWorkspaceChoice } from "@/lib/workspace-state";
+import { useMediaQuery, useQueryId } from "@/lib/hooks";
 import { APPOINTMENT_STATUS, BODY_TYPES, DEADLINE_STATUS, FUELS, INVOICE_STATE, IN_SHOP_LABEL, WORK_ORDER_STATUS } from "@/lib/labels";
 import { closeSheet, openSheet } from "@/lib/sheets";
 import { tone } from "@/lib/tones";
@@ -46,10 +47,10 @@ export function VehicleDetail() {
 	// One responsive page on every screen (owner, 12 Dec 2026), the phone included.
 	if (!vehicle) {
 		return (
-			<Page>
+			<RecordPage>
 				<PageHeader title="Mașină" back={{ href: "/vehicles/", label: "Mașini" }} trail={vehicleTrail(undefined)} />
 				<EmptyState icon={FileSearch} title="Mașina nu există" description="A fost ștearsă sau linkul este greșit." />
-			</Page>
+			</RecordPage>
 		);
 	}
 	return <Vehicle vehicle={vehicle} />;
@@ -155,7 +156,7 @@ export function VehicleEmbedded({ vehicle }) {
 }
 
 // The page's columns: the shared record layout (ds/record.jsx).
-const WIDTH = RECORD_WIDTH;
+const WIDTH = cn(RECORD_WIDTH, "md:max-w-[var(--column,1168px)]");
 const COLUMNS = RECORD_COLUMNS;
 const LOGO = RECORD_HEAD.logoSize;
 
@@ -179,7 +180,9 @@ function Vehicle({ vehicle, embedded = false }) {
 		.sort((x, y) => (y.start ?? "").localeCompare(x.start ?? ""));
 	const openDetail = useOpenDetail();
 	// The tabs under the head (owner, 12 Dec 2026): General (everything about the car), Kilometraj, Istoric, Programări, Facturi.
-	const [tab, setTab] = useState("general");
+	const panelId = useId();
+	const desktop = useMediaQuery("(min-width: 768px)");
+	const [tab, setTab] = useWorkspaceChoice("tab", Object.keys(TAB_LABELS), "general", !embedded);
 	const due = [itp, rca, service].filter((info) => info.status === "soon" || info.status === "expired").length;
 	const remind = (type, due, days) =>
 		owner?.phone ? (
@@ -304,7 +307,7 @@ function Vehicle({ vehicle, embedded = false }) {
 
 	return (
 		// The car's colour runs the full width; the content keeps to WIDTH and COLUMNS.
-		<Page width="wide" embedded={embedded} className={embedded ? undefined : "max-w-none"}>
+		<RecordPage width="wide" embedded={embedded} className={embedded ? undefined : "max-w-none"}>
 			{embedded ? (
 			<PageHeader
 				embedded={embedded}
@@ -418,6 +421,7 @@ function Vehicle({ vehicle, embedded = false }) {
 
 			<div className={cn("space-y-6", !embedded && cn(WIDTH, COLUMNS, "md:space-y-0 md:gap-y-6"))}>
 				<PageTabs
+					panelId={panelId}
 					label="Secțiunile mașinii"
 					value={tab}
 					onValueChange={setTab}
@@ -430,7 +434,7 @@ function Vehicle({ vehicle, embedded = false }) {
 						{ value: "facturi", label: "Facturi", count: docs.length },
 					]}
 				/>
-				<div role="tabpanel" aria-label={TAB_LABELS[tab]} className={cn("min-w-0", !embedded && "md:col-start-2")}>
+				<div id={panelId} role="tabpanel" tabIndex={desktop ? 0 : undefined} aria-label={TAB_LABELS[tab]} className={cn("min-w-0", !embedded && "md:col-start-2")}>
 					{tab === "general" && (
 						<div className="space-y-6">
 							<div className="grid gap-3 sm:grid-cols-3">
@@ -606,6 +610,6 @@ function Vehicle({ vehicle, embedded = false }) {
 					)}
 				</aside>
 			</div>
-		</Page>
+		</RecordPage>
 	);
 }

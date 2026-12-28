@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garaj · One workshop</title>
+<style>
+@font-face{font-family:Manrope;src:url(../../public/service/fonts/Manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;--paper:var(--card,light-dark(#fff,#282829));--ink:var(--foreground,light-dark(#191b1e,#f6f6f7));--soft:color-mix(in srgb,var(--ink) 70%,var(--paper));--line:var(--border,light-dark(#dedef0,#48494c));--ground:var(--background,light-dark(#fafafa,#212122));--float:color-mix(in srgb,var(--ink) 6%,var(--paper));--brand:#ff5809;--green:light-dark(#12714e,#87ddbc);--amber:light-dark(#97510b,#ffbc78);--blue:light-dark(#1d4789,#96beff);--red:light-dark(#b5382d,#ff9589);--r:var(--radius,14px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.5 Manrope,var(--font-sans,system-ui),sans-serif}
+main{max-width:1100px;margin:auto;padding-block:12px}
+h1,h2,h3,p{margin:0}button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px;padding:0;text-align:inherit}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button:hover{color:var(--blue)}[hidden]{display:none!important}
+nav,.line,.tools,.trace,.head,.choice,.identity,.scope,.record,.visit,.hub,.caption,.row,.top{display:flex;align-items:center}
+nav{gap:20px;border-bottom:1px solid var(--line);margin-bottom:19px}
+nav button{padding:9px 0 12px;font-size:14px;position:relative;font-weight:650;color:var(--soft)}
+nav button[aria-pressed=true]{color:var(--ink)}
+nav button[aria-pressed=true]::after{position:absolute;content:"";bottom:-1px;height:2px;background:var(--brand);left:0;right:0}
+nav small{margin-left:auto;color:var(--soft);font-size:11px}
+.trace{gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.trace button{padding:6px 10px;font-size:12px;font-weight:600;background:var(--float);border-radius:8px}
+.trace button[aria-pressed=true]{color:var(--ground);background:var(--ink)}
+.trace i{font-style:normal;color:var(--soft)}
+.frame{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--ground);container-type:inline-size}
+.app{display:grid;grid-template-columns:clamp(107px,17%,173px) minmax(0,1fr);font-size:clamp(11px,1.34cqw,14px);font-variant-numeric:tabular-nums;letter-spacing:-.014em;min-height:385px}
+aside{padding:0 12px 20px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;color:var(--soft)}
+aside b,aside button{font-weight:560;font-size:1.28em;letter-spacing:-.035em;position:relative}
+aside .current{font-weight:750;color:var(--ink)}
+aside .current::before{content:"";background:var(--brand);border-radius:0 4px 4px 0;position:absolute;left:-12px;top:2px;bottom:2px;width:3px}
+aside small{font-size:.94em}
+aside .rest{margin-top:14px}
+aside .logo{display:flex;align-items:center;gap:6px;width:100%;height:4em;margin-bottom:9px;color:var(--ink);font-weight:650}
+.logo .dot{white-space:nowrap;font-size:.92em}.global span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.global span:last-child{white-space:nowrap;flex:none}.logo img{width:2.65em;background:#fff;border-radius:3px;padding:2px}
+.top{border-bottom:1px solid var(--line);height:4em;padding:0 12px 0 0;gap:10px}
+.top .global,.field{display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--soft);background:var(--paper)}
+.top .global{width:55%;margin-right:auto;justify-content:space-between}
+.create,.pill{background:var(--ink);color:var(--ground);font-weight:660;border-radius:99px;padding:.56em 1em;display:inline-block;white-space:nowrap}
+.top .create{background:var(--brand);color:#171717}
+.top .initials,.avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;width:2.5em;height:2.5em;background:var(--float);font-weight:680}
+.content{padding:clamp(14px,3cqw,32px);min-width:0}
+.head{gap:9px;margin:0 0 12px;flex-wrap:wrap}
+.head h2,.cover h2{font-size:1.85em;font-weight:670;letter-spacing:-.04em;line-height:1.24}
+.dim,.subtitle,.count{color:var(--soft)}
+.tools{margin-left:auto;gap:10px;flex-wrap:wrap}
+.choice{background:var(--float);padding:3px;border-radius:8px;gap:5px;color:var(--soft);font-size:.93em}
+.choice span{padding:3px 7px}.choice span:first-child{background:var(--paper);border-radius:6px;color:var(--ink);box-shadow:0 1px 3px #0001}
+.scope{gap:1.45em;border-bottom:1px solid var(--line);margin-bottom:1.4em;flex-wrap:wrap;row-gap:5px;color:var(--soft);font-weight:600}
+.scope>span{padding:11px 0 10px;white-space:nowrap}
+.scope b{font-weight:500;margin-left:4px}
+.scope .on{color:var(--ink);border-bottom:2px solid;margin-bottom:-1px}
+.scope .field{margin-left:auto;margin-bottom:4px;min-width:13em;font-weight:480}
+.grid,.ticket,.module{border-radius:12px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+.row{width:100%;padding:1em;gap:.8em;border-bottom:1px solid var(--line);border-radius:0}
+.row:last-child{border-bottom:none}
+.row>span:first-of-type:not(.avatar){min-width:0}
+.row button{font-weight:650}
+.row.meta{font-weight:600;font-size:.86em;letter-spacing:.04em;text-transform:uppercase;background:var(--float);color:var(--soft);padding:1em 1.2em}
+.row .name{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:660}
+.row .middle{flex:0 0 33%}.row .end{margin-left:auto;text-align:right;flex:0 0 20%;white-space:nowrap}
+.row:hover:is(button){background:var(--float)}
+.red{color:var(--red)}.blue{color:var(--blue)}
+.tag,.plate{display:inline-block;border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:.13em .55em;font-size:.89em;font-weight:700;color:var(--ink);white-space:nowrap}
+.plate{border-left:3px solid #3065c9;letter-spacing:.03em}
+.car{color:white;background:#193868;font-style:italic;display:inline-grid;place-items:center;width:2.9em;height:2.9em;border-radius:8px;font-size:.95em}
+.visit{gap:.65em;padding:0 0 1.5em}
+.visit>*{padding:5px 0 7px;border-radius:0;flex:1;display:flex;align-items:center;gap:6px;color:var(--soft);border-bottom:2px solid var(--line);font-size:.96em;white-space:nowrap;font-weight:630}
+.visit .here{border-bottom-color:currentColor;color:var(--blue);font-weight:780}.visit i{border:1.5px solid currentColor;width:1.1em;height:1.1em;border-radius:50%;font-style:normal;display:inline-grid;place-items:center;font-size:.95em;line-height:1}
+.visit .here i{background:var(--blue);color:var(--paper);border-color:var(--blue)}
+.cover{margin:0 calc(-1 * clamp(14px,3cqw,32px)) 1.25em;background:#183768;color:#fff;padding:1.45em clamp(14px,3cqw,32px) 1.85em}
+.cover .subtitle{color:#d8e6ff}
+.cover h2{margin:.5em 0}
+.identity,.record,.line{gap:9px;flex-wrap:wrap}
+.record{justify-content:space-between}
+.record .pill{background:#fff;color:#161719}.record .pill:hover{background:#e5edfe}
+.dot::before{display:inline-block;content:"";height:.55em;width:.55em;background:var(--green);border-radius:50%;margin-right:5px;vertical-align:1px}
+.dot.warn::before{background:#d79120}
+.split{display:grid;grid-template-columns:1.55fr 1fr;gap:1.4em}
+.module{padding:1.15em}
+.module h3,.ticket h3{font-size:1.14em;font-weight:700;letter-spacing:-.02em}
+.module p{margin:.5em 0 0}
+.module .line{justify-content:space-between;margin-top:.85em}
+.money{font-size:1.8em;font-weight:650;letter-spacing:-.04em}
+.ticket{padding:1.35em;margin-bottom:1em}
+.ticket p{margin:.5em 0 1.15em}
+.link{color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.caption{margin-top:12px;gap:12px;font-size:13px;color:var(--soft);align-items:flex-start}
+.caption strong{color:var(--ink)}
+.caption .num{font:12px/1.7 var(--font-mono,monospace);white-space:nowrap}
+.maps,.flows{display:grid;gap:24px}
+.maps h2,.flows h2{font-size:17px;font-weight:650;margin-bottom:4px;letter-spacing:-.025em}
+.maps p,.flows p{color:var(--soft);font-size:13px}
+.tree{display:grid;grid-template-columns:minmax(108px,1fr) 4fr;align-items:center;gap:28px;padding-block:14px}
+.hub{position:relative;background:var(--ink);color:var(--ground);border-radius:10px;padding:14px 10px;justify-content:center;text-align:center;font-weight:650}
+.branches{display:grid;gap:10px}
+.branch{position:relative;border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:grid;grid-template-columns:minmax(115px,32%) 1fr;align-items:center;gap:9px;font-size:13px;background:var(--paper)}
+.branch b{color:var(--blue);font-weight:660}.branch span{color:var(--soft)}
+.hub::after,.branch::before,.branch::after{position:absolute;content:"";background:var(--soft)}
+.hub::after{width:14px;height:1px;left:100%;top:50%}
+.branch::before{width:15px;height:1px;right:100%;top:50%}
+.branch::after{width:1px;left:-15px;top:-6px;bottom:-6px}
+.branch:first-child::after{top:50%}.branch:last-child::after{bottom:50%}
+.flow{padding-block:3px}
+.flowpath{display:flex;gap:6px;margin:12px 0;align-items:stretch}
+.step{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.step b{font-size:13px;font-weight:670}.step small{font-size:11.5px;color:var(--soft)}.flowpath i{align-self:center;color:var(--soft);font-style:normal}
+.step:last-child{border-color:color-mix(in srgb,var(--green) 50%,var(--line));background:color-mix(in srgb,var(--green) 6%,var(--paper))}
+.flow .return{border-left:2px solid var(--brand);padding-left:10px}
+@container(max-width:600px){.app{grid-template-columns:1fr;min-height:340px}aside{display:none}.top{padding-left:12px}.scope{column-gap:13px}.scope .field{margin:0 0 8px;flex:1 0 100%}.row .middle{flex-basis:30%}.row .end{flex-basis:24%}.tools{margin:0}.split{grid-template-columns:1fr}.visit{gap:5px}.visit>*{font-size:.88em}.visit i{display:none}.row{padding:10px 7px;gap:5px}.avatar,.car{display:none}.row .name{overflow-wrap:anywhere}.head h2{font-size:1.65em}}
+@media(max-width:600px){nav{gap:17px}nav button{font-size:13px}nav small,.trace i{display:none}.tree{grid-template-columns:1fr;gap:14px}.hub{justify-self:start;margin-left:14px}.hub::after{left:50%;top:100%;height:14px;width:1px}.branches{margin-left:14px}.branch{grid-template-columns:1fr;gap:1px}.branch::after,.branch::before{display:none}.flowpath{display:grid;grid-template-columns:1fr;gap:3px}.flowpath i{justify-self:center;transform:rotate(90deg)}.step{flex-direction:row;align-items:center;justify-content:space-between}.step small{text-align:right}}
+@media print{nav,.trace,.caption{display:none}section[hidden],.maps,.flows{display:block!important}.frame,.maps article,.flow{break-inside:avoid;margin-bottom:28px}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Design study">
+<button data-panel="screens" aria-pressed="true">Mockups</button>
+<button data-panel="maps" aria-pressed="false">Mind maps</button>
+<button data-panel="flows" aria-pressed="false">User flows</button>
+<small>GARAJ &nbsp;/&nbsp; DESKTOP STUDY</small>
+</nav>
+<section id="screens">
+<div class="trace" aria-label="Select a screen" role="group" lang="ro"></div>
+<div class="frame" lang="ro">
+<div class="app">
+<aside>
+<div class="logo"><img alt="NC Motors" src="../../public/service/brand/logo.svg"><span class="dot">Program</span></div>
+<b>Azi</b><button data-show="3">Lucrări</button><button data-show="2">Agendă</button><button data-show="0">Clienți</button><button data-show="1">Mașini</button><button data-show="5">De contactat</button>
+<button class="rest" data-show="4" style="font-size:1em">Facturi</button>
+<small>Rapoarte</small><small>Catalog</small><small>Pagina publică</small><small>Setări</small>
+</aside>
+<div style="min-width:0">
+<div class="top"><div class="global"><span>⌕ &nbsp; Caută un client, o mașină…</span><span>⌘ K</span></div><span class="create">＋ Nou</span><span class="initials">AP</span></div>
+<div class="content" id="screen"></div>
+</div>
+</div>
+</div>
+<div class="caption" aria-live="polite"><span class="num" id="number"></span><span id="note"></span></div>
+</section>
+<section class="maps" id="maps" hidden>
+<article>
+<h2>How the workshop fits together</h2>
+<p>One shell for staff. Two separate destinations for visitors and brand assets.</p>
+<div class="tree">
+<div class="hub">Garaj</div>
+<div class="branches">
+<div class="branch"><b>Find a record</b><span>Caută · Registru · Clienți · Mașini</span></div>
+<div class="branch"><b>Manage a visit</b><span>Agendă ↔ Programări → Lucrări → Facturi</span></div>
+<div class="branch"><b>Follow up</b><span>De contactat ↔ source records · Rapoarte ↔ Facturi</span></div>
+<div class="branch"><b>Run the shop</b><span>Catalog · Setări → Pagina publică → public site</span></div>
+<div class="branch"><b>Reference</b><span>Design system · Branding ↗ · error recovery → Caută</span></div>
+</div>
+</div>
+</article>
+<article>
+<h2>What stays connected to the car</h2>
+<p>One visit can have several records. A car can have many visits.</p>
+<div class="tree">
+<div class="hub">Ford Kuga<br>B 561 UZP</div>
+<div class="branches">
+<div class="branch"><b>Owner</b><span>Brutăria Bunica SRL · contacts, consent, other vehicles</span></div>
+<div class="branch"><b>Visit</b><span>Programare #98 → Deviz / Lucrare #1863 → GRJ 0840</span></div>
+<div class="branch"><b>Work</b><span>Operations, mechanic, time, parts and approved estimate</span></div>
+<div class="branch"><b>Follow-up</b><span>ITP / RCA, pickup, open balance and review</span></div>
+</div>
+</div>
+</article>
+</section>
+<section id="flows" class="flows" hidden></section>
+</main>
+<script>
+const names=["Clienți","Mașini","Programare","Lucrare","Factură","De contactat"];
+const annotations=[
+ ["Find the owner.","The count, selected filter and search belong to the same list. Back restores that combination."],
+ ["Recognize the car.","The view selector, search and action stay in place. The plate follows the vehicle into each visit."],
+ ["Open the visit.","The bar above the vehicle colour shows the other records. A missing stage gets its own state."],
+ ["Follow the repair.","The job stays editable. Deviz belongs to the same job, and Factură opens its linked document."],
+ ["Collect the balance.","The visit bar stays above the document in both invoice layouts. Printing leaves the controls behind."],
+ ["Go straight to the source.","A payment reminder opens the specific invoice. A pickup opens the job. A call-only row omits messaging."]
+];
+const journeys=[
+ ["01","From booking to payment",["Agendă|Pick a day","Programare|Confirm and receive","Lucrare|Approve the estimate","Factură|Record payment"],"A walk-in can start at reception. A missing estimate or invoice follows the existing creation rules."],
+ ["02","Find a car, then return to the same list",["Clienți|Firme · 7","Client|Brutăria Bunica","Mașină|B 561 UZP","Istoric|Lucrare #1863"],"Back retraces the filtered path. Breadcrumbs open the parent list or a named category."],
+ ["03","Recover a balance",["Rapoarte|Creanțe la zi","Facturi|1–30 days late","GRJ 0840|Verify balance","Încasare|Confirm payment"],"The age range describes unpaid balances today. Revenue stays tied to the selected reporting period."],
+ ["04","Follow up without another search",["De contactat|Filter by reason","Source record|Job, invoice or car","Contact|Allowed channels","Return|Same queue"],"When the selected queue empties, show the remaining categories and a way to return to all."],
+ ["05","Keep the public offer accurate",["Setări|Opening hours","Catalog|Services and rates","Pagina publică|Check preview","Site public|Booking form"],"The public site opens separately. Its customer-facing navigation and typography stay independent."]
+];
+const trace=document.querySelector(".trace");
+trace.innerHTML=names.map((n,i)=>'<button data-show="'+i+'">'+n+'</button>').join("<i>›</i>");
+document.getElementById("flows").innerHTML=journeys.map(([n,t,steps,r])=>'<article class="flow"><h2>'+n+' &nbsp; '+t+'</h2><div class="flowpath">'+steps.map(s=>'<div class="step"><b>'+s.split("|")[0]+'</b><small>'+s.split("|")[1]+'</small></div>').join('<i>→</i>')+'</div><p class="return">'+r+'</p></article>').join("");
+const plate='<span class="plate">B 561 UZP</span>';
+const owner="Brutăria Bunica SRL";
+function register(title,count,action,filters,query){
+ return '<div class="head"><h2>'+title+'</h2><span class="count">'+count+'</span><div class="tools"><div class="choice"><span>Listă</span><span>Galerie</span></div>'+(action?'<span class="pill">＋ '+action+'</span>':'')+'</div></div><div class="scope">'+filters.map(([label,count,on])=>'<span class="'+(on?'on':'')+'">'+label+' <b>'+count+'</b></span>').join("")+(query?'<div class="field">⌕ &nbsp; '+query+'</div>':'')+'</div>';
+}
+function table(headers,rows,next){
+ return '<div class="grid"><div class="row meta"><span class="name">'+headers[0]+'</span><span class="middle">'+headers[1]+'</span><span class="end">'+headers[2]+'</span></div>'+rows.map(([badge,name,mid,end],i)=>{
+ const tag=i?'div':'button';
+ return '<'+tag+(i?'':' data-show="'+next+'"')+' class="row"><span class="name"><span class="'+(next===1?'avatar':'car')+'">'+badge+'</span>'+name+'</span><span class="middle">'+mid+'</span><span class="end">'+end+'</span></'+tag+'>';
+ }).join("")+'</div>';
+}
+function visit(n){
+ return '<div class="visit">'+[["Programare",2],["Deviz",3],["Lucrare",3],["Factură",4],["Recenzie",null]].map(([label,index])=>index?'<button data-show="'+index+'" class="'+(names[n]===label?'here':'')+'"><i>'+(names[n]===label?'•':'✓')+'</i>'+label+'</button>':'<span><i></i>'+label+'</span>').join("")+'</div>';
+}
+function cover(n){
+ const job=n===3;
+ return visit(n)+'<div class="cover"><div class="record"><span class="subtitle">'+(job?'Lucrări &nbsp; › &nbsp; Lucrarea #1863':'Agendă &nbsp; › &nbsp; Programări &nbsp; › &nbsp; Programarea #98')+'</span><span class="pill dot">'+(job?'Predat':'Finalizată')+'</span></div><h2>Schimb ulei și filtru, plăcuțe față</h2><div class="identity"><b>Ford Kuga</b>'+plate+'<span class="subtitle">'+owner+'</span></div></div><div class="scope"><span class="on">General</span><span>'+(job?'Inspecție':'Ce se face')+'</span><span>'+(job?'Note':'Cine lucrează')+'</span><span>Istoric</span></div>';
+}
+const mockups=[
+ ()=>register("Clienți","53 de clienți","Client nou",[["Toți",53],["Persoane fizice",46],["Firme",7,true],["Cu sold",9]],"Nume, telefon, CUI…")+table(["Client","Mașini","Sold"],[["BB",owner,"Volkswagen · Ford",'<b class="red">1.881,56 lei</b>'],["FS","Farmacia Sănătatea","Audi A4","—"],["IP","Instal Pro Service","Peugeot 308","—"],["TL","Trans Logistic","Škoda · Ford","—"]],1),
+ ()=>register("Mașini","78 de mașini","Mașină nouă",[["Toate",78,true],["În service",13],["ITP",10],["RCA",16]],"Nr. înmatriculare, VIN…")+table(["Mașină","Proprietar","Termene"],[["Ford","Ford Kuga "+plate,owner,'<span class="red">ITP expirat</span>'],["VW","Volkswagen Passat",owner,"În regulă"],["Audi","Audi A4","Farmacia Sănătatea","În regulă"],["Š","Škoda Octavia","Trans Logistic","În regulă"]],2),
+ ()=>cover(2)+'<div class="split"><div class="module"><h3>Vizita s-a încheiat</h3><div class="line"><button class="link" data-show="3">Lucrarea #1863</button><span>Predată</span></div><div class="line"><button class="link" data-show="4">Factura GRJ 0840</button><b>1.004,91 lei</b></div></div><div class="module"><h3>Când</h3><p>21 decembrie · 09∶00–11∶00</p><p class="dim">Andrei Popescu</p></div></div>',
+ ()=>cover(3)+'<div class="split"><div class="module"><h3 class="dot">Deviz acceptat</h3><p>2 operațiuni · 4 piese</p><div class="line"><b>1.004,91 lei</b><button class="link" data-show="4">Factura GRJ 0840 ›</button></div></div><div class="module"><h3>Proprietar</h3><p>'+owner+'</p><p class="dim">Sună &nbsp; · &nbsp; WhatsApp</p></div></div>',
+ ()=>visit(4)+'<div class="record"><h2>Ford Kuga · GRJ 0840</h2><span class="dot warn">De încasat</span></div><div class="line" style="margin:12px 0 18px">'+plate+'<span class="dim">'+owner+'</span></div><div class="split"><div class="module"><div class="record"><h3>NC Motors</h3><b>Factură</b></div><p class="dim">GRJ 0840 &nbsp; · &nbsp; 21 dec. 2026</p><div class="line"><span>Manoperă și piese</span><b>1.004,91 lei</b></div></div><div class="module"><span class="dim">Rest de plată</span><p class="money">1.004,91 lei</p><p><span class="pill">Înregistrează plata</span></p></div></div>',
+ ()=>register("De contactat","37 de reamintiri","",[["Toate",37],["ITP",10],["RCA",16],["Restanță",1,true],["De ridicat",2]])+'<div class="ticket"><div class="record"><h3>'+owner+'</h3><span>Ford Kuga &nbsp; '+plate+'</span></div><p><span class="red">Restanță</span> &nbsp; · &nbsp; 1.004,91 lei &nbsp; · &nbsp; <button data-show="4" class="link">Factura GRJ 0840 ›</button></p><div class="record"><span>Sună &nbsp; SMS &nbsp; WhatsApp</span><span class="dim">Amână &nbsp; ✓ Rezolvat</span></div></div>'
+];
+function show(n){
+ document.getElementById("screen").innerHTML=mockups[n]();
+ document.querySelectorAll(".trace button").forEach((b,i)=>b.setAttribute("aria-pressed",i===n));
+ document.querySelectorAll("aside button").forEach(b=>b.classList.toggle("current",Number(b.dataset.show)===n));
+ document.getElementById("number").textContent="0"+(n+1)+" / 06";
+ document.getElementById("note").innerHTML="<strong>"+annotations[n][0]+"</strong> "+annotations[n][1];
+}
+document.addEventListener("click",event=>{
+ const button=event.target.closest("button");if(!button)return;
+ if(button.dataset.panel){
+  document.querySelectorAll("main>section").forEach(el=>el.hidden=el.id!==button.dataset.panel);
+  document.querySelectorAll("nav button").forEach(el=>el.setAttribute("aria-pressed",el===button));
+ }else if(button.dataset.show!==undefined)show(Number(button.dataset.show));
+});
+show(0);
+</script>
+</body>
+</html>

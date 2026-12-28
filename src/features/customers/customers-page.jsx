@@ -3,14 +3,15 @@
 import { PhoneCustomers } from "@/features/phone/registry-lists";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useDeferredValue, useEffect, useMemo } from "react";
 import { UserPlus, Users } from "lucide-react";
 import { EmptyState, Initials, Money } from "@/components/ds/data";
-import { FilterChips, SearchInput } from "@/components/ds/inputs";
+import { SearchInput } from "@/components/ds/inputs";
 import { DataList, ListHeader, ListRow } from "@/components/ds/list";
-import { Page, Toolbar } from "@/components/ds/page";
-import { PageTitle, useViewSwitch } from "@/components/ds/blocks";
+import { WorkspaceFilters, WorkspaceHeader, WorkspacePage } from "@/components/ds/workspace";
+import { useListSearch, useWorkspaceChoice } from "@/lib/workspace-state";
+import { useViewSwitch } from "@/components/ds/blocks";
 import { MakeTile } from "@/components/ds/car";
 import { PEOPLE_LOOKS, PEOPLE_LOOK_KEY } from "@/features/common/people-look";
 import { MakeLogo } from "@/components/ds/make-logo";
@@ -47,17 +48,9 @@ export function CustomersPage() {
 	const workOrders = useCollection("workOrders");
 	const invoices = useCollection("invoices");
 	const payments = useCollection("payments");
-	// `?tip=person|company`: a customer's breadcrumb opens the list on that kind (owner, 15 Dec 2026).
-	const tip = useSearchParams().get("tip");
-	const kind = tip === "person" || tip === "company" ? tip : null;
-	const [filter, setFilter] = useState(kind ?? "all");
-	const [seenKind, setSeenKind] = useState(kind);
-	if (kind !== seenKind) {
-		setSeenKind(kind);
-		if (kind) setFilter(kind);
-	}
+	const [filter, setFilter] = useWorkspaceChoice("tip", FILTERS.map((f) => f.value), "all");
 	const [look, lookSwitch] = useViewSwitch(PEOPLE_LOOK_KEY, PEOPLE_LOOKS);
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useListSearch();
 	const deferred = useDeferredValue(query);
 
 	useEffect(() => {
@@ -106,79 +99,84 @@ export function CustomersPage() {
 	if (!ready || !today) return <ListPageSkeleton />;
 	if (phone) return <PhoneCustomers />;
 
+	const filtered = query.trim() || filter !== "all";
+	const empty = filtered ? (
+		<EmptyState
+			icon={Users}
+			title="Niciun client pentru filtrele alese"
+			description="Schimbă tipul clientului sau caută după telefon ori numărul de înmatriculare."
+			action={<Button variant="outline" onClick={() => { setFilter("all"); setQuery(""); }}>Șterge filtrele</Button>}
+		/>
+	) : (
+		<EmptyState icon={Users} title="Niciun client încă" description="Clienții apar aici când îi adaugi sau primești o mașină." action={<Button onClick={() => openSheet("customer")}>Adaugă client</Button>} />
+	);
+
 	return (
-		<Page>
-			<PageTitle title="Clienți" subtitle={plural(counts.all, "client", "clienți")} className="mb-6">
+		<WorkspacePage>
+			<WorkspaceHeader title="Clienți" summary={plural(counts.all, "client", "clienți")}>
 				{lookSwitch}
-				<Button onClick={() => openSheet("customer")} className="max-md:hidden">
-					<UserPlus /> Client nou
-				</Button>
-			</PageTitle>
-			<Toolbar className="flex-col items-stretch md:flex-row md:items-center">
-				<SearchInput value={query} onChange={setQuery} placeholder="Nume, telefon, CUI, nr. înmatriculare…" className="md:w-80" />
-				<FilterChips value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ ...f, count: counts[f.value] }))} />
-			</Toolbar>
-			{look === "gallery" ? (
-				<CustomerCards rows={visible} onOpen={(id) => openDetail("customer", id)} />
-			) : (
-			<DataList
-				items={visible}
-				getKey={(r) => r.customer.id}
-				empty={
-					<EmptyState
-						icon={Users}
-						title={query ? "Niciun client găsit" : "Niciun client încă"}
-						description={query ? "Încearcă numărul de telefon sau de înmatriculare." : "Clienții apar aici când îi adaugi sau primești o mașină."}
-						action={<Button onClick={() => openSheet("customer")}>Adaugă client</Button>}
-					/>
-				}
-				header={
-					<ListHeader cols="md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_120px_120px]">
-						<span>Client</span>
-						<span>Telefon</span>
-						<span>Mașini</span>
-						<span>Ultima vizită</span>
-						<span className="text-right">Sold</span>
-					</ListHeader>
-				}
-				renderRow={({ customer, cars, lastVisit, balance, visits }, index) => (
-					<SwipeRow leading={contactSwipeActions(customer.phone)} trailing={whatsappSwipeAction(customer.phone)} peek={index === 0}>
-					<ListRow onClick={() => openDetail("customer", customer.id)} className="md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_120px_120px] md:gap-3">
-						<div className="flex min-w-0 flex-1 items-center gap-3">
-							<Initials name={customer.name} tone={customer.type === "company" ? "purple" : "blue"} />
-							<div className="min-w-0 flex-1">
-								<p className="truncate text-[15px] font-medium md:text-sm">{customer.name}</p>
-								<p className="truncate text-xs text-muted-foreground md:hidden">
-									{formatPhone(customer.phone) || "Fără telefon"} · {plural(visits, "vizită", "vizite")}
-								</p>
-								{customer.type === "company" && <p className="hidden text-xs text-muted-foreground md:block">{customer.cui}</p>}
-							</div>
-							{balance > 0 && <ToneBadge tone="red" size="sm" className="md:hidden">Sold</ToneBadge>}
-						</div>
-						<span className="hidden truncate text-sm text-muted-foreground md:block">{formatPhone(customer.phone) || "—"}</span>
-						<span className="hidden min-w-0 items-center gap-1.5 md:flex">
-							{cars.slice(0, 2).map((c) => (
-								<span key={c.id} className="flex min-w-0 items-center gap-1.5 text-sm">
-									<MakeLogo make={c.make} className="size-4" />
-									<span className="truncate">{c.make}</span>
-								</span>
-							))}
-							{cars.length > 2 && <span className="text-xs text-muted-foreground">+{cars.length - 2}</span>}
-						</span>
-						<span className="hidden text-sm text-muted-foreground md:block">{lastVisit ? fmtDate(lastVisit) : "—"}</span>
-						<span className="hidden text-right md:block">{balance > 0 ? <Money value={balance} className={cn("text-sm font-semibold", tone("red").text)} /> : <span className="text-sm text-muted-foreground">—</span>}</span>
-					</ListRow>
-					</SwipeRow>
-				)}
+				<Button onClick={() => openSheet("customer")}><UserPlus /> Client nou</Button>
+			</WorkspaceHeader>
+			<WorkspaceFilters
+				label="Tip de client"
+				value={filter}
+				onChange={setFilter}
+				options={FILTERS.map((f) => ({ ...f, count: counts[f.value] }))}
+				search={<SearchInput value={query} onChange={setQuery} aria-label="Caută în clienți" placeholder="Nume, telefon, CUI, nr. auto…" />}
 			/>
+			{look === "gallery" ? (
+				visible.length ? <CustomerCards rows={visible} onOpen={(id) => openDetail("customer", id)} /> : empty
+			) : (
+				<DataList
+					items={visible}
+					getKey={(r) => r.customer.id}
+					empty={empty}
+					header={
+						<ListHeader cols="md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_110px_100px]">
+							<span>Client</span>
+							<span>Telefon</span>
+							<span>Mașini</span>
+							<span>Ultima vizită</span>
+							<span className="text-right">Sold</span>
+						</ListHeader>
+					}
+					renderRow={({ customer, cars, lastVisit, balance, visits }, index) => (
+						<SwipeRow leading={contactSwipeActions(customer.phone)} trailing={whatsappSwipeAction(customer.phone)} peek={index === 0}>
+							<ListRow onClick={() => openDetail("customer", customer.id)} className="md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_110px_100px] md:gap-3">
+								<div className="flex min-w-0 flex-1 items-center gap-3">
+									<Initials name={customer.name} tone={customer.type === "company" ? "purple" : "blue"} />
+									<div className="min-w-0 flex-1">
+										<p className="text-[15px] font-medium [overflow-wrap:anywhere] md:text-sm">{customer.name}</p>
+										<p className="truncate text-xs text-muted-foreground md:hidden">
+											{formatPhone(customer.phone) || "Fără telefon"} · {plural(visits, "vizită", "vizite")}
+										</p>
+										{customer.type === "company" && <p className="hidden text-xs text-muted-foreground md:block">{customer.cui}</p>}
+									</div>
+									{balance > 0 && <ToneBadge tone="red" size="sm" className="md:hidden">Sold</ToneBadge>}
+								</div>
+								<span className="hidden truncate text-sm text-muted-foreground md:block">{formatPhone(customer.phone) || "—"}</span>
+								<span className="hidden min-w-0 items-center gap-1.5 md:flex">
+									{cars.slice(0, 2).map((c) => (
+										<span key={c.id} className="flex min-w-0 items-center gap-1.5 text-sm">
+											<MakeLogo make={c.make} className="size-4" />
+											<span className="truncate">{c.make}</span>
+										</span>
+									))}
+									{cars.length > 2 && <span className="text-xs text-muted-foreground">+{cars.length - 2}</span>}
+								</span>
+								<span className="hidden text-sm text-muted-foreground md:block">{lastVisit ? fmtDate(lastVisit) : "—"}</span>
+								<span className="hidden text-right md:block">{balance > 0 ? <Money value={balance} className={cn("text-sm font-semibold", tone("red").text)} /> : <span className="text-sm text-muted-foreground">—</span>}</span>
+							</ListRow>
+						</SwipeRow>
+					)}
+				/>
 			)}
-		</Page>
+		</WorkspacePage>
 	);
 }
 
 /** "Galerie": each client as a card, with their cars as tiles. */
 function CustomerCards({ rows, onOpen }) {
-	if (!rows.length) return <EmptyState icon={Users} title="Niciun client găsit" description="Încearcă numărul de telefon sau de înmatriculare." />;
 	return (
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{rows.slice(0, 120).map(({ customer, cars, lastVisit, balance, visits }) => (

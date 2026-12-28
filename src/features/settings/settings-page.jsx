@@ -10,8 +10,8 @@ import { useConfirm } from "@/components/ds/confirm";
 import { Banner, Initials } from "@/components/ds/data";
 import { Field, MoneyInput, NumberInput, Segmented } from "@/components/ds/inputs";
 import { ListRow } from "@/components/ds/list";
-import { Page } from "@/components/ds/page";
-import { PageTitle, useViewSwitch } from "@/components/ds/blocks";
+import { WorkspacePage, WorkspaceHeader } from "@/components/ds/workspace";
+import { useViewSwitch } from "@/components/ds/blocks";
 import { AREA } from "@/lib/colors";
 import { REST_LOOKS, REST_LOOK_KEY } from "@/features/common/rest-look";
 import { ListPageSkeleton } from "@/components/ds/skeletons";
@@ -118,11 +118,11 @@ function Section({ id, icon, title, description, className, children }) {
 /** "Listă": the sections as the iPhone's grouped list, each row jumping to its section. */
 function SectionIndex() {
 	return (
-		<nav aria-label="Secțiuni" className="overflow-hidden rounded-xl border bg-card">
-			<ul className="divide-y">
+		<nav aria-label="Secțiuni" className="overflow-hidden rounded-xl border bg-border">
+			<ul className="grid grid-cols-2 gap-px lg:grid-cols-3">
 				{SECTIONS.map((section) => (
-					<li key={section.id} className={cn(section.wide && "max-md:hidden")}>
-						<a href={`#${section.id}`} className="flex min-h-11 items-center gap-3 px-3.5 text-[14px] hover:bg-accent/40">
+					<li key={section.id} className={cn("bg-card last:col-span-2", section.wide && "max-md:hidden")}>
+						<a href={`#${section.id}`} className="flex min-h-12 items-center gap-3 px-3.5 text-[14px] hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2">
 							<Tile icon={section.icon} color={section.color} />
 							<span className="flex-1">{section.title}</span>
 							<ChevronRight className="size-4 text-muted-foreground" aria-hidden />
@@ -305,10 +305,10 @@ function Settings({ settings }) {
 	}
 
 	return (
-		<Page width={look === "tabs" ? "default" : "narrow"}>
-			<PageTitle title="Setări" subtitle="Se salvează automat, pe acest dispozitiv." className="mb-6">
+		<WorkspacePage>
+			<WorkspaceHeader title="Setări" summary="Salvare automată pe acest dispozitiv" className="mb-6">
 				{lookSwitch}
-			</PageTitle>
+			</WorkspaceHeader>
 			<div className={cn(look === "tabs" && "grid gap-8 md:grid-cols-[210px_minmax(0,1fr)]")}>
 			{look === "tabs" ? <SectionTabs /> : <SectionIndex />}
 			<div className={cn("space-y-8", look !== "tabs" && "mt-8")}>
@@ -531,6 +531,6 @@ function Settings({ settings }) {
 				<p className="pb-4 text-center text-xs text-muted-foreground">Garaj 0.1 · prototip MVP</p>
 			</div>
 			</div>
-		</Page>
+		</WorkspacePage>
 	);
 }

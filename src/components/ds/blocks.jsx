@@ -6,9 +6,10 @@ import { ChevronRight } from "lucide-react";
 import { Glass } from "@/components/ds/glass";
 import { PHONE, PhoneNavBar } from "@/components/ds/nav-bar";
 import { useLocalPreference, useMediaQuery } from "@/lib/hooks";
+import { useChoiceKeys } from "./choice-keys";
 import { cn } from "@/lib/utils";
 
-// The text levels and small parts of the design language (docs/DESIGN.md §1, §3): page title 26 → section 15.5 with
+// Shared building blocks. WorkspaceHeader sets the desktop page title at 25 px, then a 15.5 px section heading with
 // "›" and a grey line → card → row. A state is a dot with words; an area's kind is its colour in small capitals.
 
 /**
@@ -120,7 +121,8 @@ export function StatCard({ label, value, note, color, className }) {
 			<span className="text-xs text-muted-foreground">{label}</span>
 			<span className="text-[22px] leading-tight font-semibold tracking-tight tabular-nums">{value}</span>
 			{note && (
-				<span className="truncate text-xs font-medium" style={{ color }}>
+				<span className="truncate text-xs font-medium text-(--stat-color) md:text-muted-foreground" style={{ "--stat-color": color }}>
+					<span className="mr-1.5 hidden size-1.5 rounded-full bg-(--stat-color) align-middle md:inline-block" aria-hidden />
 					{note}
 				</span>
 			)}
@@ -130,18 +132,21 @@ export function StatCard({ label, value, note, color, className }) {
 
 /** The small segmented control that changes how a page looks: [{ value, label, icon }]. */
 export function ViewSwitch({ value, onChange, options, label = "Cum arată pagina" }) {
+	const keys = useChoiceKeys();
 	return (
-		<Glass preset="pill" role="radiogroup" aria-label={label} className="inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10">
+		<Glass preset="pill" role="radiogroup" onKeyDown={keys} aria-label={label} className="inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10">
 			{options.map((option) => {
 				const on = option.value === value;
 				return (
 					<button
 						key={option.value}
 						type="button"
+						tabIndex={keys && !on ? -1 : undefined}
 						role="radio"
 						aria-checked={on}
 						onClick={() => onChange(option.value)}
 						className={cn(
+							"md:focus-visible:outline-2 md:focus-visible:-outline-offset-2 md:focus-visible:outline-current",
 							"relative inline-flex h-full items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150",
 							"pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1", // 44 px for a finger
 							on ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.1)]" : "text-muted-foreground hover:text-foreground",

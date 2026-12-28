@@ -1,7 +1,7 @@
 /* Lucrări in Azi's look (ds/azi-page.jsx): "Etape", "Hală" and "Istoric" under one head. The cars are shop-covers.module.css. */
 .page {
 	container: page / inline-size;
-	padding: 34px 0 72px;
+	padding: 32px 0 80px;
 	--late: #d92c20;
 	--lane: color-mix(in srgb, var(--foreground) 4.5%, var(--background));
 }
@@ -249,7 +249,7 @@
 	.head { justify-content: space-between; gap: 10px; min-height: 40px; }
 	.head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	.summary { gap: 10px; margin-top: 0; }
-	.extra, .headActions .button { display: none; }
+	.extra { display: none; }
 	.words { justify-content: space-between; gap: 14px; margin: 2px -14px 0; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
 	.words button { gap: 5px; height: 44px; font-size: 13.5px; }
 	.words button::after { bottom: 0; }

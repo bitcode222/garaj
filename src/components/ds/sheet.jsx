@@ -254,6 +254,7 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 	// `outlined` (a booking, owner 21 Nov 2026): no colour on the head, only a dashed edge that fades out.
 	const carClass = car && !outlined ? (makeInk(car) === "#ffffff" ? "car-sheet-dark" : "car-sheet-light") : null;
 	const contentRef = useRef(null);
+	const opener = useRef(null);
 	const depth = useContext(SheetDepth);
 	const motion = useContext(SheetMotion);
 	const walked = Boolean(motion.enter || motion.leave);
@@ -361,10 +362,17 @@ export function Sheet({ open, onOpenChange, title, description, headerActions, o
 					onTransitionEnd={swipe.onTransitionEnd}
 					onOpenAutoFocus={(event) => {
 						event.preventDefault();
+						opener.current = document.activeElement;
 						contentRef.current?.focus();
 					}}
 					// A record left by walking must not pull the focus back to the page behind the next one.
-					onCloseAutoFocus={(event) => motion.leave && event.preventDefault()}
+					// Otherwise it returns to the row or button that opened the sheet: Radix only knows its own Trigger.
+					onCloseAutoFocus={(event) => {
+						if (motion.leave) return event.preventDefault();
+						if (!wide || !opener.current?.isConnected) return;
+						event.preventDefault();
+						opener.current.focus({ preventScroll: true });
+					}}
 					// Pressing a toast (its "Anulează") is not a click outside the sheet: the sheet stays open.
 					onPointerDownOutside={(event) => event.target?.closest?.("[data-sonner-toaster]") && event.preventDefault()}
 					onInteractOutside={(event) => event.target?.closest?.("[data-sonner-toaster]") && event.preventDefault()}

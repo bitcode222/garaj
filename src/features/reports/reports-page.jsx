@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BarChart3, LayoutDashboard, Table2 } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
+import { useWorkspaceChoice } from "@/lib/workspace-state";
+import { BarChart3, ChevronRight, LayoutDashboard, Table2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ds/card";
 import { Money } from "@/components/ds/data";
 import { Segmented } from "@/components/ds/inputs";
-import { Page } from "@/components/ds/page";
-import { PageTitle, StatCard, useViewSwitch } from "@/components/ds/blocks";
+import { WorkspacePage, WorkspaceHeader } from "@/components/ds/workspace";
+import { StatCard, useViewSwitch } from "@/components/ds/blocks";
 import { AREA } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { HomeAnalytics } from "@/features/dashboard/home-analytics";
@@ -50,8 +52,8 @@ export function ReportsPage() {
 	const invoicesMap = useCollection("invoices");
 	const paymentsMap = useCollection("payments");
 	const staff = useCollection("staff");
-	const [period, setPeriod] = useState("12m");
-	const [table, setTable] = useState(false);
+	const [period, setPeriod] = useWorkspaceChoice("period", PERIODS.map((item) => item.value), "12m");
+	const [display, setDisplay] = useWorkspaceChoice("display", ["chart", "table"], "chart");
 	const [look, lookSwitch] = useViewSwitch("garaj.rapoarte.look", [
 		{ value: "charts", label: "Grafice", icon: BarChart3 },
 		{ value: "panel", label: "Panou", icon: LayoutDashboard },
@@ -92,10 +94,10 @@ export function ReportsPage() {
 	const label = (key, long) => (daily ? fmtDate(key, long ? "EEEE, d MMMM" : "d") : fmtDate(`${key}-01`, long ? "MMMM yyyy" : "MMM"));
 
 	return (
-		<Page width="wide">
-			<PageTitle title="Rapoarte" subtitle={`${fmtDate(range.from)} – ${fmtDate(range.to)} · valori fără TVA`} className="mb-6">
+		<WorkspacePage>
+			<WorkspaceHeader title="Rapoarte" summary={`${fmtDate(range.from)} – ${fmtDate(range.to)} · valori fără TVA`} className="mb-6">
 				{lookSwitch}
-			</PageTitle>
+			</WorkspaceHeader>
 
 			<div className="mb-6 flex flex-wrap items-center gap-2">
 				<Segmented value={period} onValueChange={setPeriod} options={PERIODS} className="max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1" aria-label="Perioadă" />
@@ -115,8 +117,9 @@ export function ReportsPage() {
 					description="Manoperă și piese, fără TVA"
 					action={
 						<Segmented
-							value={table ? "table" : "chart"}
-							onValueChange={(v) => setTable(v === "table")}
+							value={display}
+							onValueChange={setDisplay}
+							aria-label="Afișare venituri"
 							options={[
 								{ value: "chart", label: "Grafic", icon: BarChart3 },
 								{ value: "table", label: "Tabel", icon: Table2 },
@@ -126,7 +129,7 @@ export function ReportsPage() {
 					}
 				/>
 				<CardContent>
-					{table ? (
+					{display === "table" ? (
 						<div className="max-h-96 overflow-auto rounded-lg border">
 							<table className="w-full text-sm">
 								<thead className="sticky top-0 bg-muted text-2xs tracking-wider text-muted-foreground uppercase">
@@ -208,10 +211,11 @@ export function ReportsPage() {
 									{ key: "d90", label: "Restante peste 60 zile", tone: "red", value: aging.d90 },
 								].map((row) => (
 									<tr key={row.key} className="border-b last:border-0">
-										<td className="py-2.5">
-											<ToneBadge tone={row.tone} size="sm">
-												{row.label}
-											</ToneBadge>
+										<td>
+											<Link href={`/invoices/?view=due&age=${row.key}`} className="inline-flex min-h-10 items-center gap-1 rounded-md hover:underline" aria-label={`Facturi de încasat · ${row.label}`}>
+												<ToneBadge tone={row.tone} size="sm">{row.label}</ToneBadge>
+												<ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+											</Link>
 										</td>
 										<td className="py-2.5 text-right font-medium">
 											<Money value={row.value} />
@@ -227,6 +231,6 @@ export function ReportsPage() {
 			<section className="mt-10" aria-label="Activitate">
 				<HomeAnalytics today={today} />
 			</section>
-		</Page>
+		</WorkspacePage>
 	);
 }

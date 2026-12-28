@@ -41,6 +41,9 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Menu | "Deschis până la 18:00" under the shop's name | 23 Dec 2026, #159 | `shell/sidebar.jsx` |
 | Menu | "Branding", the way to the brand guide (its page already fits a phone, at `/branding/`) | 25 Dec 2026 | `shell/sidebar.jsx` |
 | Menu | The NC Motors logo, on top of the menu and in the browser's tab (the phone: the orange G on the home screen) | 25 Dec 2026 | `shell/logo.jsx`, `src/app/icon.svg` |
+| Lists | Back brings back the search, the filter and the car's section that were left | 28 Dec 2026 | `src/lib/workspace-state.js` |
+| De contactat | A link to the invoice, the job or the booking behind a reminder | 28 Dec 2026 | `reminders/reminders-page.jsx` |
+| Rapoarte | Each age of the money owed opens those invoices | 28 Dec 2026 | `reports/reports-page.jsx` |
 | Menu | The whole logo with "Program" beside it: a green or red dot, today's hours, and a press to change them | 26 Dec 2026 | `shell/shop-hours.jsx` |
 | Setări | The full schedule: hours for each day of the week, special days, the legal holidays (the phone changes only the usual hours and the days; it obeys the rest) | 26 Dec 2026 | `settings/hours-sheet.jsx` |
 | Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |

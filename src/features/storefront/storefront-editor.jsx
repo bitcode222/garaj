@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { ExternalLink, Laptop, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { PageTitle } from "@/components/ds/blocks";
 import { Field, Segmented } from "@/components/ds/inputs";
-import { Page } from "@/components/ds/page";
+import { WorkspacePage, WorkspaceHeader } from "@/components/ds/workspace";
 import { ListPageSkeleton } from "@/components/ds/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,14 +86,14 @@ function Editor({ settings }) {
 	const status = demo ? "Magazinul demo nu se publică: vezi doar previzualizarea." : live ? "Publicată: modificările ajung pe pagină în câteva secunde." : "Nepublicată aici: pagina se publică pe Cloudflare. Până atunci o vezi ca previzualizare.";
 
 	return (
-		<Page width="wide" className="space-y-6">
-			<PageTitle title="Pagina publică" subtitle={status}>
+		<WorkspacePage className="space-y-6">
+			<WorkspaceHeader title="Pagina publică" description={status}>
 				<Button asChild variant="outline" size="sm">
 					<a href={STOREFRONT} target="_blank" rel="noreferrer">
 						<ExternalLink /> Deschide pagina
 					</a>
 				</Button>
-			</PageTitle>
+			</WorkspaceHeader>
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
 				<div className="min-w-0 space-y-4">
 					<Block title="Textele paginii" description="Primul lucru pe care îl văd clienții.">
@@ -144,7 +143,7 @@ function Editor({ settings }) {
 								</li>
 							))}
 						</ul>
-						<Link href="/catalog/" className="text-sm font-medium underline underline-offset-4">
+						<Link href="/catalog/" className="text-sm font-medium underline underline-offset-4 md:inline-flex md:min-h-8 md:items-center md:gap-1">
 							Schimbă prețurile în Catalog
 						</Link>
 					</Block>
@@ -156,7 +155,7 @@ function Editor({ settings }) {
 							<Field label="Localitate">{(id) => <Input id={id} value={draft.shop.city ?? ""} onChange={(e) => setShop({ city: e.target.value })} />}</Field>
 							<Field label="Adresă" className="sm:col-span-2">{(id) => <Input id={id} value={draft.shop.address ?? ""} onChange={(e) => setShop({ address: e.target.value })} />}</Field>
 						</div>
-						<Link href="/settings/#program" className="text-sm font-medium underline underline-offset-4">
+						<Link href="/settings/#program" className="text-sm font-medium underline underline-offset-4 md:inline-flex md:min-h-8 md:items-center md:gap-1">
 							Programul se schimbă în Setări
 						</Link>
 					</Block>
@@ -191,6 +190,6 @@ function Editor({ settings }) {
 					</div>
 				)}
 			</div>
-		</Page>
+		</WorkspacePage>
 	);
 }
