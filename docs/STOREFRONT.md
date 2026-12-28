@@ -34,7 +34,7 @@ Changes save as you type and reach the Worker on the next sync (live socket, or 
 
 ### Preview
 
-The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it, with a banner, in two cases: in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the next free hour comes from the shop's schedule, without its bookings; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
+The app writes the profile it would publish into this device's `localStorage` (`src/lib/storefront-preview.js`). `/service/` reads it in two cases, with no label on the page (owner, 29 Dec 2026; the samples still say "exemplu"): in the editor's frame (`?preview=1`), and when no Worker answers, as on the dev server, the Mac's nginx or for the demo shop. In the preview the next free hour comes from the shop's schedule, without its bookings; the booking stops before the phone login and nothing is sent. A fresh tab on localhost or on the computer's home-network address (a phone on the same Wi-Fi), with no saved profile and a 404 from the API, uses the same sample shop as the local Worker. Other devices without a Worker or saved profile show the page's error instead.
 
 The editor's "Calculator" frame draws the page 1280 px wide and scales it down, because in a narrow frame the page shows its phone look.
 
@@ -66,6 +66,7 @@ Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, bi
 - **Reviews** (`public/service/reviews.js`): the ones there now are samples. **They are shown only in a preview, marked "exemplu"; the published page leaves out both the stars and the reviews until the file has real ones and says `sample: false`** (a test holds this). One review at a time, by arrows or by swiping.
 - **Under the title**, while Pagina publică still has the first texts: only one sentence, with the first services by name (`introText`), and no second title (owner, 29 Dec 2026). Any other text written in Pagina publică replaces it, on every width.
 - **The shop's own words** (Pagina publică): a title of its own is shown smaller, as a sentence; its highlights stand in the dark panel and on Despre noi.
+- **The bar** stays at the top of the window while the page scrolls: transparent over the start of the page, clear glass once something passes under it, so its words can be read (owner, 29 Dec 2026).
 - **The logo** is in the bar of every page, with the day's hours beside it: a green dot while the shop is open, a red one while it is closed (owner, 26 Dec 2026). `public/service/brand/` holds copies of the owner's exports (`Logo-curent`), because the guide itself is behind the shop's login. When the logo changes, replace them too, and the photo `atelier-nc`, which has it on the wall.
 - **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
 - **The iPhone-width page is the same one** (owner, 26 Dec 2026: "build it on the real storefront"). The dark phone home of 23 Dec is in git at `fcce3d6`.
@@ -85,7 +86,7 @@ The Worker sends `/service/` with the home already in it (`storefrontPage`), so 
 
 Free-licence [workshop photos](STOREFRONT-IMAGES.md), served from the same origin and credited in the footer, stand in until the shop has its own. The catalog and the booking picker search with or without Romanian diacritics. Opening status uses the shop's published weekly schedule in Europe/Bucharest.
 
-The dashboard's window under Azi is the same page with `?embed=1`: no live socket and no minute timer, no preview banner, not counted as a visit, and it loads once, the first time it is on screen (`src/features/dashboard/storefront-hero.jsx`).
+The dashboard's window under Azi is the same page with `?embed=1`: no live socket and no minute timer, not counted as a visit, and it loads once, the first time it is on screen (`src/features/dashboard/storefront-hero.jsx`).
 
 When the Worker reports that phone login is unavailable, visitors can still inspect free times and call the shop if it has a published number. No booking is sent in this flow.
 

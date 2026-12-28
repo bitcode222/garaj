@@ -232,6 +232,7 @@ document.addEventListener("scroll", ({ target }) => {
 }, true);
 
 function onScroll() {
+	document.body.toggleAttribute("data-scrolled", scrollY > 8);
 	if (state.view !== "home") return;
 	for (const li of $$(".sheet li")) li.classList.toggle("on", li.getBoundingClientRect().top < innerHeight * 0.62);
 }
@@ -856,9 +857,9 @@ function paintProfile() {
 	const { shop, demoLogin } = state.profile;
 	if (!contentOf(state.profile).showPrices) state.profile.services = state.profile.services.map((service) => ({ ...service, priceFrom: 0 }));
 	$("#brand").textContent = shop.name || "Service auto";
-	$("#badge").hidden = !state.preview && !demoLogin;
-	$("#badge").textContent = state.preview ? "Previzualizare" : "Demo";
-	$("#badge").title = state.preview ? "Așa arată pagina publică. Programările se trimit doar de pe pagina publicată." : "Mod demonstrativ: nu se trimit SMS-uri, iar codul este completat automat.";
+	$("#badge").hidden = state.preview || !demoLogin;
+	$("#badge").textContent = "Demo";
+	$("#badge").title = "Mod demonstrativ: nu se trimit SMS-uri, iar codul este completat automat.";
 	for (const link of $$("[data-prices]")) link.hidden = !hasPrices();
 	for (const link of $$("[data-account]")) link.hidden = state.preview || loginOffline();
 	state.draft.serviceIds = state.draft.serviceIds.filter((id) => serviceById(id));
