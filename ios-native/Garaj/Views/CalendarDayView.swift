@@ -215,7 +215,7 @@ struct CalendarDayView: View {
 // MARK: - Pieces
 
 /// Seven days, Monday first; a dot where there are bookings; swipe or arrows for another week.
-private struct WeekStrip: View {
+struct WeekStrip: View {
     @Environment(AppStore.self) private var store
     @Binding var day: String
     @State private var dragX: CGFloat = 0

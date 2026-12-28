@@ -80,6 +80,20 @@ enum CalendarGeometry {
         return placed.enumerated().map { Placed(id: $1.id, lane: $1.lane, lanes: lanesOf[$0]) }
     }
 
+    /// The open time from `from` on that no booking covers, in minutes of the day; starts on a quarter hour, gaps under
+    /// `least` minutes are left out. `busy` is sorted by start. (Only the iPhone's Cronologie has it.)
+    static func freeGaps(open: Int, close: Int, busy: [(start: Int, end: Int)], from: Int = 0, least: Int = 30) -> [(start: Int, end: Int)] {
+        let first = (max(open, from) + snapMinutes - 1) / snapMinutes * snapMinutes
+        var gaps: [(start: Int, end: Int)] = []
+        var free = first
+        for b in busy + [(start: close, end: close)] {
+            let end = min(b.start, close)
+            if end - free >= least { gaps.append((free, end)) }
+            free = max(free, (b.end + snapMinutes - 1) / snapMinutes * snapMinutes)
+        }
+        return gaps
+    }
+
     /// A minute rounded to the snap step.
     static func snap(_ minutes: Double, step: Int = snapMinutes) -> Int { Int((minutes / Double(step)).rounded()) * step }
 }
