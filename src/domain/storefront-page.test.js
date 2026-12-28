@@ -76,6 +76,17 @@ describe("home page", () => {
 		assert.ok(homeHtml(online).includes('<h1 tabindex="-1"><span>Service auto</span> <span>în Sibiu</span></h1>'));
 	});
 
+	test("under the title: why people come and the shop's own work, unless it wrote its own text", () => {
+		const html = homeHtml(online);
+		assert.ok(html.includes("<h2>Martor aprins în bord? Frâne care scârțâie?</h2>"));
+		assert.ok(html.includes("Schimb ulei și filtre, diagnoză computerizată, plăcuțe de frână. Îți spunem din start de la ce preț pornim, iar tu alegi ora care îți convine."));
+		assert.ok(homeHtml(byPhone).includes("și ce ore avem libere, apoi ne suni."));
+		const tires = homeHtml(without({ services: DEMO_PROFILE.services.filter(({ id }) => id === "demo-tires") }));
+		assert.ok(tires.includes("<h2>Fără bătăi de cap.</h2>") && !/Martor|scârțâie/.test(tires.split('id="servicii"')[0]));
+		const own = homeHtml(without({ content: { headline: "Service auto. Din 1998.", intro: "Textul nostru." } }));
+		assert.ok(own.includes("<h2>Din 1998.</h2>") && own.includes("Textul nostru.") && !own.includes("Martor aprins"));
+	});
+
 	test("sample reviews never reach the published page; a preview shows them marked", () => {
 		const shown = (html) => /class="(stars|said)"/.test(html);
 		assert.equal(shown(homeHtml(online)), !REVIEWS.sample);

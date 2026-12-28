@@ -24,10 +24,29 @@ export function homeView(profile, { offline = false, preview = false } = {}) {
 	return { shop: profile.shop, hours: profile.hours, services, content, offline, prices: services.some((service) => service.priceFrom), reviews: preview || !REVIEWS.sample ? REVIEWS : null };
 }
 
-/** The shop's own text; the default one does not promise a confirmation the page cannot give. */
-export function introText({ content, offline, shop }) {
-	if (!offline || content.intro !== CONTENT.intro) return content.intro;
-	return "Alege serviciile și vezi orele libere." + (shop.phone ? " Sună-ne pentru a confirma ora potrivită pentru tine." : " Programările online nu sunt disponibile momentan.");
+/** Why people look for a workshop, in their words; only for the work this shop does. */
+const REASONS = [[["diagnoza"], "Martor aprins în bord?"], [["frane", "discuri"], "Frâne care scârțâie?"], [["revizie", "ulei"], "E timpul pentru revizie?"], [["clima"], "Aer condiționat slab?"]];
+function reasonsText({ content, services }) {
+	if (content.headline !== CONTENT.headline) return "";
+	const kinds = new Set(services.map((service) => kindOf(service)?.id));
+	return REASONS.filter(([ids]) => ids.some((id) => kinds.has(id))).slice(0, 2).map(([, text]) => text).join(" ");
+}
+
+/** The first services by name, as in a sentence, as many as fit in two lines. */
+function workNames(services) {
+	const names = featured(services).map(({ name }, i) => (i && /^.\p{Ll}/u.test(name) ? name[0].toLowerCase() + name.slice(1) : name));
+	let text = names[0] ?? "";
+	for (const name of names.slice(1, 3)) if (text.length + name.length < 72) text += `, ${name}`;
+	return text;
+}
+
+/** The shop's own text. With none: its work by name and what the page can do, never a confirmation it cannot give. */
+export function introText({ content, offline, shop, services, prices }) {
+	if (content.intro !== CONTENT.intro) return content.intro;
+	const work = workNames(services);
+	const see = `${work ? `${work}. ` : ""}Îți spunem din start ${prices ? "de la ce preț pornim" : "cât durează"}`;
+	if (!offline) return `${see}, iar tu alegi ora care îți convine.`;
+	return `${see} și ce ore avem libere${shop.phone ? ", apoi ne suni" : ". Programările online nu sunt disponibile momentan"}.`;
 }
 
 export const bookLabel = (offline) => (offline ? "Vezi orele libere" : "Programează acum");
@@ -97,14 +116,14 @@ const reviewCount = (n) => (n === 1 ? "1 recenzie" : n % 100 >= 20 || (n && n % 
 
 /**
  * The first screen (owner, 27 Dec 2026). Large: the workshop's photo, with the shop's card on it and a small map in the card.
- * Small: the title and the booking first, then the shop on the map of its town. One text for both; home.css shows the right parts.
+ * Small (28 Dec 2026): the shop on the map of its town first, then the title in one line and the booking. One text for both; home.css shows the right parts.
  */
 function town(view) {
 	const { shop, hours, content, offline, reviews } = view;
 	const { lines, tagline } = titleLines(content.headline, shop.city);
 	// A title of the shop's own can be a whole sentence: it gets a smaller size and more than one line.
 	const long = lines.some((line) => line.length > 14);
-	const small = tagline || (shop.city && !content.headline.includes(shop.city) && lines[1] !== `în ${shop.city}` ? `Service auto în ${shop.city}` : "");
+	const small = (tagline && reasonsText(view)) || tagline || (shop.city && !content.headline.includes(shop.city) && lines[1] !== `în ${shop.city}` ? `Service auto în ${shop.city}` : "");
 	const intro = introText(view);
 	const address = addressText(shop);
 	return `<section class="town">
