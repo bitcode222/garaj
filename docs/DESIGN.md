@@ -34,7 +34,7 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
   "Program" and today's hours (`shell/shop-hours.jsx`). The dot is green while the shop is open, red while it is closed. The logo
   opens the shop's menu (settings, demo data, theme) and follows the brand guide: plain orange on a light page, a white border on
   a dark one. The browser's tab has the mark on orange (`src/app/icon.svg`);
-  the phone's home screen has it on asphalt (`docs/app-icon/icon.svg`, the source of every PNG icon, the iPhone app's too).
+  the phone's home screen has it in deep orange on orange, no border (owner, 28 Dec 2026; `docs/app-icon/icon.svg`, the source of every PNG icon, the iPhone app's too).
 - **"Program" opens a small panel**: today's date, the status, and the hours to change for today only, for this day of every week
   or for all of them. "Program complet" (`openSheet("hours")`, `features/settings/hours-sheet.jsx`, also from Setări → Program) has
   the week day by day, special days (a day off, a holiday, a shorter day), Romania's legal holidays in one press, and says which
