@@ -1,5 +1,5 @@
 /* The home page (home.js; owner, 26 Dec 2026): the workshop's photo (large) or the shop on the map of its town (small), a little dark, and what customers say. "Cum decurge
-   o vizită" (.sheet, in style.css) is the part the owner loves: do not restyle it. */
+   o vizită" (.sheet, in style.css) is the part the owner loves: its words and layout stay as they are; only its title is smaller on the web. */
 
 /* ---------- The first screen: the workshop's photo; on a small one, the title and the shop on the map of its town ---------- */
 :root { --asphalt: #17181a; }
@@ -127,6 +127,8 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
    stand on the same paper as "Cum decurge o vizită", by category, with the booking at their end ---------- */
 @media (min-width: 821px) {
 	header { padding-block: 10px; } .town { padding-top: 68px; }
+	/* "Cum decurge o vizită" on the web: a smaller title (owner, 29 Dec 2026); the phone keeps its size */
+	.sheet h2 { font-size: clamp(40px, 4.4vw, 64px); }
 	/* No background, on the bar or on its buttons: words and borders are the opposite of what is under them (bar.js); "Programează" stays orange */
 	header::before { content: none; }
 	header nav a { border-width: 2px; padding: 0 15px; font-weight: 600; } header nav a.keep { font-weight: 700; }

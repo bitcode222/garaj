@@ -58,7 +58,7 @@ One `index.html`, hash-routed by `public/service/app.js`. Light pages with large
 
 ### The home page
 
-Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, big photos), made light. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are** (a test holds its words).
+Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, big photos), made light. **"Cum decurge o vizită" is the part the owner loves: `visitSheet` in `home.js` and `.sheet` in `style.css` stay as they are**; on the web its title is smaller (owner, 29 Dec 2026, `home.css`) (a test holds its words).
 
 - **Order on the web** (owner, 29 Dec 2026): the first screen; how a visit goes; the services; "Vezi cum lucrăm" in a dark panel with the reviews; two kinds of work as pictures; the phone number in the dark footer. **On a phone** (up to 820 px) the services and the reviews still come before the visit.
 - **"Ce facem" on the web:** no photo; the categories over the list ("Frecvente" is the first six), smaller names, the paper of "Cum decurge o vizită", and at the end "Toate cele … servicii și prețuri" with "Programează acum" at the right. The first screen shows no text under the title and no booking button in its last row; the card and the bar have theirs, and the bar's is orange. A phone keeps the plain list, and the text and the button on its first screen.
