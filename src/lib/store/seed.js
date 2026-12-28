@@ -41,7 +41,7 @@ const SETTINGS = {
 		bank: "Banca Exemplu",
 		logo: null,
 	},
-	invoicing: { ...DEFAULT_SETTINGS.invoicing, series: "GRJ", vatPayer: true, vatRate: 21, dueDays: 14 },
+	invoicing: { ...DEFAULT_SETTINGS.invoicing, vatPayer: true, vatRate: 21, dueDays: 14 },
 	laborRate: LABOR_RATE,
 	partsMarkup: MARKUP,
 };
@@ -476,7 +476,7 @@ export function buildDemoData(today) {
 		const draft = {
 			id: uid(),
 			status: "draft",
-			series: "GRJ",
+			series: SETTINGS.invoicing.series,
 			number: null,
 			issueDate: day,
 			dueDate: addDaysISO(day, customer.type === "company" ? 30 : 14),
@@ -655,7 +655,7 @@ export function buildDemoData(today) {
 	const nextWorkOrder = nextOrder;
 	// Bookings are numbered in the order they were made, like the jobs.
 	appointments.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)).forEach((a, i) => (a.number = i + 1));
-	const counters = { invoices: { GRJ: nextInvoice }, workOrders: nextWorkOrder, appointments: appointments.length + 1 };
+	const counters = { invoices: { [SETTINGS.invoicing.series]: nextInvoice }, workOrders: nextWorkOrder, appointments: appointments.length + 1 };
 
 	return {
 		collections: {

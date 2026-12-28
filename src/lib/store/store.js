@@ -6,6 +6,7 @@ import { todayISO } from "@/domain/dates";
 import * as db from "./db";
 import { COLLECTIONS } from "./db";
 import { MODELS } from "./demo-models";
+import { draftSeries, withNewSeries } from "@/domain/invoice-series";
 import { DEFAULT_SETTINGS, SCHEMA_VERSION, mergeSettings } from "./defaults";
 
 export { COLLECTIONS };
@@ -209,6 +210,7 @@ async function reloadFromDisk(stores, metaKeys) {
 	if (metaKeys.includes("settings")) state = { ...state, settings: mergeSettings(meta.settings) };
 	if (metaKeys.includes("counters")) state = { ...state, counters: meta.counters ?? INITIAL_STATE.counters };
 	if (metaKeys.includes("demo")) state = { ...state, demo: Boolean(meta.demo) };
+	if (metaKeys.includes("settings") || stores.includes("invoices")) state = { ...state, ...brought(state) };
 	notify([...Object.keys(changes), ...metaKeys]);
 }
 
@@ -242,13 +244,20 @@ function renamed(shop) {
 }
 
 /** The demo invoices carry the seller's name as it was when they were made; real invoices are never rewritten. */
-function withSellerName(invoices) {
-	return Object.fromEntries(
-		Object.entries(invoices).map(([id, invoice]) => {
-			const seller = invoice.snapshot?.seller;
-			return [id, seller ? { ...invoice, snapshot: { ...invoice.snapshot, seller: renamed(seller) } } : invoice];
-		}),
-	);
+function withSellerName(invoice) {
+	const seller = invoice.snapshot?.seller;
+	return seller ? { ...invoice, snapshot: { ...invoice.snapshot, seller: renamed(seller) } } : invoice;
+}
+
+/** What was just read, with today's shop name and invoice series (src/domain/invoice-series.js). */
+function brought({ settings, invoices, demo }) {
+	const invoicing = withNewSeries(settings.invoicing);
+	return {
+		settings: { ...settings, invoicing, shop: renamed(settings.shop) },
+		invoices: Object.fromEntries(
+			Object.entries(invoices).map(([id, invoice]) => [id, draftSeries(demo ? withSellerName(invoice) : invoice, invoicing.series)]),
+		),
+	};
 }
 
 function applySnapshot({ collections, meta }, persistence) {
@@ -261,11 +270,8 @@ function applySnapshot({ collections, meta }, persistence) {
 		counters: meta.counters ?? INITIAL_STATE.counters,
 		...Object.fromEntries(COLLECTIONS.map((name) => [name, toMap(collections[name])])),
 	};
-	if (state.demo) {
-		state.vehicles = withDemoBodyTypes(state.vehicles);
-		state.invoices = withSellerName(state.invoices);
-	}
-	state.settings = { ...state.settings, shop: renamed(state.settings.shop) };
+	if (state.demo) state.vehicles = withDemoBodyTypes(state.vehicles);
+	Object.assign(state, brought(state));
 	notify(Object.keys(state));
 }
 

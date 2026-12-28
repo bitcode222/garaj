@@ -1825,7 +1825,7 @@ async function checkInvoices(page, url) {
 async function checkInvoicesPhone(page, url) {
 	const open = async () => {
 		await page.goto(`${url}invoices/`);
-		await page.waitFor(`Boolean(document.querySelector("#main li")) && document.querySelector("#main").innerText.includes("GRJ")`, "the invoices", 60000);
+		await page.waitFor(`Boolean(document.querySelector("#main li")) && document.querySelector("#main").innerText.includes("NCM")`, "the invoices", 60000);
 		await sleep(400);
 	};
 	await check("phone, Registru facturi: the iPhone's list, nothing wider than the screen", async () => {

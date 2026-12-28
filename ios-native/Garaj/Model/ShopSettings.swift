@@ -9,7 +9,7 @@ struct ShopSettings: Sendable {
     var laborRate = 15_000
     var hoursOpen = "08:00"
     var hoursClose = "18:00"
-    var series = "GRJ"
+    var series = InvoiceSeries.current
     var startNumber = 1
     var dueDays = 14
     var iban = ""

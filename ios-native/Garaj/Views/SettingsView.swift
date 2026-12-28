@@ -64,7 +64,7 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Serie facturi") {
-                    TextField("GRJ", text: Binding(get: { shop.series }, set: { v in
+                    TextField("NCM", text: Binding(get: { shop.series }, set: { v in
                         store.setSetting(["invoicing", "series"], .string(String(v.uppercased().filter { !$0.isWhitespace }.prefix(8))))
                     }))
                     .multilineTextAlignment(.trailing).textInputAutocapitalization(.characters).autocorrectionDisabled().fontDesign(.monospaced)
