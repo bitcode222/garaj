@@ -190,8 +190,7 @@ export function Sidebar({ pathname, badges }) {
 	const { can } = useAccess();
 	const foldText = folded ? "Extinde bara laterală" : "Restrânge bara laterală";
 	return (
-		// Azi begins with its sky, so there the top bar's line stops at the page.
-		<aside data-shell="sidebar" className={cn(styles.side, pathname !== "/" && styles.lined)}>
+		<aside data-shell="sidebar" className={styles.side}>
 			<Shop demo={demo} />
 			<nav className={styles.nav} aria-label="Navigare principală">
 				<div className={styles.list}>
