@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseMoney, parseQuantity, toInputAmount } from "@/domain/money";
+import { useChoiceKeys } from "./choice-keys";
 import { cn } from "@/lib/utils";
 import { tone as toneOf } from "@/lib/tones";
 
@@ -130,8 +131,9 @@ export function SearchInput({ value, onChange, placeholder = "Caută…", classN
  * (grid-template-columns transition, no JS animation).
  */
 export function Segmented({ value, onValueChange, options, collapse = false, className, ...props }) {
+	const keys = useChoiceKeys();
 	return (
-		<div role="tablist" className={cn("inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10", className)} {...props}>
+		<div role="tablist" onKeyDown={keys} className={cn("inline-flex h-[30px] items-center gap-0.5 rounded-[8px] bg-muted p-0.5 pointer-coarse:h-10", className)} {...props}>
 			{options.map((option) => {
 				const active = option.value === value;
 				const Icon = option.icon;
@@ -139,11 +141,13 @@ export function Segmented({ value, onValueChange, options, collapse = false, cla
 					<button
 						key={option.value}
 						type="button"
+						tabIndex={keys && !active ? -1 : undefined}
 						role="tab"
 						aria-selected={active}
 						aria-label={collapse ? option.label : undefined}
 						onClick={() => onValueChange(option.value)}
 						className={cn(
+							"md:focus-visible:outline-2 md:focus-visible:-outline-offset-2 md:focus-visible:outline-current",
 							"inline-flex h-full min-w-8 items-center justify-center rounded-[6px] px-2 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-200",
 							active ? "bg-card text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.1)]" : "text-muted-foreground hover:text-foreground",
 							!collapse && "px-2.5",

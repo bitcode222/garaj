@@ -1,15 +1,18 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo } from "react";
 import { FilePlus2, LayoutGrid, Rows3 } from "lucide-react";
 import { AziPage } from "@/components/ds/azi-page";
+import { Button } from "@/components/ui/button";
+import { WorkspaceHeader } from "@/components/ds/workspace";
 import { useViewSwitch } from "@/components/ds/blocks";
 import { PHONE } from "@/components/ds/nav-bar";
 import { INVOICE_AGES, INVOICE_SORTS, INVOICE_VIEWS, invoiceRows, invoiceSearch, listInvoices } from "@/domain/invoice-list";
 import { PhoneInvoices } from "@/features/phone/registry-lists";
 import { plural } from "@/lib/format";
 import { useMediaQuery, writeQuery } from "@/lib/hooks";
+import { useListSearch } from "@/lib/workspace-state";
 import { createInvoiceDraft } from "@/lib/store/actions";
 import { useCollection, useIsReady, useSettings, useToday } from "@/lib/store/hooks";
 import { selectInvoicesSorted, selectPaymentsByInvoice } from "@/lib/store/selectors";
@@ -24,7 +27,7 @@ import styles from "./invoices.module.css";
 // What is chosen lives in the address, so an opened invoice comes back to the same list and a link can point into it.
 const DEFAULTS = { view: "all", year: null, month: null, age: null, by: "due", sort: null, q: null };
 const VALID = {
-	view: (v) => v in INVOICE_VIEWS,
+	view: (v) => Object.hasOwn(INVOICE_VIEWS, v),
 	year: (v) => /^\d{4}$/.test(v),
 	month: (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v),
 	age: (v) => INVOICE_AGES.includes(v),
@@ -58,7 +61,7 @@ export function InvoicesPage() {
 		{ value: "table", label: "Tabel", icon: Rows3 },
 		{ value: "cards", label: "Plăci", icon: LayoutGrid },
 	]);
-	const [query, setQuery] = useState(() => params.get("q") ?? "");
+	const [query, search] = useListSearch();
 	const searched = useDeferredValue(query);
 	const chosen = readChosen(params);
 	const { view, year, month, age, sort } = chosen;
@@ -77,10 +80,6 @@ export function InvoicesPage() {
 	if (!ready || !today) return <InvoicesSkeleton />;
 	if (phone) return <PhoneInvoices />;
 
-	const search = (next) => {
-		setQuery(next);
-		writeChosen({ q: next.trim() });
-	};
 	const chooseAge = (next) => {
 		if (next === age) return writeChosen({ age: null });
 		// The ages count every unpaid invoice, so the register shows them all too.
@@ -91,18 +90,10 @@ export function InvoicesPage() {
 
 	return (
 		<AziPage className={styles.page}>
-			<header className={styles.head}>
-				<h1>Facturi</h1>
-				<p>
-					{plural(rows.length, "document", "documente")} · seria {series}
-				</p>
-				<div className={styles.headActions}>
-					{lookSwitch}
-					<button type="button" className={styles.go} onClick={newInvoice}>
-						<FilePlus2 aria-hidden /> Factură nouă
-					</button>
-				</div>
-			</header>
+			<WorkspaceHeader title="Facturi" summary={`${plural(rows.length, "document", "documente")} · seria ${series}`}>
+				{lookSwitch}
+				<Button onClick={newInvoice}><FilePlus2 aria-hidden /> Factură nouă</Button>
+			</WorkspaceHeader>
 			<InvoiceMoney
 				rows={rows}
 				payments={payments}

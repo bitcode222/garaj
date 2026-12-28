@@ -2343,6 +2343,136 @@ async function checkStorefront(page, url) {
 	});
 }
 
+// The workshop should keep the same visit and list scope while the user moves between pages.
+async function checkWorkspace(page, url) {
+	const fresh = async (path, selector) => {
+		await page.goto(url + path);
+		await page.waitFor(`location.pathname === "/${path.split("?")[0]}" && Boolean(${q(selector)})`, path, 30000);
+	};
+	const active = q("main button[aria-pressed=true]");
+	const search = q("main input[type=search]");
+	const starts = (text) => `[...document.querySelectorAll("main button")].find(el => el.textContent.startsWith(${JSON.stringify(text)}))`;
+	const visit = "main nav[aria-label=Vizita]";
+	const step = (index) => q(`${visit} li:nth-child(${index}) button`);
+
+	await check("Continuitate: Back restores the company filter and the search in one step", async () => {
+		await fresh("customers/", "main .cv-row");
+		await page.click(starts("Firme"), "Firme");
+		await page.click(search, "Caută în clienți");
+		await page.send("Input.insertText", { text: "Brut" });
+		await page.waitFor(`${active}?.textContent.startsWith("Firme") && document.querySelectorAll("main .cv-row").length === 1`, "one company");
+		await page.click('[...document.querySelectorAll("main .cv-row button")].find(el => el.textContent.includes("Brutăria"))', "Brutăria Bunica SRL");
+		await page.waitFor('location.pathname === "/customers/detail/" && document.querySelector("main h1")?.textContent.includes("Brutăria")', "the client");
+		await page.eval("history.back()");
+		await page.waitFor(`${search}?.value === "Brut" && ${active}?.textContent.startsWith("Firme") && document.querySelectorAll("main .cv-row").length === 1`, "the original search");
+	});
+
+	await check("Continuitate: the layout switch has one tab stop and moves with the arrow keys", async () => {
+		await fresh("customers/", "main .cv-row");
+		const choice = q('main [role=radio][aria-checked=true]');
+		await page.eval(`${choice}.focus()`);
+		for (const [key, code, name] of [["ArrowRight", 39, "Galerie"], ["ArrowLeft", 37, "Listă"]]) {
+			await page.press(key, key, code);
+			await page.waitFor(`${choice} === document.activeElement && ${choice}.textContent === "${name}" && document.querySelector("main [role=radio][aria-checked=false]").tabIndex === -1`, name);
+		}
+	});
+
+	await check("Continuitate: a vehicle miss clears make, deadline and query together", async () => {
+		await fresh("vehicles/?marca=ford&status=itp&q=zzzzzz", "main [aria-pressed=true]");
+		await page.waitFor(`${active}?.textContent.startsWith("ITP") && Boolean(${starts("Șterge filtrele")})`, "the empty vehicle list");
+		await page.click(starts("Șterge filtrele"), "clear all");
+		await page.waitFor('!location.search && Boolean(document.querySelector("main .cv-row"))', "the complete list");
+	});
+
+	await check("Continuitate: a different search clears a stale result type", async () => {
+		const input = q('main input[aria-label="Caută"]');
+		await fresh("search/?q=ford&kind=vehicle", "main [aria-pressed=true]");
+		await page.waitFor(`${active}?.textContent.startsWith("Mașini")`, "only cars");
+		await page.eval(`${input}.select()`);
+		await page.send("Input.insertText", { text: "Brutăria" });
+		await page.waitFor(`!location.search.includes("kind=") && ${active}?.textContent.startsWith("Tot") && Boolean(document.querySelector('main a[href^="/customers/detail/"]'))`, "a visible customer");
+	});
+
+	await check("Continuitate: both catalog layouts have a way out of a failed search", async () => {
+		await fresh("catalog/?q=zzzzzz", "main h1");
+		const reset = starts("Șterge filtrele");
+		await page.waitFor(`Boolean(${reset})`, "the reset in Listă");
+		await page.click(byText("main [role=radio]", "File"), "File");
+		await page.waitFor(`Boolean(${reset}) && ${search}?.value === "zzzzzz"`, "the reset in File");
+		await page.click(reset, "clear search");
+		await page.waitFor(`!location.search && ${search}?.value === "" && !${reset}`, "the unfiltered catalog");
+		await page.click(byText("main [role=radio]", "Listă"), "Listă");
+	});
+
+	await check("Continuitate: switching Agendă to Listă keeps the date and mechanic in both directions", async () => {
+		const day = "2026-12-16";
+		await fresh(`calendar/?view=day&day=${day}`, 'main nav[aria-label="Vedere"]');
+		const mechanic = q("main [aria-label=Mecanic] button:nth-child(2)");
+		await page.click(mechanic, "one mechanic");
+		const staff = await page.eval('localStorage.getItem("garaj.calendar.who")');
+		expect(staff && staff !== "all", "a single mechanic");
+		await page.click(byText("nav[aria-label=Vedere] a", "Listă"), "Listă");
+		await page.waitFor(`location.pathname === "/appointments/" && document.querySelectorAll("main input[type=date]").length === 2 && [...document.querySelectorAll("main input[type=date]")].every(input => input.value === "${day}")`, "the same day");
+		expect(await page.eval(`new URLSearchParams(location.search).get("staff") === "${staff}"`), "the mechanic on the list");
+		await page.click(byText("nav[aria-label=Vedere] a", "Săptămână"), "Săptămână");
+		await page.waitFor(`location.pathname === "/calendar/" && location.search.includes("day=${day}") && location.search.includes("view=week")`, "the original anchor in week view");
+		await page.waitFor(`${mechanic}?.ariaPressed === "true"`, "the original mechanic");
+		await page.click(q("main [aria-label=Mecanic] button:first-child"), "Toți");
+		await page.waitFor('!location.search.includes("staff=") && localStorage.getItem("garaj.calendar.who") === "all"', "all mechanics again");
+	});
+
+	await check("Continuitate: closing a sheet returns the focus to the row that opened it", async () => {
+		await page.eval('localStorage.setItem("garaj.flag.sheets", "on")');
+		try {
+			await fresh("customers/?tip=company&q=Brut", "main .cv-row button");
+			const row = '[...document.querySelectorAll("main .cv-row button")].find((el) => el.textContent.includes("Brutăria"))';
+			await page.click(row, "the client");
+			await page.waitFor('Boolean(document.querySelector("[role=dialog]"))', "the client's sheet");
+			await page.press("Escape", "Escape", 27);
+			await page.waitFor(`!document.querySelector("[role=dialog]") && document.activeElement === ${row}`, "the focus back on the row");
+			expect(await page.eval('location.search.includes("q=Brut") && location.search.includes("tip=company")'), "the same filters");
+		} finally {
+			await page.eval('localStorage.removeItem("garaj.flag.sheets")');
+		}
+	});
+
+	await check("Continuitate: reminders link to their invoice and call-only rows have no messaging links", async () => {
+		const invoice = q('main a[href^="/invoices/detail/"]');
+		await fresh("reminders/", "main li");
+		const blocked = await page.eval(`[...document.querySelectorAll("main li")].filter(el => el.innerText.includes("acordul")).map(el => [...el.querySelectorAll("a[href]")].map(a => a.protocol))`);
+		expect(blocked.length && blocked.every(row => row.includes("tel:") && !row.includes("sms:") && !row.includes("whatsapp:") && !row.includes("https:")), JSON.stringify(blocked));
+		await page.click(starts("Restan"), "Restanță");
+		await page.waitFor(`Boolean(${invoice})`, "linked invoice");
+		const target = await page.eval(`${invoice}.href`);
+		await page.click(invoice, "Factura");
+		await page.waitFor(`location.href === "${target}" && !!${q(visit)}`, "the overdue invoice");
+		await page.eval("history.back()");
+		await page.waitFor(`location.search.includes("type=unpaid") && !!${invoice}`, "the same queue");
+	});
+
+	await check("Continuitate: an aging bracket opens that debt, Back keeps the report", async () => {
+		const link = 'main a[href*="age=d30"]';
+		await fresh("reports/?period=3m&display=table", link);
+		await page.click(q(link), "Restante 1–30 zile");
+		await page.waitFor('location.pathname === "/invoices/" && location.search.includes("view=due") && location.search.includes("age=d30") && document.querySelector("main h1")?.textContent === "Facturi"', "the matching register");
+		await page.eval("history.back()");
+		await page.waitFor(`location.search.includes("period=3m") && location.search.includes("display=table") && Boolean(${q(link)})`, "the same report");
+	});
+
+	await check("Continuitate: part names and the invoice chart fit a tablet at 768 px", async () => {
+		try {
+			await page.resize(768, 900);
+			await fresh("catalog/?tab=parts", "main .cv-row");
+			const name = await page.eval('document.querySelector("main .cv-row [role=button] > div").offsetWidth');
+			expect(name >= 140, `only ${name} px for a part name`);
+			await fresh("invoices/", "main h1");
+			await page.waitFor('document.querySelector("main h1")?.textContent === "Facturi" && document.documentElement.scrollWidth <= innerWidth', "the register inside the viewport");
+		} finally {
+			await page.resize(1440, 900);
+		}
+	});
+}
+
 // ── run ──────────────────────────────────────────────────────────────────────
 
 const ONLY = process.env.UI_CHECK_ONLY ?? "";
@@ -2442,6 +2572,12 @@ try {
 	const pocketShop = await Page.open(port, { width: 430, height: 932, touch: true, clockOffset });
 	await checkJobsPhone(pocketShop, url);
 	pocketShop.close();
+
+	console.log("Continuitate, desktop 1440 × 900");
+	const workspace = await Page.open(port, { width: 1440, height: 900, clockOffset });
+	await checkWorkspace(workspace, url);
+	await check("Continuitate: no script errors", async () => expect(!workspace.errors.length, workspace.errors.join("\n      ")));
+	workspace.close();
 
 	console.log("Dashboard calendar, desktop 1440 × 900");
 	const desktop = await Page.open(port, { width: 1440, height: 900, clockOffset });

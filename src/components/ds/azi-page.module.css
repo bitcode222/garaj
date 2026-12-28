@@ -3,23 +3,31 @@
 .page {
 	container-type: inline-size;
 	min-height: calc(100dvh - 48px);
+	color: var(--foreground);
+	background: var(--background);
+}
+.page, .record {
 	font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	font-size: 14px;
 	font-weight: 500;
 	line-height: 1.45;
 	letter-spacing: -0.012em;
 	font-variant-numeric: tabular-nums;
-	color: var(--foreground);
-	background: var(--background);
 	--hair: color-mix(in srgb, var(--foreground) 12%, transparent);
 	--dim: color-mix(in srgb, var(--muted-foreground) 90%, var(--foreground));
 }
-:global(.light) .page {
+:global(.light) :is(.page, .record) {
 	--background: #fafafa;
 	--foreground: #1a1b1e;
-	--muted-foreground: #73747c;
+	--muted-foreground: #676870;
 }
-:global(.dark) .page {
+@media (width >= 768px) {
+	.record { color: var(--foreground); }
+}
+@media (width < 768px) {
+	:global(.light) .page { --muted-foreground: #73747c; }
+}
+:global(.dark) :is(.page, .record) {
 	--background: #101218;
 	--foreground: #f0f3fa;
 	--muted-foreground: #a2a9bb;
@@ -31,9 +39,9 @@
 }
 /* What is around the page takes its colour too (the same two values): the header, the phone's bar and what is behind its
    tabs, and the sidebar, which lies on the page. */
-:global(.light) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #fafafa; background: var(--background); }
-:global(.dark) :is(:global(#main):has(.page), :global([data-shell="sidebar"]):has(~ :global(#main) .page)) { --background: #101218; background: var(--background); }
-.page :is(h1, h2, h3) {
+:global(.light) :is(:global(#main):has(.page, .record), :global([data-shell="sidebar"]):has(~ :global(#main) :is(.page, .record))) { --background: #fafafa; background: var(--background); }
+:global(.dark) :is(:global(#main):has(.page, .record), :global([data-shell="sidebar"]):has(~ :global(#main) :is(.page, .record))) { --background: #101218; background: var(--background); }
+:is(.page, .record) :is(h1, h2, h3) {
 	font-weight: 620;
 	letter-spacing: -0.025em;
 }

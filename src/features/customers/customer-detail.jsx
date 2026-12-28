@@ -9,7 +9,7 @@ import { useConfirm } from "@/components/ds/confirm";
 import { ContactActions } from "@/components/ds/contact";
 import { EmptyState, Initials, KeyValue, KeyValueGrid, Money, Stat } from "@/components/ds/data";
 import { ListRow } from "@/components/ds/list";
-import { Page, PageHeader, SplitView } from "@/components/ds/page";
+import { RecordPage, PageHeader, SplitView } from "@/components/ds/page";
 import { MakeLogo, PlateTag } from "@/components/ds/make-logo";
 import { DetailPageSkeleton } from "@/components/ds/skeletons";
 import { StatusBadge, ToneBadge } from "@/components/ds/tone";
@@ -45,10 +45,10 @@ export function CustomerDetail() {
 	if (customer && phone) return <PhoneClient key={customer.id} customer={customer} />;
 	if (!customer) {
 		return (
-			<Page>
+			<RecordPage>
 				<PageHeader title="Client" back={{ href: "/customers/", label: "Clienți" }} trail={customerTrail(null)} />
 				<EmptyState icon={FileSearch} title="Clientul nu există" description="A fost șters sau linkul este greșit." />
-			</Page>
+			</RecordPage>
 		);
 	}
 	return <Customer customer={customer} />;
@@ -93,7 +93,7 @@ function Customer({ customer, embedded = false }) {
 	const inColour = !embedded && look === "gallery" && cars.length > 0;
 
 	return (
-		<Page width="wide" embedded={embedded}>
+		<RecordPage width="wide" embedded={embedded} className={embedded ? undefined : "md:max-w-[1232px]"}>
 			{inColour && (
 				<CarHeader
 					className="mb-6"
@@ -285,6 +285,6 @@ function Customer({ customer, embedded = false }) {
 					</Card>
 				}
 			/>
-		</Page>
+		</RecordPage>
 	);
 }

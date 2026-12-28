@@ -9,9 +9,11 @@ import { BellRing, Check, ChevronDown, Clock3 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { ContactActions } from "@/components/ds/contact";
 import { EmptyState } from "@/components/ds/data";
-import { FilterChips } from "@/components/ds/inputs";
-import { Page } from "@/components/ds/page";
-import { PageTitle, useViewSwitch } from "@/components/ds/blocks";
+import { useWorkspaceChoice } from "@/lib/workspace-state";
+import { useCan } from "@/components/ds/admin-gate";
+import { formatInvoiceNumber } from "@/domain/invoice";
+import { WorkspacePage, WorkspaceHeader, WorkspaceFilters } from "@/components/ds/workspace";
+import { useViewSwitch } from "@/components/ds/blocks";
 import { MakeTile } from "@/components/ds/car";
 import { PEOPLE_LOOKS, PEOPLE_LOOK_KEY } from "@/features/common/people-look";
 import { MakeLogo, PlateTag } from "@/components/ds/make-logo";
@@ -52,6 +54,13 @@ export function reminderDetail(r, invoice, settings) {
 	}
 }
 
+function reminderSource(reminder, invoice) {
+	if (invoice) return { href: `/invoices/detail/?id=${invoice.id}`, label: `Factura ${formatInvoiceNumber(invoice.series, invoice.number)}` };
+	if (reminder.workOrderId) return { href: `/work-orders/detail/?id=${reminder.workOrderId}`, label: "Vezi lucrarea" };
+	if (reminder.appointmentId) return { href: `/appointments/detail/?id=${reminder.appointmentId}`, label: "Vezi programarea" };
+	return null;
+}
+
 export function RemindersPage() {
 	const ready = useIsReady();
 	const phone = useMediaQuery(PHONE); // a phone: the iPhone's list (docs/DESIGN.md "Telefon ca iPhone")
@@ -70,7 +79,8 @@ export function RemindersPage() {
 		useCollection("appointments"),
 		useCollection("contacts"),
 	);
-	const [type, setType] = useState("all");
+	const [type, setType] = useWorkspaceChoice("type", Object.keys(REMINDER_TYPES), "all");
+	const canSeeInvoices = useCan("money");
 	const [look, lookSwitch] = useViewSwitch(PEOPLE_LOOK_KEY, PEOPLE_LOOKS);
 	const gallery = look === "gallery";
 	const [open, setOpen] = useState(null);
@@ -89,19 +99,19 @@ export function RemindersPage() {
 	};
 
 	return (
-		<Page>
-			<PageTitle title="De contactat" subtitle="Clienții de sunat azi: termene ITP și RCA, revizii, restanțe, mașini neridicate." className="mb-6">
+		<WorkspacePage>
+			<WorkspaceHeader title="De contactat" summary={plural(reminders.length, "reamintire activă", "reamintiri active")}>
 				{lookSwitch}
-			</PageTitle>
-			<FilterChips
-				className="mb-4"
+			</WorkspaceHeader>
+			<WorkspaceFilters
+				label="Motivul contactului"
 				value={type}
 				onChange={setType}
 				options={[
 					{ value: "all", label: "Toate", count: counts.all },
 					...Object.entries(REMINDER_TYPES)
-						.filter(([key]) => counts[key])
-						.map(([value, meta]) => ({ value, label: meta.label, tone: meta.tone, count: counts[value] })),
+						.filter(([key]) => counts[key] || key === type)
+						.map(([value, meta]) => ({ value, label: meta.label, count: counts[value] ?? 0 })),
 				]}
 			/>
 			{visible.length ? (
@@ -111,19 +121,21 @@ export function RemindersPage() {
 						const customer = customers[r.customerId];
 						const vehicle = vehicles[r.vehicleId];
 						const invoice = r.invoiceId ? invoices[r.invoiceId] : null;
+						const source = reminderSource(r, canSeeInvoices && invoice);
 						const message = reminderMessage(r, { customer, vehicle, invoice, settings });
 						const blocked = NEEDS_CONSENT.has(r.type) && !customer?.marketingConsent;
 						const urgent = r.urgency === "expired" || r.urgency === "overdue";
 						return (
-							<li key={r.key} className={cn("rounded-xl border bg-card p-4", urgent && "border-l-4 border-l-red-500")}>
+							<li key={r.key} className="rounded-xl border bg-card p-4">
 								<div className="flex flex-wrap items-start gap-3">
 									<ToneBadge tone={urgent ? "red" : meta.tone} icon={meta.icon}>
 										{meta.label}
 									</ToneBadge>
 									<div className="min-w-0 flex-1">
-										<Link href={`/customers/detail/?id=${customer?.id}`} className="font-medium hover:underline">
-											{customer?.name ?? "Client"}
-										</Link>
+										<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+											{customer ? <Link href={`/customers/detail/?id=${customer.id}`} className="font-semibold hover:underline">{customer.name}</Link> : "Client"}
+											{source && <Link href={source.href} className="text-[13px] font-medium underline underline-offset-4">{source.label}</Link>}
+										</div>
 										<p className="text-sm text-muted-foreground">
 											{reminderDetail(r, invoice, settings)}
 											{customer?.phone ? ` · ${formatPhone(customer.phone)}` : " · fără telefon"}
@@ -140,15 +152,15 @@ export function RemindersPage() {
 
 								{/* "Galerie" shows the message ready to send; "Listă" folds it. */}
 								{!gallery && (
-								<button
-									type="button"
-									onClick={() => setOpen(open === r.key ? null : r.key)}
-									className="mt-3 flex w-full items-center gap-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
-									aria-expanded={open === r.key}
-								>
-									<ChevronDown className={cn("size-3.5 transition-transform", open === r.key && "rotate-180")} aria-hidden />
-									Mesaj pregătit
-								</button>
+									<button
+										type="button"
+										onClick={() => setOpen(open === r.key ? null : r.key)}
+										className="mt-2 flex min-h-7 w-full items-center gap-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+										aria-expanded={open === r.key}
+									>
+										<ChevronDown className={cn("size-3.5 transition-transform", open === r.key && "rotate-180")} aria-hidden />
+										Mesaj pregătit
+									</button>
 								)}
 								{(gallery || open === r.key) && <p className="mt-2 rounded-lg bg-muted p-3 text-sm whitespace-pre-line">{message}</p>}
 								{blocked && (
@@ -163,7 +175,7 @@ export function RemindersPage() {
 											phone={customer.phone}
 											message={message}
 											onContact={(channel) => handled(r, channel)}
-											className={cn("max-md:w-full", blocked && "[&>a:not(:first-child)]:pointer-events-none [&>a:not(:first-child)]:opacity-40")}
+											callOnly={blocked}
 										/>
 									)}
 									<div className="flex gap-2 max-md:w-full md:ml-auto">
@@ -191,10 +203,12 @@ export function RemindersPage() {
 						);
 					})}
 				</ul>
+			) : type !== "all" ? (
+				<EmptyState icon={BellRing} title="Nicio reamintire în această categorie" action={<Button variant="outline" onClick={() => setType("all")}>Vezi toate reamintirile</Button>} />
 			) : (
 				<EmptyState icon={BellRing} title="Nimeni de contactat" description={`Toate termenele sunt sub control. Revino mâine — lista se actualizează singură.`} />
 			)}
-			<p className="mt-6 text-center text-xs text-muted-foreground">{plural(reminders.length, "reamintire activă", "reamintiri active")} · după contact, reapar peste 7 zile dacă nu s-au rezolvat</p>
-		</Page>
+			<p className="mt-6 text-center text-xs text-muted-foreground">După contact, reamintirile nerezolvate reapar peste 7 zile.</p>
+		</WorkspacePage>
 	);
 }

@@ -5,6 +5,8 @@ import { useEffect, useMemo } from "react";
 import { Plus, Wrench } from "lucide-react";
 import { useAccount } from "@/components/shell/account-menu";
 import { AziPage } from "@/components/ds/azi-page";
+import { Button } from "@/components/ui/button";
+import { WorkspaceHeader } from "@/components/ds/workspace";
 import { ViewSwitch } from "@/components/ds/blocks";
 import { NavIcon, PHONE, PhoneNavBar } from "@/components/ds/nav-bar";
 import { runningJobs } from "@/domain/work-clock";
@@ -104,16 +106,20 @@ export function WorkOrdersPage() {
 				/>
 			)}
 			<AziPage className={cn(styles.page, view === "hall" && styles.outdoors)}>
-				<header className={styles.head}>
-					<h1>{JOBS_LABEL}</h1>
-					<Summary rows={rows} />
-					<div className={styles.headActions}>
-						<ViewSwitch value={view} onChange={show} options={[...LOOKS, HISTORY]} />
-						<button type="button" className={styles.button} onClick={receive}>
-							<Plus aria-hidden /> Primește o mașină
-						</button>
-					</div>
-				</header>
+				{phone ? (
+					<header className={styles.head}>
+						<h1>{JOBS_LABEL}</h1>
+						<Summary rows={rows} />
+						<div className={styles.headActions}>
+							<ViewSwitch value={view} onChange={show} options={[...LOOKS, HISTORY]} />
+						</div>
+					</header>
+				) : (
+					<WorkspaceHeader title={JOBS_LABEL} summary={<Summary rows={rows} />}>
+						<ViewSwitch value={view} onChange={show} options={[...LOOKS, HISTORY]} label="Afișare lucrări" />
+						<Button onClick={receive}><Plus aria-hidden /> Primește o mașină</Button>
+					</WorkspaceHeader>
+				)}
 				<Glide>
 					{view === "history" ? (
 						<HistoryView

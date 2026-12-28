@@ -100,7 +100,7 @@ function Calendar({ today }) {
 
 	// How it is looked at, kept on this device.
 	const [usualView, setUsualView] = useLocalPreference("garaj.calendar.view", "week", VIEWS);
-	const [who, setWho] = useLocalPreference("garaj.calendar.who", EVERYBODY);
+	const [usualWho, rememberWho] = useLocalPreference("garaj.calendar.who", EVERYBODY);
 	const [hiddenText, setHiddenText] = useLocalPreference("garaj.calendar.states", "cancelled");
 	const [closedDays, setClosedDays] = useLocalPreference("garaj.calendar.closed", "hide", ["hide", "show"]);
 	const [lanes, setLanes] = useLocalPreference("garaj.calendar.lanes", "staff", ["staff", "bays"]);
@@ -113,6 +113,8 @@ function Calendar({ today }) {
 		"mechanic",
 		COLOR_BY.map((option) => option.value),
 	);
+	// Arriving from Listă brings its mechanic without changing the saved calendar preference.
+	const who = phone ? usualWho : params.get("staff") ?? usualWho;
 	const agenda = useAgenda({ who, hidden, colorBy: phone ? colorBy : null });
 	const { team, looks, lookups, orders, shown, byState, mechanicOf } = agenda;
 	const person = team.find((member) => member.id === agenda.who) ?? null;
@@ -136,6 +138,11 @@ function Calendar({ today }) {
 		}
 		setOpened(null);
 		window.history.replaceState(null, "", `${window.location.pathname}?${query}`);
+	};
+
+	const setWho = (next) => {
+		rememberWho(next);
+		if (!phone && params.has("staff")) go({ staff: null });
 	};
 
 	const booked = (d) => shown(d).length > 0;
@@ -363,7 +370,7 @@ function Calendar({ today }) {
 				<div>{team.length > 0 && <TextFilters label="Mecanic" className={styles.words} value={agenda.who} onChange={setWho} options={chips} />}</div>
 				<div className="flex shrink-0 items-center gap-2.5">
 					{view === "day" && bays.length > 0 && team.length > 0 && <Segmented aria-label="Un rând pentru fiecare" value={lanes} onValueChange={setLanes} options={LANES} />}
-					<AgendaSwitch value={view} onView={(next) => go({ day, view: next })} />
+					<AgendaSwitch value={view} day={day} staff={agenda.who} onView={(next) => go({ day, view: next })} />
 				</div>
 			</div>
 			<div className={cn(styles.sheet, "min-h-0", view === "day" ? "flex flex-col" : "flex-1")} onPointerDownCapture={() => (dismissed.current = false)}>

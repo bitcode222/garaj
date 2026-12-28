@@ -53,7 +53,12 @@ export function TimeGrid({ columns, shop, slot, looks, lookups, nowMinute, selec
 	const shares = columns.map((_, i) => (i === today ? wide : 1));
 	const one = Math.max(minColumn, ((size?.width ?? 0) - gutter) / shares.reduce((sum, share) => sum + share, 0));
 	const edges = [0];
-	for (const share of shares) edges.push(phone ? edges.at(-1) + one : Math.round(edges.at(-1) + share * one));
+	// Round each boundary once. Adding rounded widths makes the week drift a few pixels past the viewport.
+	let edge = 0;
+	for (const share of shares) {
+		edge += phone ? one : share * one;
+		edges.push(phone ? edge : Math.round(edge));
+	}
 	const widthOf = (i) => edges[i + 1] - edges[i];
 	const yOf = (minute) => Math.round(((minute - hours.start) / 60) * hourPx);
 	const height = yOf(hours.end);

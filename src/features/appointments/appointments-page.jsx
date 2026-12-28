@@ -1,14 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
+import { useListSearch } from "@/lib/workspace-state";
 import { ArrowDownUp, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CarFront, Gauge, UserRound, UserX, X } from "lucide-react";
-import { AziPage } from "@/components/ds/azi-page";
+import { WorkspaceFilters, WorkspaceHeader, WorkspacePage } from "@/components/ds/workspace";
 import { EmptyState, Stat } from "@/components/ds/data";
 import { SearchInput } from "@/components/ds/inputs";
 import { useProgressive } from "@/components/ds/list";
 import { Toolbar } from "@/components/ds/page";
-import { TextFilters } from "@/components/ds/blocks";
 import { ListPageSkeleton } from "@/components/ds/skeletons";
 import { StatusMenu } from "@/components/ds/status-menu";
 import { SwipeRow } from "@/components/ds/swipe-row";
@@ -18,14 +18,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { bookingPassed } from "@/domain/agenda";
 import { quickAppointmentMoves } from "@/domain/appointment";
 import { PERIODS, STATUS_FILTERS, appointmentStats, groupByDay, listAppointments } from "@/domain/appointment-list";
-import { addDaysISO, dayOfInstant, parseISODate } from "@/domain/dates";
+import { addDaysISO, dayOfInstant, isISODate, parseISODate } from "@/domain/dates";
 import { queryTokens } from "@/domain/search";
 import { formatPlate, vehicleName } from "@/domain/vehicle";
 import { calendarState } from "@/domain/calendar";
 import { visitStage, visitTiming } from "@/domain/visit";
 import { visitTrip } from "@/domain/visit-dates";
 import { fmtDate, fmtHours, fmtNumber, fmtTime, fmtWorkOrder, plural } from "@/lib/format";
-import { useNowMinute, writeQuery } from "@/lib/hooks";
+import { useMediaQuery, useNowMinute, writeQuery } from "@/lib/hooks";
 import { bookingLook } from "@/lib/record-state";
 import { APPOINTMENT_STATUS, WORK_ORDER_STATUS } from "@/lib/labels";
 import { useOpenDetail } from "@/lib/detail-mode";
@@ -44,7 +44,6 @@ import { timingClass, timingText } from "@/features/dashboard/visit-ui";
 import { AgendaSwitch } from "./agenda-switch";
 import { PhoneAppointments } from "./phone-appointments";
 import { PHONE } from "@/components/ds/nav-bar";
-import { useMediaQuery } from "@/lib/hooks";
 
 const STATUS_LABEL = { all: "Toate", "to-confirm": "De confirmat", confirmed: "Confirmate", arrived: "Sosite", done: "Finalizate", no_show: "Neprezentate", cancelled: "Anulate" };
 const PERIOD_LABEL = { upcoming: "Viitoare", today: "Azi", next7: "Următoarele 7 zile", week: "Săptămâna aceasta", month: "Luna aceasta", past: "Trecute", all: "Toate datele", custom: "Interval" };
@@ -117,12 +116,14 @@ export function AppointmentsPage() {
 	};
 	const status = read("status", STATUS_FILTERS);
 	const period = read("period", PERIODS);
-	const staffFilter = read("staff");
+	const phone = useMediaQuery(PHONE);
+	const mechanic = read("staff");
+	const staffFilter = phone || mechanic === "none" || staff.some((member) => member.id === mechanic) ? mechanic : "all";
 	const sort = read("sort", SORTS);
 	const customFrom = read("from");
 	const customTo = read("to");
 	const custom = { from: customFrom, to: customTo };
-	const [query, setQuery] = useState(() => params.get("q") ?? "");
+	const [query, setQuery] = useListSearch();
 	const deferred = useDeferredValue(query);
 
 	const now = today && minute != null ? atMinute(today, minute) : null;
@@ -146,7 +147,6 @@ export function AppointmentsPage() {
 		[appointmentsMap, status, period, customFrom, customTo, staffFilter, deferred, sort, today, now, customers, vehicles, services],
 	);
 	const { visible, hasMore, sentinelRef } = useProgressive(result.rows, 60);
-	const phone = useMediaQuery(PHONE);
 
 	if (!ready || !now) return <ListPageSkeleton stats rows={8} />;
 
@@ -188,10 +188,7 @@ export function AppointmentsPage() {
 				staff={staff}
 				set={set}
 				query={query}
-				setQuery={(value) => {
-					setQuery(value);
-					set({ q: value });
-				}}
+				setQuery={setQuery}
 				today={today}
 				now={now}
 				customers={customers}
@@ -205,23 +202,21 @@ export function AppointmentsPage() {
 		);
 	}
 
+	const anchor = period === "custom" ? params.get("day") : null;
+	const day = isISODate(anchor ?? "") ? anchor : period === "custom" && isISODate(customFrom) ? customFrom : today;
+	const scope = status === "to-confirm" ? PERIOD_LABEL.next7 : PERIOD_LABEL[period];
 	return (
-		<AziPage className="py-[30px] [container-name:page]">
-			<header className={calendar.head}>
-				<h1>Toate programările</h1>
-				<span className={calendar.count}>{`${plural(result.counts.all ?? 0, "programare", "programări")}, ${PERIOD_LABEL[period].toLowerCase()}`}</span>
-				<div className={calendar.actions}>
-					<Button onClick={() => openSheet("appointment")}>
-						<CalendarPlus /> Programare nouă
-					</Button>
-				</div>
-			</header>
-			<div className={calendar.row}>
-				<div>
-					<TextFilters label="Starea" className={calendar.words} value={status} onChange={(value) => set({ status: value })} options={STATUS_FILTERS.map((value) => ({ value, label: STATUS_LABEL[value], count: result.counts[value] ?? 0 }))} />
-				</div>
-				<AgendaSwitch value="list" className="shrink-0" />
-			</div>
+		<WorkspacePage>
+			<WorkspaceHeader title="Toate programările" summary={`${plural(result.counts.all ?? 0, "programare", "programări")} · ${scope.toLowerCase()}`}>
+				<AgendaSwitch value="list" day={day} staff={staffFilter} />
+				<Button onClick={() => openSheet("appointment")}><CalendarPlus /> Programare nouă</Button>
+			</WorkspaceHeader>
+			<WorkspaceFilters
+				label="Starea"
+				value={status}
+				onChange={(value) => set({ status: value })}
+				options={STATUS_FILTERS.map((value) => ({ value, label: STATUS_LABEL[value], count: result.counts[value] ?? 0 }))}
+			/>
 
 			<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
 				<Stat label="Azi" value={stats.today.count} hint={stats.today.next ? `Următoarea la ${fmtTime(stats.today.next.start)}` : "Nimic în așteptare"} icon={CalendarClock} tone="teal" href="/appointments/?period=today" />
@@ -240,10 +235,8 @@ export function AppointmentsPage() {
 			<Toolbar className="flex-col items-stretch md:flex-row md:items-center">
 				<SearchInput
 					value={query}
-					onChange={(value) => {
-						setQuery(value);
-						set({ q: value });
-					}}
+					onChange={setQuery}
+					aria-label="Caută în programări"
 					placeholder="Client, mașină, telefon, #nr, operație…"
 					className="md:w-80"
 				/>
@@ -257,7 +250,7 @@ export function AppointmentsPage() {
 						disabled={status === "to-confirm"}
 						hint={status === "to-confirm" ? "„De confirmat” are perioada lui: următoarele 7 zile și cele trecute fără răspuns" : undefined}
 					/>
-					{staff.length > 1 && <Picker icon={UserRound} label="Mecanic" value={staffFilter} options={staffOptions} onChange={(value) => set({ staff: value })} />}
+					{(staff.length > 1 || staffFilter !== "all") && <Picker icon={UserRound} label="Mecanic" value={staffFilter} options={staffOptions} onChange={(value) => set({ staff: value })} />}
 					<Picker icon={ArrowDownUp} label="Sortare" value={sort} options={SORTS.map((value) => ({ value, label: SORT_LABEL[value] }))} onChange={(value) => set({ sort: value })} />
 					{filtered && (
 						<Button
@@ -265,7 +258,7 @@ export function AppointmentsPage() {
 							className="max-md:h-11"
 							onClick={() => {
 								setQuery("");
-								set({ ...DEFAULTS });
+								set({ ...DEFAULTS, day: null });
 							}}
 						>
 							<X /> Șterge filtrele
@@ -276,7 +269,7 @@ export function AppointmentsPage() {
 			{period === "custom" && status !== "to-confirm" && (
 				<div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-muted-foreground">De la</span>
-					<Input type="date" value={custom.from} max={custom.to || undefined} onChange={(event) => set({ from: event.target.value })} className="w-auto" aria-label="De la data" />
+					<Input type="date" value={custom.from} max={custom.to || undefined} onChange={(event) => set({ from: event.target.value, day: null })} className="w-auto" aria-label="De la data" />
 					<span className="text-muted-foreground">până la</span>
 					<Input type="date" value={custom.to} min={custom.from || undefined} onChange={(event) => set({ to: event.target.value })} className="w-auto" aria-label="Până la data" />
 				</div>
@@ -293,7 +286,7 @@ export function AppointmentsPage() {
 								variant="outline"
 								onClick={() => {
 									setQuery("");
-									set({ ...DEFAULTS });
+									set({ ...DEFAULTS, day: null });
 								}}
 							>
 								<X /> Șterge filtrele
@@ -341,7 +334,7 @@ export function AppointmentsPage() {
 					{hasMore && <div ref={sentinelRef} className="h-10" aria-hidden />}
 				</div>
 			)}
-		</AziPage>
+		</WorkspacePage>
 	);
 }
 

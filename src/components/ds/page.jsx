@@ -1,10 +1,13 @@
+import { useMediaQuery } from "@/lib/hooks";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Glass } from "@/components/ds/glass";
 import { MakeLogo } from "@/components/ds/make-logo";
 import { KindMark, StateTag, kindText } from "@/components/ds/tone";
 import { tone } from "@/lib/tones";
+import { useChoiceKeys } from "./choice-keys";
 import { cn } from "@/lib/utils";
+import styles from "./azi-page.module.css";
 import { Breadcrumbs } from "./breadcrumbs";
 
 const WIDTHS = {
@@ -22,6 +25,12 @@ export function Page({ width = "default", embedded = false, className, children 
 			{children}
 		</div>
 	);
+}
+
+/** Record covers can bleed to the window edge. Keep Page's gutters and avoid creating a new containing block. */
+export function RecordPage({ embedded, className, ...props }) {
+	const desktop = useMediaQuery("(min-width: 768px)");
+	return <Page {...props} embedded={embedded} className={cn(!embedded && desktop && styles.record, className)} />;
 }
 
 /**
@@ -125,19 +134,25 @@ export function SplitView({ main, aside, stacked = false, className }) {
  * A record page's tabs, under its head (owner's sketch, 12 Dec 2026): underlined, with an optional count. `options`:
  * [{ value, label, count?, alert? }]; `alert` paints the count orange (something to act on).
  */
-export function PageTabs({ value, onValueChange, options, label, className }) {
+export function PageTabs({ value, onValueChange, options, label, panelId, className }) {
+	// Arrow keys where the page names its panel; Programare and Lucrare stay as they are (owner, 28 Dec 2026).
+	const move = useChoiceKeys();
+	const keys = panelId ? move : undefined;
 	return (
-		<div role="tablist" aria-label={label} className={cn("flex gap-1 overflow-x-auto border-b [scrollbar-width:none]", className)}>
+		<div role="tablist" onKeyDown={keys} aria-label={label} className={cn("flex gap-1 overflow-x-auto border-b [scrollbar-width:none]", className)}>
 			{options.map((option) => {
 				const active = option.value === value;
 				return (
 					<button
 						key={option.value}
 						type="button"
+						tabIndex={keys && !active ? -1 : undefined}
 						role="tab"
+						aria-controls={panelId}
 						aria-selected={active}
 						onClick={() => onValueChange(option.value)}
 						className={cn(
+							"md:focus-visible:outline-2 md:focus-visible:-outline-offset-2 md:focus-visible:outline-current",
 							"relative flex h-11 shrink-0 items-center gap-2 rounded-t-md px-2.5 text-[15px] font-medium transition-colors md:px-3 md:text-[14px]",
 							active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
 						)}

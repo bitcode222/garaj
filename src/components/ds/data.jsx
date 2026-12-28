@@ -127,7 +127,7 @@ export function Initials({ name, tone = "neutral", size = "md", className }) {
 	);
 }
 
-export function EmptyState({ icon: Icon, title, description, action, compact = false, className }) {
+export function EmptyState({ icon: Icon, heading: Heading = "p", title, description, action, compact = false, className }) {
 	return (
 		<div
 			className={cn(
@@ -141,7 +141,7 @@ export function EmptyState({ icon: Icon, title, description, action, compact = f
 					<Icon className="size-5 text-muted-foreground" aria-hidden />
 				</span>
 			)}
-			<p className="font-medium">{title}</p>
+			<Heading className="font-medium">{title}</Heading>
 			{description && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>}
 			{action && <div className="mt-4">{action}</div>}
 		</div>

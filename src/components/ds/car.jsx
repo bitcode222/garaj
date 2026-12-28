@@ -137,7 +137,7 @@ export function CoverIconButton({ icon: Icon, label, light, large, href, ref, ..
  * with a clean bottom edge instead of the fade. `trail`: the page's breadcrumb (ds/breadcrumbs.jsx), on the page
  * above the colour (owner, 16 Dec 2026); the colour then starts below it instead of at the top edge.
  */
-export function CarHeader({ make, plate, status, eyebrow, title, facts, actions, footer, back, className, contentClassName, rowClassName, logoSize = 104, solid = false, trail }) {
+export function CarHeader({ heading: Heading = "h1", make, plate, status, eyebrow, title, facts, actions, footer, back, className, contentClassName, rowClassName, logoSize = 104, solid = false, trail }) {
 	const header = (
 		<header
 			className={cn("-mx-4 -mt-4 px-4 pt-[calc(1.25rem+var(--safe-top))] md:pt-5", solid ? "pb-7" : "pb-10", "md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8", trail && "md:mt-0 lg:mt-0", className)}
@@ -156,7 +156,7 @@ export function CarHeader({ make, plate, status, eyebrow, title, facts, actions,
 						{status && <span className="rounded-[5px] bg-black/30 px-2 py-0.5 text-xs font-medium text-white">{status}</span>}
 					</div>
 					{eyebrow && <span className="text-[11px] font-semibold tracking-[0.05em] uppercase opacity-70">{eyebrow}</span>}
-					<h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-balance">{title}</h1>
+					<Heading className="text-[1.625rem] leading-tight font-semibold tracking-tight text-balance">{title}</Heading>
 					{facts && <p className="text-sm opacity-75">{facts}</p>}
 					{actions && <div className="mt-2.5 flex flex-wrap items-center gap-2">{actions}</div>}
 					{footer}
