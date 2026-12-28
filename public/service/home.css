@@ -81,7 +81,6 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 	.tip h2 { font-size: 22px; } .stars, .soon, .tip .acts { grid-column: 1 / -1; margin-inline: 14px; } .tip .acts { margin-block: 10px 14px; } .stars { padding: 9px 0; gap: 8px; } .soon { padding-top: 10px; }
 	.town .foot { order: 2; padding: 10px 10px 0; } .town .foot > div:first-child { flex-direction: column; align-items: stretch; gap: 18px; width: 100%; } .town .now { display: none; }
 	.town .foot p { max-width: 34em; font-size: 16px; line-height: 1.45; text-wrap: pretty; } .town .foot p.wide { font-size: 15px; }
-	body:has(#badge:not([hidden])) .town { padding-top: 102px; }
 	.band { margin: 0 8px; padding: 8px; } .band > div { padding: 34px 16px 26px; }
 	.sheet { margin-top: 8px; } .doors { margin-top: 8px; gap: 8px; }
 	footer { margin-top: 64px; padding-top: 48px; }
