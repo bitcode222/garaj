@@ -296,7 +296,7 @@ export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, 
 			</Group>
 
 			<Group title="Facturare" footer="Numărul merge numai în sus: numerele nu se refolosesc.">
-				<TextRow label="Serie facturi" val={series} onChange={(v) => setInvoicing({ series: v.toUpperCase().replace(/\s/g, "").slice(0, 8) })} placeholder="GRJ" mono autoCapitalize="characters" autoCorrect="off" />
+				<TextRow label="Serie facturi" val={series} onChange={(v) => setInvoicing({ series: v.toUpperCase().replace(/\s/g, "").slice(0, 8) })} placeholder="NCM" mono autoCapitalize="characters" autoCorrect="off" />
 				<Field label="Următorul număr">
 					<input
 						inputMode="numeric"

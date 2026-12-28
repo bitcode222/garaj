@@ -1,3 +1,5 @@
+import { SERIES } from "@/domain/invoice-series";
+
 export const SCHEMA_VERSION = 1;
 
 export const DEFAULT_SETTINGS = {
@@ -17,7 +19,7 @@ export const DEFAULT_SETTINGS = {
 		logo: null,
 	},
 	invoicing: {
-		series: "GRJ",
+		series: SERIES,
 		startNumber: 1,
 		vatPayer: true,
 		vatRate: 21,
