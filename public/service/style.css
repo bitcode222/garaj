@@ -59,7 +59,8 @@ header nav a + a.gap { margin-left: clamp(10px, 4vw, 60px); }
 .now b.open::before { background: var(--ember); }
 
 /* Services: names in large type, and the picture answers the one you point at */
-.jobs { display: grid; grid-template-columns: minmax(0, 1fr) min(36vw, 560px); gap: clamp(30px, 6vw, 110px); padding: clamp(80px, 11vw, 170px) var(--gutter); }
+.jobs { padding: clamp(80px, 11vw, 170px) var(--gutter); }
+.svc[hidden] { display: none; }
 .jobs h2, .part-h { font-size: clamp(40px, 5.4vw, 84px); line-height: 1.12; letter-spacing: -.055em; margin-bottom: clamp(28px, 4vw, 60px); }
 .svc { display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: 18px; align-items: center; border-top: 1px solid var(--line); }
 .svc a { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 21px 0; }
@@ -74,7 +75,6 @@ button:hover > .plus, .plus:hover { border-color: var(--bone); }
 .jobs .btn { margin-top: 30px; }
 .pic { position: relative; overflow: hidden; border-radius: 10px; background: var(--coal); }
 .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.jobs .pic { position: sticky; top: 96px; align-self: start; height: min(calc(100vh - 120px), 740px); }
 
 /* A photo beside its words, nothing on top of it */
 .band, .cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 70px); align-items: end; }
@@ -331,8 +331,6 @@ body:is([data-layout=side], [data-layout=site]) header nav a:not(:hover) { backg
 	.cover .shotbox { order: -1; }
 	.cover .words { padding: 0 10px; }
 	.shotbox { height: min(52vh, 440px); }
-	.jobs { grid-template-columns: minmax(0, 1fr); }
-	.jobs .pic { display: none; }
 	.svc a { flex-direction: column; gap: 3px; padding: 17px 0; }
 	.svc strong { font-size: 25px; }
 	.svc a:hover strong { translate: none; }

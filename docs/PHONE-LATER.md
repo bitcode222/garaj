@@ -46,6 +46,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Rapoarte | Each age of the money owed opens those invoices | 28 Dec 2026 | `reports/reports-page.jsx` |
 | Menu | The whole logo with "Program" beside it: a green or red dot, today's hours, and a press to change them | 26 Dec 2026 | `shell/shop-hours.jsx` |
 | Setări | The full schedule: hours for each day of the week, special days, the legal holidays (the phone changes only the usual hours and the days; it obeys the rest) | 26 Dec 2026 | `settings/hours-sheet.jsx` |
+| Pagina publică | "Cum decurge o vizită" with a smaller title on the web (the phone keeps the large one) | 29 Dec 2026 | `public/service/home.css` |
 | Pagina publică | A way to its editor: neither Registru nor Setări on a phone leads there | before the freeze | `storefront/storefront-editor.jsx` |
 | Rapoarte | "Activitate" | before the freeze | `reports/reports-page.jsx` |
 

@@ -144,13 +144,20 @@ function town(view) {
 		</section>`;
 }
 
-/** The services in large type; the picture answers the one you point at (app.js). */
-function work({ services, prices }) {
+/**
+ * The services by name. Large (owner, 29 Dec 2026): the categories over the list, no photo, on the same paper as "Cum
+ * decurge o vizită", and the booking at the end. Small: the first ones only. app.js answers the categories.
+ */
+function work({ services, prices, offline }) {
 	const lead = featured(services);
+	const rows = [...lead, ...services.filter((service) => !lead.includes(service))];
+	const categories = [...new Set(services.map((service) => service.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
+	const chip = (category, label) => `<button type="button" data-kind="${esc(category)}" aria-pressed="${!category}">${esc(label)}</button>`;
 	return `<section class="jobs" id="servicii">
-			<div><h2>Ce facem</h2>${lead.map(serviceRow).join("") || '<p class="dim">Momentan nu sunt servicii disponibile pentru programări online.</p>'}
-			${services.length > lead.length ? `<a class="btn" href="#/preturi">Toate cele ${plural(services.length)}${prices ? " și prețuri" : ""}</a>` : ""}</div>
-			${lead[0] ? `<div class="pic" id="jobs-photo" data-photo="${photo(lead[0])}"><img src="${imagePath(photo(lead[0]))}" alt="" loading="lazy"></div>` : ""}
+			<h2>Ce facem</h2>
+			<div>${categories.length > 1 && services.length > lead.length ? `<div class="cats" role="group" aria-label="Categorie">${chip("", "Frecvente")}${categories.map((category) => chip(category, category)).join("")}</div>` : ""}
+			<div class="list" style="--rows:${lead.length}">${rows.map((service, i) => serviceRow(service, { lead: i < lead.length })).join("") || '<p class="dim">Momentan nu sunt servicii disponibile pentru programări online.</p>'}</div>
+			<div class="last">${services.length > lead.length ? `<a class="btn" href="#/preturi">Toate cele ${plural(services.length)}${prices ? " și prețuri" : ""}</a>` : ""}<a class="btn hot book" href="#/programare">${bookLabel(offline)}${CHEVRON}</a></div></div>
 		</section>`;
 }
 
@@ -179,9 +186,9 @@ function doors({ services }) {
 	return `<section class="doors" aria-label="Lucrări frecvente">${two.map((service) => `<a class="door" href="${serviceLink(service)}"><img src="${imagePath(photo(service))}" alt="" loading="lazy"><h3>${esc(service.name)}</h3><span><span>${esc(kindOf(service)?.lead ?? "")} ${capital(facts(service))}.</span><span class="box">${ARROW}</span></span></a>`).join("")}</section>`;
 }
 
-/** The whole page, in reading order. */
+/** The whole page, in reading order; a phone shows the services and the reviews before the visit (home.css). */
 export const homeHtml = (view) => `${town(view)}
+		${visitSheet(view)}
 		${work(view)}
 		${about(view)}
-		${visitSheet(view)}
 		${doors(view)}`;
