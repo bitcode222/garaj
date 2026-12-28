@@ -50,7 +50,7 @@
 .tip .acts { margin: 13px 20px 20px; } .tip .acts a { flex: 1; min-height: 48px; padding: 0 12px; font-size: 16px; }
 .tip .acts .way { border: 1px solid #ffffff66; } .tip .acts .way:hover { border-color: #fff; }
 .osm { position: absolute; z-index: 2; right: 8px; bottom: 6px; padding: 2px 7px; border-radius: 3px; background: #ffffffd9; font-size: 11px; color: #55524e; }
-.town .foot { position: static; padding: 26px 0 32px; } .town .foot > div:first-child { display: flex; align-items: center; gap: clamp(24px, 4vw, 64px); }
+.town .foot { position: static; padding: 26px 0 32px; } .town .foot p:not(.wide) { max-width: 52ch; text-wrap: pretty; } .town .foot > div:first-child { display: flex; align-items: center; gap: clamp(24px, 4vw, 64px); }
 .now a { display: inline-block; margin-top: 3px; text-decoration: underline; text-decoration-color: var(--ember); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @keyframes arrive { from { scale: 1.22; } } @keyframes drop { from { opacity: 0; translate: 0 -46px; } } @keyframes tip { from { opacity: 0; scale: .92; translate: 0 10px; } } @keyframes pulse { from { scale: .3; opacity: 1; } to { scale: 1.7; opacity: 0; } }
 
@@ -67,19 +67,21 @@ footer .links a:hover { color: #ff9361; } footer .end { min-height: 300px; }
 footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 
 @media (max-width: 820px) {
-	/* The title and the booking, then the shop on the map of its town, a little darker than the drawing */
+	/* The shop on the map of its town, a little darker than the drawing, then the title in one line and the booking */
 	.town { min-height: 0; display: flex; flex-direction: column; padding: 84px 8px 0; }
-	.chart { --py: calc(100% - 78px); order: 2; margin-top: 22px; padding: 10px 10px 174px; background: #f3efe7; }
+	.chart { --py: calc(100% - 34px); padding: 10px 10px 130px; background: #f3efe7; }
 	.chart .wide, .mini, .chart::after { display: none; } .chart > .plan, .chart > .pin, .tip .face { display: block; } .chart > .osm { display: inline; background: #ffffff8c; }
 	.chart > .plan::after { content: ""; position: absolute; inset: 0; background: #17181a24; }
-	.town h1 { align-self: start; margin: 14px 10px 0; font-size: clamp(52px, 17vw, 96px); color: var(--bone); }
+	.town h1 { order: 1; align-self: start; margin: 24px 10px 0; font-size: clamp(30px, 9.4vw, 52px); line-height: 1.05; letter-spacing: -.05em; color: var(--bone); } .town h1:not(.long) span { display: inline; }
 	.tip { position: relative; right: auto; bottom: auto; width: auto; max-width: 420px; margin: 0 auto; display: grid; grid-template-columns: 92px 1fr; transform-origin: 50% 100%; transition: opacity .2s, scale .28s cubic-bezier(.2, .9, .3, 1.15), visibility .28s; animation-delay: .85s; }
 	.tip::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 20px; height: 20px; margin-left: -10px; rotate: 45deg; border-radius: 3px; background: var(--asphalt); }
 	.pin[aria-expanded=false] + .tip { opacity: 0; scale: .9; visibility: hidden; }
 	.tip .face { position: absolute; width: 92px; height: 86px; object-fit: cover; border-radius: 10px 0 0 0; }
 	.tip .who { grid-column: 2; min-height: 86px; align-content: center; grid-template-columns: 1fr; padding: 8px 14px; gap: 1px; } .tip .who p:nth-of-type(n) { grid-area: auto; }
 	.tip h2 { font-size: 22px; } .stars, .soon, .tip .acts { grid-column: 1 / -1; margin-inline: 14px; } .tip .acts { margin-block: 10px 14px; } .stars { padding: 9px 0; gap: 8px; } .soon { padding-top: 10px; }
-	.town .foot { order: 1; padding: 18px 10px 0; } .town .foot > div:first-child { flex-direction: column; align-items: stretch; gap: 18px; width: 100%; } .town .now { display: none; }
+	.town .foot { order: 2; padding: 10px 10px 0; } .town .foot > div:first-child { flex-direction: column; align-items: stretch; gap: 18px; width: 100%; } .town .now { display: none; }
+	.town .foot p { max-width: 34em; font-size: 16px; line-height: 1.45; text-wrap: pretty; } .town .foot p.wide { font-size: 15px; }
+	body:has(#badge:not([hidden])) .town { padding-top: 102px; }
 	.band { margin: 0 8px; padding: 8px; } .band > div { padding: 34px 16px 26px; }
 	.sheet { margin-top: 8px; } .doors { margin-top: 8px; gap: 8px; }
 	footer { margin-top: 64px; padding-top: 48px; }
@@ -118,6 +120,6 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 .how li { padding-left: 14px; border-left: 2px solid var(--ember); }
 /* The shop's own title is a sentence, not two words */
 .town h1.long { max-width: 13em; margin-right: 440px; font-size: clamp(34px, 4vw, 60px); line-height: 1.08; letter-spacing: -.045em; } .town h1.long span { white-space: normal; }
-@media (max-width: 820px) { .town h1.long { margin-right: 10px; font-size: clamp(34px, 9vw, 52px); } }
+@media (max-width: 820px) { .town h1.long { margin-right: 10px; font-size: clamp(28px, 7.6vw, 44px); } }
 /* A narrow window: the title and the card stay apart */
 @media (min-width: 821px) and (max-width: 1000px) { .tip { width: 338px; } .stars { gap: 6px; font-size: 13.5px; } .stars em { padding: 0 5px; font-size: 11px; } .soon > span { font-size: 13.5px; } .town h1 { font-size: clamp(52px, 6.6vw, 66px); } .town h1.long { margin-right: 380px; font-size: 34px; } }
