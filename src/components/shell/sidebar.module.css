@@ -31,25 +31,6 @@
 	outline-offset: -2px;
 }
 
-/* The top bar's line runs on to the window's edge. The bar leaves with the page when it scrolls, and the line with it. */
-.lined::before {
-	content: "";
-	position: absolute;
-	inset: 47px 0 auto;
-	height: 1px;
-	background: var(--border);
-}
-@supports (animation-timeline: scroll()) {
-	.lined::before {
-		animation: leave linear both;
-		animation-timeline: scroll(root);
-		animation-range: 0 40px;
-	}
-}
-@keyframes leave {
-	to { opacity: 0; }
-}
-
 /* ── the shop: its whole logo and, beside it, "Program" over the opening hours (owner, 26 Dec 2026) ── */
 .shop {
 	display: flex;

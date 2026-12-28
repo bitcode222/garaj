@@ -23,8 +23,8 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
 **The sidebar is made of words** ("Cuvinte", the owner's pick of 23 Dec 2026 from https://claude.ai/artifact/781agneA4Jb4N5sWtpZgLc;
 `shell/sidebar.jsx`, its pages in `shell/nav.js`). It replaces the narrow list with an icon and an area colour per row.
 
-- **It lies on the page**, in the page's colour (Facturi's too), with no edge between them; the top bar's line runs on over
-  it (not on Azi, which begins with its sky). 256 px wide, in Manrope.
+- **It lies on the page**, in the page's colour (Facturi's too), with no edge between them; the top bar's line stops
+  where the page begins, clear of the logo. 256 px wide, in Manrope.
 - **What is opened all day is big** (25 px): Azi, Lucrări, Agendă, Clienți, Mașini, De contactat. The rest is small under it
   (15.5 px): Facturi, Rapoarte, Catalog, Pagina publică, Setări. No icons, group titles, sub-items or recent records.
 - **The open page is in full ink**, the others grey; an orange mark at the window's edge slides to the page you pick, at once.
@@ -33,7 +33,8 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
 - **On top, the shop** (owner, 26 Dec 2026): its whole logo, MOTORS under the mark (`shell/logo.jsx`), and beside it, on two rows,
   "Program" and today's hours (`shell/shop-hours.jsx`). The dot is green while the shop is open, red while it is closed. The logo
   opens the shop's menu (settings, demo data, theme) and follows the brand guide: plain orange on a light page, a white border on
-  a dark one. The browser's tab has the mark, white on orange (`src/app/icon.svg`).
+  a dark one. The browser's tab has the mark on orange (`src/app/icon.svg`);
+  the phone's home screen has it on asphalt (`docs/app-icon/icon.svg`, the source of every PNG icon, the iPhone app's too).
 - **"Program" opens a small panel**: today's date, the status, and the hours to change for today only, for this day of every week
   or for all of them. "Program complet" (`openSheet("hours")`, `features/settings/hours-sheet.jsx`, also from Setări → Program) has
   the week day by day, special days (a day off, a holiday, a shorter day), Romania's legal holidays in one press, and says which
