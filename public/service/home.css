@@ -131,7 +131,7 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 	.sheet h2 { font-size: clamp(40px, 4.4vw, 64px); }
 	/* No background, on the bar or on its buttons: words and borders are the opposite of what is under them (bar.js); "Programează" stays orange */
 	header::before { content: none; }
-	header nav a { border-width: 2px; padding: 0 15px; font-weight: 600; } header nav a.keep { font-weight: 700; }
+	header nav a { border-width: 1.5px; font-weight: 500; } header nav a.keep { font-weight: 600; }
 	header nav a:not(.keep), body:is([data-layout=side], [data-layout=site]) header nav a:not(.keep):not(:hover) { border-color: var(--asphalt); background: none; color: var(--asphalt); transition: background .2s, color .2s, border-color .2s; }
 	header nav a:not(.keep):hover { border-color: var(--asphalt); background: var(--asphalt); color: #fff; }
 	header nav a[data-over]:not(.keep), body:is([data-layout=side], [data-layout=site]) header nav a[data-over]:not(.keep):not(:hover) { border-color: #fff; color: #fff; }
