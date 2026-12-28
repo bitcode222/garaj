@@ -27,7 +27,7 @@ import styles from "./job-page.module.css";
 
 /**
  * What is to do to the car, on its colour, once the client accepted the deviz: cards to drag into order; "Strânge" tucks
- * them behind the one worked on (or the next one). Each has its own clock (start, pause, stop, which also ticks it off),
+ * them behind the one worked on (or the next one). Each has its own clock (start, then pause or done; paused: go on, done or stop),
  * how it ended (src/domain/operations.js) and a note; the pencil opens everything about it (operation-sheet.jsx).
  * `fixed`: the invoice is out, so what is billed stays as it is; `readOnly`: the job is closed.
  */
@@ -71,16 +71,21 @@ export function JobOperations({ order, onLines, flush, staff, vatPayer, readOnly
 		edit: (line) => setEditing(line.id),
 		write: (line, kind) => setPanel(line ? { id: line.id, kind } : null),
 		pause: () => run(() => stopWork(order.id)),
-		stop: (line) => {
-			if (!run(() => setLineState(order.id, line.id, "done"))) return;
-			toast.success(`Oprit și gata: ${line.description || "operație"}`, {
+		// Ends it, from its running or its paused clock: "done", or "incomplete" for Stop, which asks why. Undo puts it back as it was.
+		finish: (line, state) => {
+			const ran = line.id === running;
+			if (!run(() => setLineState(order.id, line.id, state))) return;
+			setPanel(state === "incomplete" ? { id: line.id, kind: "reason" } : null);
+			toast.success(`${state === "done" ? "Gata" : "Oprit, neterminat"}: ${line.description || "operație"}`, {
 				action: {
 					label: "Anulează",
-					onClick: () =>
+					onClick: () => {
+						setPanel(null);
 						run(() => {
 							setLineState(order.id, line.id, "todo");
-							startWork(order.id, { staffId: line.staffId ?? order.staffId ?? null, lineId: line.id });
-						}),
+							if (ran) startWork(order.id, { staffId: line.staffId ?? order.staffId ?? null, lineId: line.id });
+						});
+					},
 				},
 			});
 		},
