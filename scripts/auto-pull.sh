@@ -20,7 +20,7 @@ LOCK="${TMPDIR:-/tmp}/garaj-auto-pull.lock"
 
 log() { printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG"; }
 notify() {
-  command -v osascript >/dev/null 2>&1 && osascript -e "display notification \"$1\" with title \"Garaj\"" >/dev/null 2>&1 || true
+  command -v osascript >/dev/null 2>&1 && osascript -e "display notification \"$1\" with title \"NC Motors\"" >/dev/null 2>&1 || true
 }
 
 # Keep the log small.

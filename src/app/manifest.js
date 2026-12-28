@@ -2,8 +2,8 @@ export const dynamic = "force-static";
 
 export default function manifest() {
 	return {
-		name: "Garaj — service auto",
-		short_name: "Garaj",
+		name: "NC Motors — service auto",
+		short_name: "NC Motors",
 		description: "Programări, lucrări, facturi și clienți pentru service-ul auto.",
 		start_url: "/",
 		display: "standalone",

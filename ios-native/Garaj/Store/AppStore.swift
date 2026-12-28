@@ -52,7 +52,8 @@ final class AppStore {
         }
     }
 
-    private func apply(_ snapshot: Backup.Snapshot) {
+    private func apply(_ saved: Backup.Snapshot) {
+        let snapshot = ShopName.current(saved)
         var out: [Collection: [String: JSONValue]] = [:]
         for name in Collection.allCases {
             var byId: [String: JSONValue] = [:]

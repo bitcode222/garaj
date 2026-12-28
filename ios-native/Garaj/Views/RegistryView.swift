@@ -90,7 +90,7 @@ struct DataView: View {
             }
             Section {
                 ShareLink(item: BackupFile { try await MainActor.run { try store.exportBackup() } },
-                          preview: SharePreview("Backup Garaj", image: Image(systemName: "externaldrive"))) {
+                          preview: SharePreview("Backup NC Motors", image: Image(systemName: "externaldrive"))) {
                     Label("Exportă backup", systemImage: "square.and.arrow.up")
                 }
                 Button {
@@ -157,13 +157,13 @@ struct DataView: View {
     }
 }
 
-/// The backup as a file for the share sheet ("garaj-backup-2026-11-15.json").
+/// The backup as a file for the share sheet ("nc-motors-backup-2026-11-15.json").
 struct BackupFile: Transferable {
     let make: @Sendable () async throws -> Data
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .json) { file in
-            let url = URL.temporaryDirectory.appending(path: "garaj-backup-\(Dates.today()).json")
+            let url = URL.temporaryDirectory.appending(path: "nc-motors-backup-\(Dates.today()).json")
             try await file.make().write(to: url, options: .atomic)
             return SentTransferredFile(url)
         }

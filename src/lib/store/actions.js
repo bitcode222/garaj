@@ -1020,10 +1020,10 @@ export async function importBackup(text) {
 	try {
 		data = JSON.parse(text);
 	} catch {
-		throw new DomainError("backup", "Fișierul nu este un backup Garaj valid (JSON invalid).");
+		throw new DomainError("backup", "Fișierul nu este un backup NC Motors valid (JSON invalid).");
 	}
 	if (data?.app !== "garaj" || !data.collections || !data.meta?.settings) {
-		throw new DomainError("backup", "Fișierul nu este un backup Garaj.");
+		throw new DomainError("backup", "Fișierul nu este un backup NC Motors.");
 	}
 	for (const name of COLLECTIONS) {
 		const list = data.collections[name] ?? [];

@@ -15,7 +15,7 @@ export default function NotFound() {
 				action={
 					<div className="flex gap-2">
 						<Button asChild className="max-md:hidden">
-							<Link href="/search/">Caută în Garaj</Link>
+							<Link href="/search/">Caută în NC Motors</Link>
 						</Button>
 						<Button asChild className="md:border md:bg-card md:text-foreground md:hover:bg-accent">
 							<Link href="/">Înapoi la Azi</Link>

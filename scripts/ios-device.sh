@@ -48,8 +48,8 @@ if [ "${IOS_LAUNCH:-1}" = "0" ]; then
 fi
 echo "→ Launching"
 if xcrun devicectl device process launch --device "$DEVICE_ID" --terminate-existing "$BUNDLE_ID" >/dev/null 2>&1; then
-  echo "✓ Garaj is running on the iPhone"
+  echo "✓ NC Motors is running on the iPhone"
 else
-  echo "✓ Installed. Unlock the iPhone and open Garaj."
+  echo "✓ Installed. Unlock the iPhone and open NC Motors."
   echo "  First install with a free team: Settings → General → VPN & Device Management → trust the developer."
 fi

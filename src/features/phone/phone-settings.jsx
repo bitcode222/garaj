@@ -282,7 +282,7 @@ export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, 
 					</span>
 					<input ref={logoRef} type="file" accept="image/*" hidden onChange={onLogo} />
 				</li>
-				<TextRow label="Nume comercial" val={shop.name} onChange={(name) => setShop({ name })} placeholder="Garajul meu" />
+				<TextRow label="Nume comercial" val={shop.name} onChange={(name) => setShop({ name })} placeholder="NC Motors" />
 				<TextRow label="Denumire firmă" val={shop.legalName} onChange={(legalName) => setShop({ legalName })} placeholder="Service Exemplu SRL" />
 				<TextRow label="CUI" val={shop.cui} onChange={(cui) => setShop({ cui: cui.toUpperCase() })} autoCapitalize="characters" autoCorrect="off" warning={shop.cui && !isValidCUI(shop.cui) ? "Nu trece verificarea cifrei de control." : null} />
 				<TextRow label="Nr. Reg. Comerțului" val={shop.regCom} onChange={(regCom) => setShop({ regCom })} autoCapitalize="characters" autoCorrect="off" />
@@ -400,7 +400,7 @@ export function PhoneSettings({ draft, update, setShop, setInvoicing, setHours, 
 
 			<AdminGroup />
 
-			<Group footer={"Totul stă pe acest dispozitiv, fără cont. Fă un backup săptămânal.\n\nGaraj 0.1"}>
+			<Group footer={"Totul stă pe acest dispozitiv, fără cont. Fă un backup săptămânal.\n\nNC Motors 0.1"}>
 				<li>
 					<button type="button" onClick={() => setDataOpen(true)} className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:bg-foreground/[0.06]">
 						<span className="flex size-[30px] items-center justify-center rounded-lg text-white" style={{ background: IOS_AREA.setari }}>
