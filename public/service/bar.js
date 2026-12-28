@@ -1,4 +1,4 @@
-// The bar on the web has no background (owner, 29 Dec 2026), so the logo, the schedule and the buttons each take the
+// The bar on the web has no background (owner, 29 Dec 2026), so the logo, the schedule and every button take the
 // opposite of what passes under them: `data-over="dark"` while they stand on something dark (home.css draws both).
 // The phone keeps its glass and needs none of this.
 
@@ -59,18 +59,12 @@ function lightUnder(piece) {
 
 function paint() {
 	if (!wide.matches) return;
-	// The buttons turn together: a row in two colours looks broken.
-	const buttons = [...document.querySelectorAll("header nav a:not(.keep)")];
-	for (const group of [[document.querySelector("header .brand")], [document.querySelector("header .program")], buttons]) {
-		const shown = group.filter((piece) => piece.offsetWidth);
-		if (!shown.length) continue;
-		const light = shown.reduce((sum, piece) => sum + lightUnder(piece), 0) / shown.length;
-		// A little room between the two, so a grey photo does not make them blink.
-		const dark = light < (shown[0].dataset.over ? 128 : 112);
-		for (const piece of shown) {
-			if (dark) piece.dataset.over = "dark";
-			else delete piece.dataset.over;
-		}
+	// Each button on its own: they have no fill, so one over a dark photo must not wait for the others.
+	for (const piece of document.querySelectorAll("header .brand, header .program, header nav a:not(.keep)")) {
+		if (!piece.offsetWidth) continue;
+		// A little room between the two, so a grey photo does not make it blink.
+		if (lightUnder(piece) < (piece.dataset.over ? 128 : 112)) piece.dataset.over = "dark";
+		else delete piece.dataset.over;
 	}
 }
 
