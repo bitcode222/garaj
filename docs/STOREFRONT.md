@@ -46,7 +46,7 @@ One `index.html`, hash-routed by `public/service/app.js`. Light pages with large
 | --- | --- |
 | `#/`, `#servicii`, `#pasi` | Home: the shop on the map, the services, what customers say, how a visit goes |
 | `#/serviciu/<id>` | One service: price, duration, the first free hour, what the work includes, when a car needs it |
-| `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden) |
+| `#/preturi` | The whole catalog by category (called "Toate serviciile" when prices are hidden). On the web it looks like "Ce facem" on the home, with a search that also knows symptoms (`signs` in `catalog.js`) and "Nu știi ce are mașina?" at the end; the phone keeps the plain list. "Servicii" in the bar opens it |
 | `#/despre` | The shop's own "Despre noi" text and highlights |
 | `#/contact` | Phone, map link, opening hours, questions |
 | `#/programare`, `/ora`, `/telefon`, `/verifica`, `/trimisa` | Booking. A step opened too early sends to the one before it, so Back always works |
