@@ -55,6 +55,19 @@ export function kindOf(service) {
 	return KINDS.find((kind) => kind.match.test(label)) ?? null;
 }
 
+/**
+ * Whether a service answers what someone typed: null when not, else { sign } with the symptom that led to it ("" when its
+ * name, category or line did). Long words match without their ending: "scârțâie" finds "scârțâit".
+ */
+export function answers(service, text) {
+	const words = normalize(text).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2 || /\d/.test(word)).map((word) => (word.length > 5 ? word.slice(0, -2) : word));
+	const has = (line) => words.every((word) => normalize(line).includes(word));
+	const kind = kindOf(service);
+	if (has(`${service.name} ${service.category ?? ""} ${kind?.lead ?? ""}`)) return { sign: "" };
+	const sign = kind?.signs.find(has);
+	return sign ? { sign } : null;
+}
+
 export const photo = (service) => kindOf(service)?.photo ?? CATEGORY_PHOTOS[normalize(service.category || "")] ?? "scule";
 
 export function caption(service) {

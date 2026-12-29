@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { addDays, featured, hoursOn, openingText } from "../../public/service/catalog.js";
+import { addDays, answers, featured, hoursOn, openingText } from "../../public/service/catalog.js";
 import { DEMO_PROFILE } from "../../public/service/demo.js";
 import { homeHtml, homeView, titleLines, visitSheet } from "../../public/service/home.js";
 import { hoursRows, hoursText } from "../../public/service/parts.js";
@@ -179,4 +179,16 @@ describe("what search engines read", () => {
 		for (const [, path] of html.matchAll(/"\/service\/([^" ]+\.\w+)"/g)) assert.ok(existsSync(file(path)), path);
 		for (const path of ["images/share.jpg", ...homeHtml(homeView(DEMO_PROFILE, { preview: true })).matchAll(/"\/service\/([^" ]+\.\w+)"/g).map(([, name]) => name)]) assert.ok(existsSync(file(path)), path);
 	});
+});
+
+test("the services page finds a service by name or by what the car does", () => {
+	const find = (text) => DEMO_PROFILE.services.filter((service) => answers(service, text)).map(({ id }) => id);
+	assert.equal(find("").length, DEMO_PROFILE.services.length);
+	assert.deepEqual(find("ULEI"), ["demo-oil", "demo-shocks"]);
+	assert.ok(find("scârțâie").includes("demo-brakes"));
+	assert.ok(find("volanul vibreaza").includes("demo-tires"));
+	assert.deepEqual(find("elicopter"), []);
+	const brakes = DEMO_PROFILE.services.find(({ id }) => id === "demo-brakes");
+	assert.equal(answers(brakes, "frana").sign, "");
+	assert.equal(answers(brakes, "pedala").sign, "Pedala coboară mai mult ca de obicei");
 });

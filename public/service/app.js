@@ -2,7 +2,7 @@
 // over the Worker's API.
 
 import { paintBar } from "./bar.js";
-import { caption, DAY_NAMES, featured, hoursOn, kindOf, normalize, openingText, photo } from "./catalog.js";
+import { answers, caption, DAY_NAMES, featured, hoursOn, kindOf, normalize, openingText, photo } from "./catalog.js";
 import { CREDITS, LICENCES } from "./credits.js";
 import { bookLabel, homeHtml, homeView, questions } from "./home.js";
 import { addButton, addressText, callLink, capital, esc, facts, fmt, go, hoursRows, hoursText, imagePath, lei, longDay, mapsLink, MAX_SERVICES, MORE, phoneText, PLUS, plural, serviceLink, serviceRow, shortDay, shopToday, shot, span, svg, time, ZONE } from "./parts.js";
@@ -25,7 +25,7 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const main = $("#main");
 const emptyDraft = () => ({ serviceIds: [], start: null, end: null, day: null, vehicleId: null, complaint: "", key: null });
-const state = { preview: false, profile: null, me: null, draft: readDraft(), tab: "bookings", view: "", arg: "", sent: null, query: "", category: "" };
+const state = { preview: false, profile: null, me: null, draft: readDraft(), tab: "bookings", view: "", arg: "", sent: null, query: "", category: "", list: { query: "", kind: "" } };
 
 const carName = (car) => [car.make, car.model].filter(Boolean).join(" ") || "Mașină";
 
@@ -300,12 +300,68 @@ async function findFirstFree(service) {
 	box.hidden = false;
 }
 
+/**
+ * The whole catalog. On the web (owner, 29 Dec 2026) it follows "Ce facem" from the home: the same paper, the category
+ * beside its services, buttons for the categories; and a search that knows symptoms, a line about each service, and help
+ * for whoever does not know what the car has. The phone hides the new parts and keeps its plain list (style.css).
+ */
 function renderPrices() {
-	const { services } = state.profile;
+	const { services, shop } = state.profile;
 	const other = "Alte servicii";
-	const categories = [...new Set(services.map((service) => service.category || other))].sort((a, b) => (a === other) - (b === other) || a.localeCompare(b, "ro"));
+	const of = (service) => service.category || other;
+	const categories = [...new Set(services.map(of))].sort((a, b) => (a === other) - (b === other) || a.localeCompare(b, "ro"));
+	if (!categories.includes(state.list.kind)) state.list.kind = "";
+	const row = (service) => `<div class="pricerow" data-row="${esc(service.id)}"><a href="${serviceLink(service)}">${esc(service.name)}<small>${esc(kindOf(service)?.lead ?? "")}</small></a><span class="dim">${span(service.minutes)}</span><span>${service.priceFrom ? `de la ${lei(service.priceFrom)}` : ""}</span>${addButton(service)}</div>`;
+	const chip = (kind, label, count) => `<button type="button" data-of="${esc(kind)}" aria-pressed="${kind === state.list.kind}">${esc(label)} <i>${count}</i></button>`;
+	const check = services.find((service) => kindOf(service)?.id === "diagnoza");
 	main.innerHTML = `<div class="plain-top"><h1 tabindex="-1">${hasPrices() ? "Servicii și prețuri" : "Toate serviciile"}</h1><p class="dim" style="font-size:18px;max-width:46ch">${hasPrices() ? "Prețurile sunt orientative. Costul final depinde de mașină și de piesele necesare." : "Alege unul sau mai multe și vezi orele libere."}</p></div>
-		${categories.map((category) => `<h2 class="big">${esc(category)}</h2>${services.filter((service) => (service.category || other) === category).map((service) => `<div class="pricerow"><a href="${serviceLink(service)}">${esc(service.name)}</a><span class="dim">${span(service.minutes)}</span><span>${service.priceFrom ? `de la ${lei(service.priceFrom)}` : ""}</span>${addButton(service)}</div>`).join("")}`).join("") || '<p class="none" style="margin-top:40px">Momentan nu sunt servicii disponibile pentru programări online.</p>'}`;
+		${services.length ? `<div class="catalog">
+		<div class="tools"><label class="find" for="what">${svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>')}<input id="what" type="search" placeholder="Ce are mașina? Scârțâie, vibrează, ulei…" aria-label="Caută un serviciu sau o problemă" value="${esc(state.list.query)}"></label>
+		${categories.length > 1 ? `<div class="cats" role="group" aria-label="Categorie">${chip("", "Toate", services.length)}${categories.map((category) => chip(category, category, services.filter((service) => of(service) === category).length)).join("")}</div>` : ""}<p class="found" role="status"></p></div>
+		${categories.map((category) => `<section data-part="${esc(category)}"><h2 class="big">${esc(category)}</h2><div>${services.filter((service) => of(service) === category).map(row).join("")}</div></section>`).join("")}
+		<div class="nothing" hidden><p>Nu am găsit nimic potrivit. Spune-ne la telefon ce face mașina sau vezi toată lista.</p><div class="row"><button class="btn" type="button" id="everything">Toate serviciile</button>${shop.phone ? callLink(shop.phone) : ""}</div></div>
+		<div class="last"><a class="btn hot" href="#/programare">${bookLabel(homeNow().offline)}${svg('<path d="m9.5 6 6 6-6 6"/>')}</a></div></div>
+		${check || shop.phone ? `<section class="unsure"><div><h2>Nu știi ce are mașina?</h2><p>${check ? `Începe cu o diagnoză. ${esc(kindOf(check).lead)}` : "Sună-ne și povestește-ne ce face. Îți spunem de unde începem."}</p></div><div class="row">${check ? `<button class="btn hot" type="button" data-pick="${esc(check.id)}" data-label="Adaugă diagnoza">Adaugă diagnoza</button><span>${facts(check)}</span>` : ""}${shop.phone ? callLink(shop.phone) : ""}</div></section>` : ""}` : '<p class="none" style="margin-top:40px">Momentan nu sunt servicii disponibile pentru programări online.</p>'}`;
+	if (!services.length) return;
+	$("#what").addEventListener("input", ({ target }) => {
+		state.list.query = target.value;
+		filterPrices();
+	});
+	for (const button of $$("[data-of]")) button.addEventListener("click", () => {
+		state.list.kind = button.dataset.of;
+		filterPrices();
+	});
+	$("#everything").addEventListener("click", () => {
+		state.list = { query: "", kind: "" };
+		$("#what").value = "";
+		filterPrices();
+		$("#what").focus();
+	});
+	filterPrices();
+}
+
+/** Leaves the services that match the search and the category, each with the symptom that led to it. */
+function filterPrices() {
+	const { query, kind } = state.list;
+	let count = 0;
+	for (const button of $$("[data-of]")) button.setAttribute("aria-pressed", String(button.dataset.of === kind));
+	for (const part of $$("[data-part]")) {
+		let some = false;
+		for (const row of part.querySelectorAll("[data-row]")) {
+			const service = serviceById(row.dataset.row);
+			const hit = !kind || part.dataset.part === kind ? answers(service, query) : null;
+			row.hidden = !hit;
+			if (!hit) continue;
+			some = true;
+			count++;
+			const line = row.querySelector("small");
+			line.textContent = hit.sign || (kindOf(service)?.lead ?? "");
+			line.classList.toggle("sign", Boolean(hit.sign));
+		}
+		part.hidden = !some;
+	}
+	$(".nothing").hidden = count > 0;
+	$(".found").textContent = query.trim() && count ? `${plural(count)} pentru „${query.trim()}”` : "";
 }
 
 function renderAbout() {
