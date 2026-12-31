@@ -1273,7 +1273,7 @@ async function checkSidebar(page, url) {
 			expect(there === now.numbers[word], `${word}: the sidebar says ${now.numbers[word]}, its page ${there}`);
 		}
 	});
-	await fresh("the whole logo, plain on a light page, with a white border on a dark one; Program beside it", "", async () => {
+	await fresh("the whole logo, without a border on a light page and on a dark one; Program beside it", "", async () => {
 		const read = (theme) =>
 			page.eval(`(() => {
 				document.documentElement.classList.toggle("dark", ${theme === "dark"});
@@ -1287,7 +1287,7 @@ async function checkSidebar(page, url) {
 		expect(light.border === "none" && light.width === 56 && Math.abs(light.left - light.first) < 1, `on a light page, in line with the words under it: ${JSON.stringify(light)}`);
 		expect(light.over <= 0 && light.words === "Program\n08:00–18:00" && light.dot === "rgb(22, 163, 74)", `the hours beside it, green at 11:20: ${JSON.stringify(light)}`);
 		const dark = await read("dark");
-		expect(dark.border === "rgb(255, 255, 255)", `on a dark page its border is ${dark.border}`);
+		expect(dark.border === "none", `on a dark page its border is ${dark.border}`);
 		const tab = await page.eval(`(async () => { const link = document.querySelector('link[rel="icon"]'); return link && (await (await fetch(link.href)).text()).slice(0, 4); })()`);
 		expect(tab === "<svg", `the icon of the browser's tab: ${tab}`);
 	});

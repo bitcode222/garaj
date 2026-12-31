@@ -44,6 +44,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 | Lists | Back brings back the search, the filter and the car's section that were left | 28 Dec 2026 | `src/lib/workspace-state.js` |
 | De contactat | A link to the invoice, the job or the booking behind a reminder | 28 Dec 2026 | `reminders/reminders-page.jsx` |
 | Rapoarte | Each age of the money owed opens those invoices | 28 Dec 2026 | `reports/reports-page.jsx` |
+| Home screen | The icon with the logo of 31 Dec 2026 (the N's end squarer, a lower bridge, peach on orange); the phone's icon keeps the one of 25 Dec | 31 Dec 2026 | `docs/app-icon/icon.svg` |
 | Menu | The whole logo with "Program" beside it: a green or red dot, today's hours, and a press to change them | 26 Dec 2026 | `shell/shop-hours.jsx` |
 | Setări | The full schedule: hours for each day of the week, special days, the legal holidays (the phone changes only the usual hours and the days; it obeys the rest) | 26 Dec 2026 | `settings/hours-sheet.jsx` |
 | Pagina publică | "Cum decurge o vizită" with a smaller title on the web (the phone keeps the large one) | 29 Dec 2026 | `public/service/home.css` |

@@ -32,8 +32,8 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
   A lock stands by the pages that ask for the PIN.
 - **On top, the shop** (owner, 26 Dec 2026): its whole logo, MOTORS under the mark (`shell/logo.jsx`), and beside it, on two rows,
   "Program" and today's hours (`shell/shop-hours.jsx`). The dot is green while the shop is open, red while it is closed. The logo
-  opens the shop's menu (settings, demo data, theme) and follows the brand guide: plain orange on a light page, a white border on
-  a dark one. The browser's tab has the mark on orange (`src/app/icon.svg`);
+  opens the shop's menu (settings, demo data, theme) and follows the brand guide: orange on a light page and on a dark one, never with a
+  border (owner, 31 Dec 2026). The browser's tab has the mark in peach on orange (`src/app/icon.svg`);
   the phone's home screen has it in light orange on orange, no border (owner, 28 Dec 2026; `docs/app-icon/icon.svg`, the source of every PNG icon, the iPhone app's too).
 - **"Program" opens a small panel**: today's date, the status, and the hours to change for today only, for this day of every week
   or for all of them. "Program complet" (`openSheet("hours")`, `features/settings/hours-sheet.jsx`, also from Setări → Program) has

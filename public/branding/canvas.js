@@ -2,7 +2,7 @@
 
 import { hex, PHOTOS } from "./brand.js";
 import { loadPhoto, newCanvas, save, toBlob } from "./files.js";
-import { EDGE, VARIANTS } from "./logo.js";
+import { LIGHT, VARIANTS } from "./logo.js";
 import { cut, DEPTH, dice, nut } from "./shapes.js";
 import { $, $$, between, draggable, fileButton, icon, onDo, onLogo, onSeg, seg, slider, state, toast } from "./ui.js";
 
@@ -55,31 +55,23 @@ function fit(ctx, text, room, tall, most, style) {
 export function paintLogo(ctx, form, variant, x, y, width) {
 	const { d, box } = state.logo;
 	const v = VARIANTS[variant];
-	const e = v.edge ? EDGE : 0;
 	const word = form === "stacked" ? box.below : form === "horizontal" ? box.right : null;
-	const left = Math.min(box.mark.x - e, form === "stacked" ? word.x : Infinity);
-	const right = Math.max(box.mark.x + box.mark.w + e, word ? word.x + word.w + (form === "horizontal" ? e : 0) : -Infinity);
-	const bottom = Math.max(box.mark.y + box.mark.h + e, form === "stacked" ? word.y + word.h + e : -Infinity);
+	const left = Math.min(box.mark.x, form === "stacked" ? word.x : Infinity);
+	const right = Math.max(box.mark.x + box.mark.w, word ? word.x + word.w : -Infinity);
+	const bottom = Math.max(box.mark.y + box.mark.h, form === "stacked" ? word.y + word.h : -Infinity);
 	const scale = width / (right - left);
 	ctx.save();
 	ctx.translate(x, y);
 	ctx.scale(scale, scale);
-	ctx.translate(-left, e - box.mark.y);
-	const mark = new Path2D(d.mark);
-	if (e) {
-		Object.assign(ctx, { strokeStyle: v.edge, lineWidth: 2 * e, lineJoin: "round" });
-		ctx.stroke(mark);
-	}
+	ctx.translate(-left, -box.mark.y);
 	ctx.fillStyle = v.ink;
-	ctx.fill(mark);
+	ctx.fill(new Path2D(d.mark));
 	if (word) {
 		ctx.fillStyle = v.word;
-		if (form === "stacked") ctx.translate(0, e);
-		else ctx.translate(e, 0);
 		ctx.fill(new Path2D(form === "stacked" ? d.below : d.right));
 	}
 	ctx.restore();
-	return (bottom - box.mark.y + e) * scale;
+	return (bottom - box.mark.y) * scale;
 }
 /** A photo that covers a box, moved by `pan` (−1 to 1 each way) and enlarged by `zoom`. */
 function cover(ctx, image, x, y, w, h, pan = [0, 0], zoom = 1) {
@@ -140,13 +132,8 @@ async function drawPoster(canvas, now) {
 		ctx.translate(-W * 0.07, artTop + W * 0.02);
 		ctx.scale(scale, scale);
 		ctx.translate(-box.mark.x, -box.mark.y);
-		const mark = new Path2D(d.mark);
-		if (now.ground !== "paper") {
-			Object.assign(ctx, { strokeStyle: "#FFFFFF", lineWidth: 3.2, lineJoin: "round" });
-			ctx.stroke(mark);
-		}
-		ctx.fillStyle = hex.orange;
-		ctx.fill(mark);
+		ctx.fillStyle = now.ground === "orange" ? LIGHT : hex.orange;
+		ctx.fill(new Path2D(d.mark));
 		ctx.restore();
 	}
 	if (now.art === "photo") {

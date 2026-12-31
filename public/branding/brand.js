@@ -21,11 +21,12 @@ const SLANTED = {
 	wGap: 5.5, track: -4,
 };
 const TILTED_N = { ...SLANTED, slant: 0, nTilt: 8.5 }; // upright, only the first stroke of the N leans
-// The same with the last stroke of the N shorter and round, a longer bridge and a closer opening.
-const START = { ...TILTED_N, nEnd: 50, nDrop: 12, gap: 9, hOpen: 40, hBack: 37.5, hRound: 81 };
-export const LOGOS = { actual: START }; // the owner's choice of 25 Dec 2026; the photos still show the one before it
+// The same with the last stroke of the N shorter and round, a longer bridge and a closer opening: the choice of 25 Dec 2026.
+const ROUNDED = { ...TILTED_N, nEnd: 50, nDrop: 12, gap: 9, hOpen: 40, hBack: 37.5, hRound: 81 };
+const START = { ...ROUNDED, nEnd: 10, linkH: 28.5, track: 28 }; // the N's end squarer, a lower bridge, MOTORS spaced wider
+export const LOGOS = { actual: START }; // the owner's choice of 31 Dec 2026; the photos still show the one of 24 Dec
 /** What the studio's settings are the differences from, by the version in the copied text. */
-const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...TILTED_N, nTilt: 7 }, 5: TILTED_N, 6: START };
+const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...TILTED_N, nTilt: 7 }, 5: TILTED_N, 6: ROUNDED, 7: START };
 
 /** The settings in a text copied from the studio, or null when it has none. */
 export function readSettings(text) {

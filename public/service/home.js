@@ -99,7 +99,7 @@ const PIN = [1720, 800];
 const PLACES = [["Piața Mare", -321, 215, "sq"], ["Piața Mică", -372, 95, "sq"], ["Gara Sibiu", 318, -78, "sq"], ["Orașul de Jos", -235, -28, "area"], ["Cibin", -735, -205, "river"], ["Cibin", 150, -585, "river"], ["Orașul de Sus", -470, 330, "area"]];
 const PLAN = `<div class="plan" aria-hidden="true"><img src="/service/images/harta-sibiu.svg" alt="" width="2700" height="1230">${PLACES.map(([name, x, y, kind]) => `<span class="${kind}" style="left:${PIN[0] + x}px;top:${PIN[1] + y}px">${name}</span>`).join("")}</div>`;
 const OSM = '<a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>';
-const MARK = '<span><img alt="" src="/service/brand/mark-border.svg"></span>';
+const MARK = '<span><img alt="" src="/service/brand/mark.svg"></span>';
 
 const decimal = (number) => number.toLocaleString("ro-RO");
 const five = (rating) => `<span class="five" style="--rate:${rating}" role="img" aria-label="${decimal(rating)} din 5 stele"></span>`;

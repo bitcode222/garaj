@@ -3,7 +3,7 @@
 
 import { COLORS, contrast, hex, ICONS, iconSvg, PHOTOS, readSettings, rgbOf, VOICE } from "./brand.js";
 import { photoToJpg, save, svgToPng } from "./files.js";
-import { EDGE, FORMS, logoFile, logoSvg, VARIANTS } from "./logo.js";
+import { FORMS, logoFile, logoSvg, VARIANTS } from "./logo.js";
 import { cut, paletteNuts, nut, PATTERN_COLORS, patternSvg, PATTERNS, ring } from "./shapes.js";
 import { $, $$, between, copy, draggable, esc, fileButton, icon, inside, nutIcon, onDo, onLogo, onSeg, seg, setSeg, slider, state, toast, useLogo } from "./ui.js";
 
@@ -70,7 +70,7 @@ export const WIDGETS = {
 		let form = "stacked";
 		let variant = "black";
 		const NOTE = {
-			actual: "Ales pe 25 decembrie 2026. În poze apare încă cel dinainte.",
+			actual: "Ales pe 31 decembrie 2026. În poze apare încă unul mai vechi.",
 			studio: "Adus din NC logo studio. Tot ghidul e redesenat cu el, în afară de poze.",
 		};
 		el.innerHTML = `<div class="which">${seg("pick", "Care logo", [["actual", "Actual"], ["studio", "Din studio…"]], state.pick)}<p></p></div>
@@ -119,7 +119,7 @@ export const WIDGETS = {
 			["n", "N", "Urcă, coboară și urcă iar, dintr-o singură mișcare."],
 			["link", "Puntea", "Leagă literele. E mânerul cheii."],
 			["c", "Cheia", "C-ul e capul unei chei. Prinde piulița, iar de aici vine forma brandului."],
-			["edge", "Marginea albă", "O punem pe negru și pe portocaliu. Pe hârtie, nu."],
+			["colour", "Culoarea", "Portocaliu pe alb și pe negru, piersică pe portocaliu. Niciodată cu margine."],
 			["slant", "Înclinarea", "N-ul împinge din primul picior, ca la pornire. Restul stă drept."],
 		];
 		let on = "n";
@@ -129,7 +129,7 @@ export const WIDGETS = {
 			const lean = `matrix(1 0 ${-k} 1 0 0)`;
 			// A logo from the studio may lean as a whole; the shop's own leans only in the N's first stroke.
 			const lit = on === "slant" ? !slant && parts.leg : parts[on];
-			const [quiet, ink] = ["#393C40", (on === "slant" && slant) || on === "edge" ? hex.orange : "#393C40"];
+			const [quiet, ink] = ["#393C40", (on === "slant" && slant) || on === "colour" ? hex.orange : "#393C40"];
 			const x0 = box.mark.x;
 			const degrees = (value, x, y, end) => `<text x="${x}" y="${y}" fill="#fff" font-family="IBM Plex Mono" font-size="8" text-anchor="${end}">${String(value).replace(".", ",")}°</text>`;
 			const edgeAt = (y) => m.at.leg(y)[0];
@@ -138,8 +138,7 @@ export const WIDGETS = {
 				: `<g fill="none" stroke="#fff" stroke-width=".8"><path stroke-dasharray="3 2.4" d="M${edgeAt(100)} 112V-14"/><path d="M${edgeAt(112)} 112L${edgeAt(-14)} -14"/></g>${degrees(tilt, Math.max(edgeAt(100), edgeAt(-14)) + 4, -6, "start")}`;
 			$(".stage", el).innerHTML = `<svg viewBox="${x0 - 14} -18 ${box.mark.w + 28} 146" role="img" aria-label="${PARTS.find(([id]) => id === on)[1]}">
 				<defs>${lit ? `<clipPath id="means-part"><path transform="${lean}" d="${lit}"/></clipPath>` : ""}</defs>
-				${on === "edge" ? `<path fill="#fff" stroke="#fff" stroke-width="${EDGE * 2}" stroke-linejoin="round" d="${d.mark}"/>` : ""}
-				<path fill="${ink === quiet ? quiet : on === "edge" ? "#26282B" : ink}" d="${d.mark}"/>
+				<path fill="${ink}" d="${d.mark}"/>
 				${lit ? `<g clip-path="url(#means-part)"><path fill="${hex.orange}" d="${d.mark}"/></g>` : ""}
 				${on === "c" ? `<g transform="${lean}"><path fill="${hex.steel}" fill-rule="evenodd" d="${ring(held.x, held.y, held.r, held.turn)}"/></g>` : ""}
 				${on === "slant" ? guide : ""}</svg>`;
@@ -228,8 +227,8 @@ export const WIDGETS = {
 			["Nu-l roti.", "Stă drept, pe linia lui.", "stacked", "paper"],
 			["Nu-i schimba culorile.", "Portocaliu și asfalt.", "stacked", "paper"],
 			["Fără umbre și efecte.", "Plat, curat.", "stacked", "paper"],
-			["Nu pe un fundal care îl înghite.", "Pe negru, cu margine albă.", "stacked", "black"],
-			["Fără contur desenat.", "Pe hârtie stă fără margine.", "stacked", "paper"],
+			["Nu pe un fundal care îl înghite.", "Pe negru rămâne portocaliu.", "stacked", "black"],
+			["Fără contur desenat.", "Stă mereu fără margine.", "stacked", "paper"],
 			["Nu lipi text de el.", "Lasă un X liber în jur.", "stacked", "paper"],
 			["Nu direct pe o poză încărcată.", "Pune-l pe un fundal plin.", "stacked", "black"],
 		];
