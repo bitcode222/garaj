@@ -174,6 +174,7 @@ export function JobPage({ order }) {
 			<header className={cn(styles.head, "-mx-4 -mt-4 px-4 md:-mx-6 md:-mt-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8")} style={{ "--cover": makeCover(vehicle?.make), "--on-cover": makeInk(vehicle?.make) }}>
 				<div className={styles.width}>
 					<div className={cn(styles.grid, styles.top)}>
+						{vehicle && <MakeTile make={vehicle.make} size={72} solid className={styles.logo} />}
 						{/* The trail's last step is the job's number. */}
 						<div className={cn(styles.trail, "flex items-center text-[13px]")}>
 							<Breadcrumbs items={workOrderTrail(order)} onColor className="shrink-0" />
@@ -396,7 +397,6 @@ function CarLink({ vehicle, order }) {
 	const facts = [vehicle.year, vehicle.engine, order.mileage != null && fmtKm(order.mileage), order.fuelLevel != null && `combustibil ${FUEL_LEVELS[order.fuelLevel]}`];
 	return (
 		<Link href={`/vehicles/detail/?id=${vehicle.id}`} className={styles.car}>
-			<MakeTile make={vehicle.make} size={52} solid />
 			<span className="min-w-0">
 				<span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 					<span className={styles.carName}>{vehicleName(vehicle) || "Mașină"}</span>
