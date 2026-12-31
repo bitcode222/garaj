@@ -140,7 +140,7 @@ footer:not([hidden]) + .legal summary { text-decoration-color: #ffffff55; }
 	body[data-layout=side] header nav a:is(:not(.keep), [data-over]:not(.keep)):not(:hover) { border-color: var(--asphalt); background: #ffffffe6; color: var(--asphalt); }
 	.program { transition: color .2s; } .program[data-over] { color: #fff; }
 	.brand { position: relative; } .brand::before, .brand::after { transition: opacity .2s; }
-	.brand::after { content: ""; position: absolute; left: -1.3px; top: 50%; width: 66.7px; height: 45px; margin-top: -22.5px; background: url("/service/brand/logo-dark.svg") center / contain no-repeat; opacity: 0; }
+	.brand::after { content: ""; position: absolute; left: 0; top: 50%; width: 64px; height: 43px; margin-top: -21.5px; background: url("/service/brand/logo-dark.svg") left / contain no-repeat; opacity: 0; }
 	.brand[data-over]::before { opacity: 0; } .brand[data-over]::after { opacity: 1; }
 	header nav a.keep, body:is([data-layout=side], [data-layout=site]) header nav a.keep:not(:hover) { border-color: var(--ember); background: var(--ember); color: #fff; }
 	header nav a.keep:hover { border-color: #e64b00; background: #e64b00; color: #fff; }

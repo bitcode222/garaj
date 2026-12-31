@@ -205,7 +205,7 @@ addEventListener("keydown", (event) => {
 	onLogo((logo) => {
 		const { nut, k } = logo;
 		const mark = logoSvg(logo, "mark", "black", { attrs: 'role="img" aria-label="Semnul NC Motors"' }).src;
-		spot.innerHTML = mark.replace("</svg>", `<g class="turning" transform="matrix(1 0 ${-k} 1 0 0) translate(${nut.x} ${nut.y})"><circle r="${nut.snug * 1.4}" fill="#0000"/><g><path fill="#C2C5C9" fill-rule="evenodd" d="${ring(0, 0, nut.snug, nut.turn)}"/></g></g></svg>`);
+		spot.innerHTML = mark.replace("</svg>", `<g class="turning" transform="matrix(1 0 ${-k} 1 0 0) translate(${nut.x} ${nut.y})"><circle r="${nut.r * 1.4}" fill="#0000"/><g><path fill="#C2C5C9" fill-rule="evenodd" d="${ring(0, 0, nut.r, nut.turn)}"/></g></g></svg>`);
 		turns = 0;
 	});
 	const tighten = () => {
@@ -255,13 +255,12 @@ big.addEventListener("keydown", ({ key }) => {
 
 // ── the kit ────────────────────────────────────────────────────────────────
 const ascii = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W+/g, "-");
-// The one for black is also the one for orange: it goes in once.
-const logoFiles = () => Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).filter((variant) => variant !== "orange").map((variant) => logoFile(state.logo, form, variant)));
+const logoFiles = () => Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(state.logo, form, variant)));
 const patternFiles = () => Object.keys(PATTERNS).flatMap((kind) => Object.keys(PATTERN_COLORS).map((colors) => [`Model-${ascii(PATTERNS[kind].name)}-${ascii(PATTERN_COLORS[colors].name)}`, patternSvg(kind, colors, 0.3, 5)]));
 const FONTS = ["Manrope.ttf", "IBMPlexMono-Medium.ttf", "Manrope.woff2", "IBMPlexMono-Medium.woff2", "Manrope-OFL.txt", "IBMPlexMono-OFL.txt"];
 // Each pack: its name, what is in it, how many files, and how they are made.
 const PACKS = {
-	logo: ["Logo", "Simbol, cu nume și orizontal, în patru culori. SVG și PNG de 3000 px.", 24, async () => {
+	logo: ["Logo", "Simbol, cu nume și orizontal, în cinci variante de culoare. SVG și PNG de 3000 px.", 30, async () => {
 		const files = [];
 		for (const file of logoFiles()) files.push([`Logo/SVG/${file.name}.svg`, file.src], [`Logo/PNG/${file.name}.png`, await svgToPng(file)]);
 		return files;
@@ -280,7 +279,8 @@ const readme = (picked) => `NC MOTORS, KIT DE BRAND ${VERSION}
 ${picked.map((id) => `${PACKS[id][0]}: ${PACKS[id][1]}`).join("\n")}
 
 Ce logo iau?
-  White-Border  pe negru și pe portocaliu: portocaliu cu margine albă
+  On-Black      pe negru: portocaliu, cu MOTORS alb
+  On-Orange     pe portocaliu: piersică, cu MOTORS alb
   Orange        pe hârtie și pe fundaluri deschise
   White         o singură culoare, pe poze și fundaluri închise
   Asphalt       o singură culoare, pe deschis: ștampilă, gravură

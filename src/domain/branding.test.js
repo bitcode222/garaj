@@ -63,8 +63,9 @@ describe("the brand's colours", () => {
 
 describe("the logo", () => {
 	test("settings copied from the studio, by its versions", () => {
-		assert.deepEqual(readSettings("NC logo settings (v6): {}"), LOGOS.actual);
-		assert.deepEqual(readSettings('NC logo settings (v5): {"nEnd":50,"nDrop":12,"gap":9,"hOpen":40,"hBack":37.5,"hRound":81}'), LOGOS.actual);
+		assert.deepEqual(readSettings("NC logo settings (v7): {}"), LOGOS.actual);
+		assert.deepEqual(readSettings('NC logo settings (v6): {"nEnd":10,"linkH":28.5,"font":"Montserrat","track":28,"bg":"#FFFFFF"}'), LOGOS.actual);
+		assert.deepEqual(readSettings('NC logo settings (v5): {"nEnd":50,"nDrop":12,"gap":9,"hOpen":40,"hBack":37.5,"hRound":81}'), readSettings("NC logo settings (v6): {}"));
 		assert.deepEqual([8.5, 0, 3], ["nTilt", "nDrop", "gap"].map((key) => readSettings("NC logo settings (v5): {}")[key]));
 		assert.equal(readSettings('NC logo settings (v5): {"nRound":true}').nRound, true);
 		assert.equal(readSettings("NC logo settings (v4): {}").nTilt, 7);
@@ -80,18 +81,23 @@ describe("the logo", () => {
 		for (const settings of [...Object.values(LOGOS), FIRST]) {
 			const logo = drawLogo(settings);
 			const files = Object.keys(FORMS).flatMap((form) => Object.keys(VARIANTS).map((variant) => logoFile(logo, form, variant)));
-			assert.equal(new Set(files.map(({ name }) => name)).size, 12); // the one for black is also the one for orange
+			assert.equal(new Set(files.map(({ name }) => name)).size, 15);
 			for (const { name, src, w, h } of files) {
 				assert.ok(w > h && h > 90, name);
 				assert.doesNotMatch(src, /NaN|undefined|Infinity/, name);
+				assert.doesNotMatch(src, /stroke/, `${name}: the logo never has a border`);
 			}
 		}
 	});
 
-	test("the app has the same one, in its sidebar and in the browser's tab", async () => {
+	test("the app and the public page have the same one", async () => {
 		const { d } = (await drawing()).drawLogo(LOGOS.actual);
 		for (const place of ["components/shell/logo.jsx", "app/icon.svg"]) {
 			assert.ok(readFileSync(new URL(`../${place}`, import.meta.url), "utf8").includes(d.mark), `src/${place} has another logo`);
+		}
+		for (const name of ["icon", "logo", "logo-dark", "mark"]) {
+			const svg = readFileSync(new URL(`../../public/service/brand/${name}.svg`, import.meta.url), "utf8");
+			assert.ok(svg.includes(d.mark) && !svg.includes("stroke"), `public/service/brand/${name}.svg has another logo, or a border`);
 		}
 		assert.ok(readFileSync(new URL("../components/shell/logo.jsx", import.meta.url), "utf8").includes(d.below), "MOTORS under the sidebar's mark is another one");
 	});

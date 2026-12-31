@@ -2,7 +2,6 @@
 // rises. Every step is a Web Animation on one clock, so that it can be played, slowed down or dragged by hand.
 
 import { hex } from "./brand.js";
-import { EDGE } from "./logo.js";
 import { ring } from "./shapes.js";
 import { $, $$, calm, fileButton, onDo, onLogo, slider } from "./ui.js";
 
@@ -21,9 +20,8 @@ export function motion(el) {
 		const { m, k, d, box, nut } = logo;
 		const { at, Nw } = m;
 		const w = m.w;
-		const e = EDGE;
-		const [left, right] = [Math.min(box.mark.x, box.below.x) - e, Math.max(box.mark.x + box.mark.w, box.below.x + box.below.w) + e];
-		svg.setAttribute("viewBox", `${left} ${-e - 2} ${right - left} ${box.below.y + box.below.h + 2 * e + 6}`);
+		const [left, right] = [Math.min(box.mark.x, box.below.x), Math.max(box.mark.x + box.mark.w, box.below.x + box.below.w)];
+		svg.setAttribute("viewBox", `${left} -2 ${right - left} ${box.below.y + box.below.h + 4}`);
 		const lean = `matrix(1 0 ${-k} 1 0 0)`;
 		// Thick lines that grow over the letters and uncover them: up the first stem of the N, along its tilt, down between
 		// the two, up the second; across the bridge; then two half turns around the middle of the C, from its back to its tips.
@@ -44,10 +42,9 @@ export function motion(el) {
 					<g clip-path="url(#motion-c)">${line("c", half(1), 2 * r)}${line("c", half(0), 2 * r)}</g>
 				</g></mask>
 			</defs>
-			<path data-step="edge" fill="#fff" stroke="#fff" stroke-width="${2 * e}" stroke-linejoin="round" d="${d.mark}" opacity="0"/>
 			<g mask="url(#motion-mask)"><path fill="${hex.orange}" d="${d.mark}"/></g>
-			<g transform="${lean}"><g transform="translate(${nut.x} ${nut.y})"><g data-step="nut" opacity="0"><path data-step="turn" fill="${hex.steel}" fill-rule="evenodd" d="${ring(0, 0, nut.snug, nut.turn)}"/></g></g></g>
-			<g transform="translate(0 ${e})">${d.letters.map((letter) => `<path data-step="name" fill="#fff" opacity="0" d="${letter}"/>`).join("")}</g>`;
+			<g transform="${lean}"><g transform="translate(${nut.x} ${nut.y})"><g data-step="nut" opacity="0"><path data-step="turn" fill="${hex.steel}" fill-rule="evenodd" d="${ring(0, 0, nut.r, nut.turn)}"/></g></g></g>
+			<g>${d.letters.map((letter) => `<path data-step="name" fill="#fff" opacity="0" d="${letter}"/>`).join("")}</g>`;
 		const step = (name, frames, from, to, easing, delay = 0) =>
 			$$(`[data-step="${name}"]`, svg).map((part, i) => part.animate(frames, { delay: from + i * delay, duration: to - from, easing, fill: "both" }));
 		steps = [
@@ -58,7 +55,6 @@ export function motion(el) {
 			...step("c", { strokeDashoffset: [1, 0] }, 900, 1340, "cubic-bezier(.3, .3, .1, 1)"),
 			...step("nut", { opacity: [0, 1, 1], translate: ["46px 0", "20px 0", "0 0"] }, 1180, 1480, "cubic-bezier(.3, 0, .2, 1)"),
 			...step("turn", { rotate: ["-120deg", "0deg"] }, 1420, 2150, SPRING),
-			...step("edge", { opacity: [0, 1] }, 1560, 2000, "ease-out"),
 			...step("name", { opacity: [0, 1], translate: ["0 14px", "0 0"] }, 1500, 1900, "cubic-bezier(.2, .8, .2, 1)", 55),
 		];
 		for (const one of steps) one.pause();
