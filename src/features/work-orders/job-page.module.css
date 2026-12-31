@@ -1,7 +1,7 @@
 /* One job's page (job-page.jsx), from the tablet up. */
 .width { width: 100%; max-width: var(--column, 65rem); margin-inline: auto; container: job / inline-size; }
-/* The same two columns in the car's colour and under it, from 60rem: the job, and a narrow one (the state and the log;
-   the client and the total). */
+/* The same three columns in the car's colour and under it, from 60rem: the make's logo, alone in its own; the job; and a
+   narrow one (the state and the log; the client and the total). */
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; }
 .grid > * { min-width: 0; }
 
@@ -12,7 +12,8 @@
 	color: var(--on-cover);
 	--glass: color-mix(in srgb, var(--on-cover) 11%, transparent);
 }
-.top { grid-template: "trail state" "main main" "log log" / minmax(0, 1fr) auto; align-items: start; row-gap: 24px; }
+.top { grid-template: "logo trail state" "logo main main" "logo log log" / 72px minmax(0, 1fr) auto; align-items: start; column-gap: 28px; row-gap: 24px; }
+.logo { grid-area: logo; }
 .trail { grid-area: trail; min-height: 34px; }
 .trail ol { margin-left: -4px; }
 .state { grid-area: state; }
@@ -36,11 +37,11 @@
 
 .car {
 	display: grid;
-	grid-template-columns: 52px minmax(0, 1fr) 18px;
+	grid-template-columns: minmax(0, 1fr) 18px;
 	align-items: center;
 	column-gap: 14px;
 	margin-top: 14px;
-	padding: 8px 14px 8px 8px;
+	padding: 10px 14px 10px 16px;
 	border-radius: 20px;
 	/* A thin ring a shade lighter than the cover, so the link reads as a button. */
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-cover) 22%, transparent);
@@ -194,7 +195,7 @@
 
 /* ── the deviz ── */
 .scroller { overflow-x: auto; }
-.table { min-width: 620px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
+.table { min-width: 604px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
 .tr {
 	display: grid;
 	grid-template-columns: 16px minmax(0, 1fr) 58px 58px 92px 66px 84px 56px;
@@ -225,10 +226,15 @@
 .tr .cell:focus-visible { border-color: var(--ring); background: var(--card); }
 
 @container job (width >= 60rem) {
-	.grid { grid-template-columns: minmax(0, 1fr) 264px; }
-	.top { grid-template: "trail state" "main log" / minmax(0, 1fr) 264px; }
-	.columns > * { grid-column: 1; }
-	.columns > .side { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
+	.grid { grid-template-columns: 72px minmax(0, 1fr) 264px; column-gap: 28px; }
+	.top { grid-template: "logo trail state" "logo main log" / 72px minmax(0, 1fr) 264px; }
+	.columns > * { grid-column: 2; }
+	.columns > .side { grid-column: 3; grid-template-columns: minmax(0, 1fr); }
+}
+/* Three buttons on a paused one: ▶ and ■ go without their words, so its name has room. */
+@container ops (width < 46rem) {
+	.opRow:has(.stop) :is(.play, .stop) { width: 32px; padding: 0; }
+	.opRow:has(.stop) :is(.play, .stop) > span { display: none; }
 }
 @container ops (width < 40rem) {
 	.play, .finish, .stop { width: 32px; padding: 0; }
