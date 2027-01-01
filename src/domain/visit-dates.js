@@ -87,6 +87,7 @@ export function visitTrip({ order, appointment = null, now }) {
 	const at = Date.parse(now);
 	const start = arrived ? Date.parse(arrived) : at;
 	const end = Date.parse(promised);
-	const progress = at >= end ? 1 : Math.max(0, (at - start) / (end - start));
+	// Not in yet is 0, also when the promise is set before the arrival.
+	const progress = at >= end ? 1 : at <= start ? 0 : (at - start) / (end - start);
 	return { arrived, exit, done, progress, minutesLeft: Math.round((end - at) / 60_000) };
 }
