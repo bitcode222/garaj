@@ -92,6 +92,12 @@ kept the covers, asked for the bookings to accept above them, and picked the lif
 the area below. The day's four numbers, "Agendă azi" and "De încasat" left Azi. The money comes
 from `src/domain/analytics.js` (`takingsToday`, `stillToCollectToday`, `monthToDate`), ported to `Analytics.swift`.
 
+**The footer** (owner, 1 Jan 2027: "something more informative … like seo stuff, and speed"; earlier footers were "too bold"):
+a quiet band of text across the page, under the money, with the public page in Google (its result, in Google's own colours
+and type), its speed and what is left to do. One drawing: a car per device on a road of 4 s, with Google's limit across it at
+2.5 s. The car drives for as long as the customer waits. Desktop only (`features/dashboard/storefront-footer.jsx`; what it
+measures: [STOREFRONT.md](STOREFRONT.md), "How the page does, on Azi").
+
 ### Agendă, the calendar (owner, 23 Dec 2026: "simple but comprehensive", the way calendars usually work)
 
 `/calendar/` was rebuilt; it replaces the passes of 16 Nov 2026 (the endless scroll and its direction button, the floating

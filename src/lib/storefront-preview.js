@@ -9,8 +9,7 @@ import { getState, subscribe } from "@/lib/store/store";
 export const PREVIEW_KEY = "garaj.storefront.preview";
 const WATCHED = ["settings", "services", "bays"];
 
-export function previewProfile() {
-	const state = getState();
+export function previewProfile(state = getState()) {
 	return storefrontProfile({ settings: state.settings, services: Object.values(state.services), bays: Object.values(state.bays), categoryLabel: (id) => SERVICE_CATEGORIES[id]?.label ?? "" });
 }
 

@@ -1,0 +1,116 @@
+/* The footer of Azi (owner, 1 Jan 2027): a quiet band of text under the day, with one drawing, the two cars on their road. */
+.footer {
+	--hair: color-mix(in srgb, var(--foreground) 11%, transparent);
+	--dim: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
+	container: foot / inline-size;
+	padding: 36px 0 18px;
+	border-top: 1px solid var(--hair);
+	background: color-mix(in srgb, var(--foreground) 3%, var(--background));
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.45;
+	letter-spacing: -0.012em;
+	font-variant-numeric: tabular-nums;
+}
+:global(.dark) .footer { background: color-mix(in srgb, #000 16%, var(--background)); }
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 14px;
+	margin-bottom: 22px;
+}
+.head h2 { font-size: 23px; line-height: 1.24; }
+.head p, .lead { color: var(--dim); }
+
+.parts {
+	display: grid;
+	grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr) minmax(0, 1fr);
+	gap: 40px clamp(32px, 4.6cqw, 64px);
+}
+.part { min-width: 0; }
+.part h3 { font-size: 15.5px; font-weight: 620; letter-spacing: -0.02em; }
+.lead { margin-bottom: 14px; font-size: 13px; }
+
+/* ── in Google, in its colours and its type ── */
+.result {
+	--g-title: #1a0dab;
+	--g-text: #4d5156;
+	padding: 15px 18px 17px;
+	border: 1px solid var(--hair);
+	border-radius: 14px;
+	background: var(--card);
+	color: var(--g-text);
+	font: 400 14px/1.5 arial, sans-serif;
+	letter-spacing: 0;
+}
+:global(.dark) .result { --g-title: #99c3ff; --g-text: #bfc3c9; }
+.site { display: flex; align-items: center; gap: 11px; }
+.site img { flex: none; border-radius: 50%; }
+.site p { min-width: 0; line-height: 1.3; color: var(--foreground); }
+.site p span { display: block; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; color: var(--g-text); }
+.title { margin: 9px 0 3px; font-size: 19px; line-height: 1.3; color: var(--g-title); text-wrap: pretty; }
+
+.good {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, auto));
+	justify-content: start;
+	gap: 5px 26px;
+	margin-top: 16px;
+	font-size: 13px;
+	color: var(--dim);
+}
+.good li { display: flex; gap: 7px; }
+.good svg { flex: none; width: 14px; height: 14px; margin-top: 2.5px; color: var(--ok); }
+
+/* ── the wait ── */
+.lanes { --car: 18px; position: relative; display: grid; gap: 12px; margin-bottom: 12px; padding-bottom: 24px; }
+.lane p { display: flex; align-items: baseline; gap: 10px; }
+.lane p > span:first-child { margin-right: auto; }
+.lane small { font-size: 13px; color: var(--dim); }
+.lane strong { min-width: 54px; font-size: 22px; line-height: 1.25; text-align: right; }
+.road { container-type: inline-size; position: relative; display: block; height: 26px; }
+.road::before, .road::after { content: ""; position: absolute; top: calc(50% - 0.75px); left: 0; width: 100%; height: 1.5px; border-radius: 1px; background: var(--hair); }
+.road::after { background: var(--foreground); clip-path: inset(0 calc(100cqw - (100cqw - var(--car)) * var(--at, 0) + 4px) 0 0); animation: lay var(--time, 0s) linear both; }
+.road svg { position: absolute; z-index: 1; top: calc(50% - var(--car) / 2 - 1px); left: 0; width: var(--car); height: var(--car); transform: translateX(calc((100cqw - var(--car)) * var(--at, 0))); animation: drive var(--time, 0s) linear both; }
+@keyframes drive { from { transform: none; } }
+@keyframes lay { from { clip-path: inset(0 100cqw 0 0); } }
+/* Google's limit, across both roads. */
+.limit { position: absolute; inset: 0 auto 0 calc((100% - var(--car)) * var(--limit) + var(--car) / 2); display: flex; align-items: flex-end; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--dim); }
+.limit::before { content: ""; position: absolute; top: 30px; bottom: 20px; left: 0; border-left: 1.5px dashed var(--dim); }
+
+.facts { font-size: 13px; }
+.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--hair); }
+.facts dt { color: var(--dim); }
+.facts dd { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ── what is left ── */
+.todo { counter-reset: todo; display: grid; gap: 1px; margin-top: -7px; }
+.todo > li { counter-increment: todo; display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; }
+.todo > li::before { content: counter(todo); padding-top: 7px; font-size: 13px; line-height: 1.55; color: var(--dim); }
+.todo > li > span, .todo a { padding: 7px 0; }
+.todo a { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; outline: none; }
+.todo a:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+.todo a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.todo svg { flex: none; width: 16px; height: 16px; color: var(--dim); }
+.todo strong { display: block; font-weight: 590; }
+.todo span > span { display: block; font-size: 13px; color: var(--dim); text-wrap: pretty; }
+
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--dim); }
+/* Its words line up with the text over it when it goes on a line of its own. */
+.end button { margin-left: -10px; }
+
+@container foot (width <= 980px) {
+	.parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.part:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; column-gap: inherit; }
+	.part:first-child > :is(h3, .lead) { grid-column: 1 / -1; }
+	.good { align-content: start; margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+}
+@container foot (width <= 620px) {
+	.parts, .part:first-child { grid-template-columns: minmax(0, 1fr); }
+	.good { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.road::after, .road svg { animation: none; }
+}
