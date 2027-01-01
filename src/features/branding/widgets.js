@@ -5,7 +5,7 @@ import { COLORS, contrast, hex, ICONS, iconSvg, PHOTOS, readSettings, rgbOf, VOI
 import { photoToJpg, save, svgToPng } from "./files.js";
 import { FORMS, logoFile, logoSvg, VARIANTS } from "./logo.js";
 import { cut, paletteNuts, nut, PATTERN_COLORS, patternSvg, PATTERNS, ring } from "./shapes.js";
-import { $, $$, between, copy, draggable, esc, fileButton, icon, inside, nutIcon, onDo, onLogo, onSeg, seg, setSeg, slider, state, toast, useLogo } from "./ui.js";
+import { $, $$, between, copy, draggable, esc, fileButton, icon, inside, nutIcon, observe, onDo, onLogo, onSeg, seg, setSeg, slider, state, toast, useLogo } from "./ui.js";
 
 const colorOf = (id) => COLORS.find((color) => color.id === id);
 const inkOn = (ground) => (contrast(ground, hex.asphalt) > contrast(ground, "#FFFFFF") ? hex.asphalt : "#FFFFFF");
@@ -33,7 +33,7 @@ function compare(el, label, start, layers) {
 		x = event ? (event.clientX - left + height * 0.433) / width : x + dx / width;
 		put();
 	}, { handle: grip, step: 24 });
-	new ResizeObserver(put).observe(box);
+	observe(new ResizeObserver(put), box);
 }
 
 export const WIDGETS = {
@@ -70,7 +70,7 @@ export const WIDGETS = {
 		let form = "stacked";
 		let variant = "black";
 		const NOTE = {
-			actual: "Ales pe 31 decembrie 2026. În poze apare încă unul mai vechi.",
+			actual: "Ales pe 31 decembrie 2026. Machetele mai vechi păstrează logo-ul anterior.",
 			studio: "Adus din NC logo studio. Tot ghidul e redesenat cu el, în afară de poze.",
 		};
 		el.innerHTML = `<div class="which">${seg("pick", "Care logo", [["actual", "Actual"], ["studio", "Din studio…"]], state.pick)}<p></p></div>
@@ -440,7 +440,7 @@ export const WIDGETS = {
 		};
 		$("input", el).addEventListener("input", ({ target }) => ((near = target.value / 100), place()));
 		onDo(el, { svg: () => save(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><path fill="${hex.orange}" d="${cut(1600, 900, 960)}"/></svg>`, "NC-Motors-Deschiderea.svg", "image/svg+xml"), css: () => copy(CLIP, "clip-path copiat") });
-		new ResizeObserver(place).observe(svg);
+		observe(new ResizeObserver(place), svg);
 		onLogo(draw);
 	},
 

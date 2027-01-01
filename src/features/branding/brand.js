@@ -24,7 +24,7 @@ const TILTED_N = { ...SLANTED, slant: 0, nTilt: 8.5 }; // upright, only the firs
 // The same with the last stroke of the N shorter and round, a longer bridge and a closer opening: the choice of 25 Dec 2026.
 const ROUNDED = { ...TILTED_N, nEnd: 50, nDrop: 12, gap: 9, hOpen: 40, hBack: 37.5, hRound: 81 };
 const START = { ...ROUNDED, nEnd: 10, linkH: 28.5, track: 28 }; // the N's end squarer, a lower bridge, MOTORS spaced wider
-export const LOGOS = { actual: START }; // the owner's choice of 31 Dec 2026; the photos still show the one of 24 Dec
+export const LOGOS = { actual: START }; // the owner's choice of 31 Dec 2026; the older mockups still show the one of 24 Dec
 /** What the studio's settings are the differences from, by the version in the copied text. */
 const FROM = { 1: FIRST, 2: { ...SLANTED, hTilt: 13 }, 3: SLANTED, 4: { ...TILTED_N, nTilt: 7 }, 5: TILTED_N, 6: ROUNDED, 7: START };
 
@@ -95,6 +95,12 @@ export const VOICE = [
 ];
 
 // ── photos ─────────────────────────────────────────────────────────────────
+// Campaign artwork has its own ready-to-use JPEG and double-resolution PNG.
+export const CAMPAIGNS = {
+	"revizie-mini": ["Tu alegi ora. Noi facem revizia.", 815, 1151, "O șoferiță primește confirmarea programării la volanul unui MINI portocaliu"],
+	"programari-online": ["Programări online", 1890, 1267, "O femeie își verifică telefonul pe o stradă din centrul vechi, lângă un calendar desenat de mână"],
+};
+
 // id: [title, width, height, what it shows, author]. The logo was added to real photos; the ones without an author are 3D.
 export const PHOTOS = {
 	"breloc": ["Breloc", 1376, 1600, "Breloc metalic cu simbolul NC, lângă o cheie de mașină, pe o masă portocalie"],

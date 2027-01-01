@@ -35,6 +35,7 @@ const TYPES = {
 	".txt": "text/plain",
 	".svg": "image/svg+xml",
 	".png": "image/png",
+	".jpg": "image/jpeg",
 	".webp": "image/webp",
 	".ico": "image/x-icon",
 	".woff2": "font/woff2",
@@ -1259,7 +1260,7 @@ async function checkSidebar(page, url) {
 
 	await fresh("the words in their order, with the numbers their own pages say", "", async () => {
 		const now = await read();
-		const words = "Azi, Lucrări, Agendă, Clienți, Mașini, De contactat | Facturi, Rapoarte, Catalog, Pagina publică, Setări";
+		const words = "Azi, Lucrări, Agendă, Clienți, Mașini, De contactat | Facturi, Rapoarte, Catalog, Pagina publică, Branding, Setări";
 		expect(now.words.map((group) => group.join(", ")).join(" | ") === words, `it reads ${JSON.stringify(now.words)}`);
 		expect(now.width === 256 && now.room === 256 && now.icons === 0, `${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
 		const pages = [
@@ -1335,7 +1336,7 @@ async function checkSidebar(page, url) {
 		try {
 			await page.click(FOLD, "the fold button");
 			let now = await read();
-			expect(now.width === 72 && now.room === 72 && now.icons === 11, `folded: ${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
+			expect(now.width === 72 && now.room === 72 && now.icons === 12, `folded: ${now.width} px wide, the page starts at ${now.room}, ${now.icons} icons`);
 			await page.hover(row("Agendă"), "Agendă's icon");
 			await sleep(300);
 			const word = await page.eval(`(() => { const label = ${row("Agendă")}.querySelector("svg + span"); const r = label.getBoundingClientRect(); const other = ${row("Azi")}.querySelector("svg + span"); return { left: r.left, opacity: getComputedStyle(label).opacity, other: getComputedStyle(other).opacity }; })()`);
@@ -1372,7 +1373,7 @@ async function checkSidebar(page, url) {
 		let now = await read();
 		const under = await page.eval(`[...document.querySelectorAll('${SIDE} nav a')].every((a) => a.querySelector("svg + span").getBoundingClientRect().top >= a.querySelector("svg").getBoundingClientRect().bottom)`);
 		const fold = await page.eval(`${FOLD}.getBoundingClientRect().width`);
-		expect(now.width === 72 && now.room === 72 && now.icons === 11 && under && fold === 0, `at 820 px: ${JSON.stringify({ width: now.width, room: now.room, icons: now.icons, under, fold })}`);
+		expect(now.width === 72 && now.room === 72 && now.icons === 12 && under && fold === 0, `at 820 px: ${JSON.stringify({ width: now.width, room: now.room, icons: now.icons, under, fold })}`);
 		await page.resize(430, 932);
 		now = await read();
 		expect(!now.shown && now.room === 0, `at 430 px: ${JSON.stringify({ shown: now.shown, room: now.room })}`);
@@ -1380,7 +1381,7 @@ async function checkSidebar(page, url) {
 	});
 }
 
-/** The brand guide (docs/BRANDING.md): the way to it at the bottom of the sidebar, then the page itself. */
+/** The brand guide (docs/BRANDING.md): the portal route, the campaign artwork and the interactive guide. */
 async function checkBranding(page, url) {
 	const LINK = '[data-shell="sidebar"] a[href="/branding/"]';
 	const fresh = (name, run) =>
@@ -1393,25 +1394,52 @@ async function checkBranding(page, url) {
 		});
 	const toast = (text) => page.waitFor(`document.querySelector("#toast.on")?.textContent === ${JSON.stringify(text)}`, `"${text}"`);
 
-	await check("Branding: the link is under the pages, at the bottom, and opens in its own tab", async () => {
-		await page.goto(url);
+	await check("Branding: a regular page in the portal, including on the folded sidebar", async () => {
+		await page.goto(`${url}design/`);
 		await page.waitFor(`Boolean(document.querySelector('${LINK}'))`, "the link", 60000);
-		const read = () => page.eval(`(() => { const a = document.querySelector('${LINK}'); const nav = document.querySelector('[data-shell="sidebar"] nav').getBoundingClientRect(); const r = a.getBoundingClientRect(); return { word: a.textContent, target: a.target, under: r.top >= nav.bottom, below: innerHeight - r.bottom, seen: r.width > 0 && r.bottom <= innerHeight }; })()`);
-		const wide = await read();
-		expect(wide.word === "Branding" && wide.target === "_blank" && wide.under && wide.seen && wide.below < 60, `at 1440 px: ${JSON.stringify(wide)}`);
+		const regular = await page.eval(`(() => { const a = document.querySelector('${LINK}'); return a.textContent === "Branding" && !a.target && !!a.closest("nav"); })()`);
+		expect(regular, "Branding should open from the main navigation in the same tab");
+		await page.click(q(LINK), "Branding");
+		await page.waitFor(`location.pathname === "/branding/" && document.querySelector('${LINK}')?.getAttribute("aria-current") === "page" && document.querySelector("[data-hero] svg")`, "the guide with its active sidebar link");
 		await page.resize(820, 700);
-		const tablet = await read();
-		expect(tablet.under && tablet.seen && tablet.below < 20, `on a tablet: ${JSON.stringify(tablet)}`);
+		expect(await page.eval(`document.querySelector('${LINK} svg').getBoundingClientRect().width > 0`), "missing Branding icon");
 		await page.resize(430, 932);
-		const phone = await read();
-		expect(!phone.seen, "the phone's look is frozen (docs/PHONE-LATER.md), but the link shows there");
+		expect(await page.eval(`document.querySelector('${LINK}').getBoundingClientRect().width === 0`), "the sidebar shows on the phone");
 		await page.resize(1440, 900);
+	});
+	await fresh("the two online booking designs open together, with the original files", async () => {
+		await page.click(q('[data-slot="button"][href="#programari-online"]'), "Programări online");
+		await page.waitFor(`location.hash === "#programari-online" && Math.abs(document.querySelector("#programari-online h2").getBoundingClientRect().top - 96) < 10 && [...document.querySelectorAll(".campaign img")].every((img) => img.naturalWidth)`, "the campaign");
+		const files = await page.eval(`[...document.querySelectorAll(".campaign a[download]")].map((a) => a.pathname.split("/").pop())`);
+		expect(files.join() === "revizie-mini.jpg,revizie-mini.png,programari-online.jpg,programari-online.png", files.join());
+		await page.click(q('[data-shot="revizie-mini"]'), "the service poster");
+		await page.waitFor(`document.querySelector("#big[open] b")?.textContent === "Tu alegi ora. Noi facem revizia."`, "the service poster enlarged");
+		await page.press("ArrowRight", "ArrowRight", 39);
+		await page.waitFor(`document.querySelector("#big[open] b")?.textContent === "Programări online"`, "the street banner enlarged");
+		await page.press("Escape", "Escape", 27);
+	});
+	await check("Branding: a campaign link works on a phone without covering the title", async () => {
+		try {
+			await page.resize(390, 844);
+			await page.goto(`${url}branding/#programari-online`);
+			await page.waitFor(`Boolean(document.querySelector(".campaign img")?.naturalWidth && document.querySelector("[data-nav-bar] #contents"))`, "phone campaign and navigation");
+			const layout = await page.eval(`(() => {
+				const title = document.querySelector("#programari-online h2").getBoundingClientRect();
+				const nav = document.querySelector("[data-nav-bar]").getBoundingClientRect();
+				const [poster, banner] = [...document.querySelectorAll(".campaign")].map((el) => el.getBoundingClientRect());
+				return { title: title.top, nav: nav.bottom, stacked: banner.top > poster.bottom, fits: document.documentElement.scrollWidth <= innerWidth };
+			})()`);
+			expect(layout.title >= layout.nav && layout.title < 150 && layout.stacked && layout.fits, JSON.stringify(layout));
+		} finally {
+			await page.resize(1440, 900);
+		}
 	});
 	await fresh("nine chapters, a menu that follows the page, every card drawn", async () => {
 		const now = await page.eval(`(() => ({ chapters: document.querySelectorAll("#chapters .chap").length, pages: document.querySelectorAll("main article").length, links: document.querySelectorAll("#chapters .subs a").length, empty: [...document.querySelectorAll("[data-w], [data-photos], [data-logo]")].filter((el) => !el.children.length).map((el) => Object.values(el.dataset).join()) }))()`);
-		expect(now.chapters === 9 && now.pages === 30 && now.links === 30 && now.empty.length === 0, JSON.stringify(now));
+		expect(now.chapters === 9 && now.pages === 31 && now.links === 31 && now.empty.length === 0, JSON.stringify(now));
+		await page.click(q("#contents"), "Cuprins");
 		await page.click(q('[data-chapter="culoare"]'), "Culoare in the menu");
-		await page.waitFor(`document.querySelector('#chapters [aria-current="location"]')?.textContent === "Paleta" && Math.abs(document.querySelector("#culoare .open-chapter").getBoundingClientRect().top) < 40`, "the chapter at the top, Paleta lit in the menu");
+		await page.waitFor(`document.querySelector('#chapters [aria-current="location"]')?.textContent === "Paleta" && Math.abs(document.querySelector("#culoare .open-chapter").getBoundingClientRect().top - 72) < 10`, "the chapter at the top, Paleta lit in the menu");
 	});
 	await fresh("the search copies a colour, a colour copies itself", async () => {
 		await page.press("/", "Slash");
@@ -2534,18 +2562,17 @@ const eleven = new Date(tuesday);
 eleven.setHours(11, 20, 0, 0);
 const clockOffset = eleven.getTime() - Date.now();
 
-try {
-	console.log("Bara laterală, desktop 1440 × 900");
-	const shell = await Page.open(port, { width: 1440, height: 900, clockOffset });
-	await checkSidebar(shell, url);
-	await check("Bara laterală: no script errors on the page", async () => expect(shell.errors.length === 0, shell.errors.join("\n      ")));
-	shell.close();
-
-	console.log("Branding, desktop 1440 × 900");
-	const brand = await Page.open(port, { width: 1440, height: 900, clockOffset });
-	await checkBranding(brand, url);
-	await check("Branding: no script errors on the page", async () => expect(brand.errors.length === 0, brand.errors.join("\n      ")));
-	brand.close();
+async function runChecks() {
+	const portal = [["Bara laterală", checkSidebar], ["Branding", checkBranding]];
+	for (const [name, run] of portal) {
+		console.log(`${name}, desktop 1440 × 900`);
+		const page = await Page.open(port, { width: 1440, height: 900, clockOffset });
+		await run(page, url);
+		await check(`${name}: no script errors on the page`, async () => expect(page.errors.length === 0, page.errors.join("\n      ")));
+		page.close();
+	}
+	// A check scoped to one of these pages needs no dashboard or calendar setup.
+	if (portal.some(([name]) => ONLY.startsWith(name))) return;
 
 	console.log("Pagina publică, desktop 1440 × 900");
 	const storefront = await Page.open(port, { width: 1440, height: 900, clockOffset });
@@ -2627,6 +2654,10 @@ try {
 	await phone.waitFor(READY, "the dashboard", 40000);
 	await checkPhone(phone);
 	phone.close();
+}
+
+try {
+	await runChecks();
 } catch (error) {
 	failed += 1;
 	console.error(`\nStopped: ${error.message}`);

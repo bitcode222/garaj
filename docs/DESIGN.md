@@ -26,7 +26,7 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
 - **It lies on the page**, in the page's colour (Facturi's too), with no edge between them; the top bar's line stops
   where the page begins, clear of the logo. 256 px wide, in Manrope.
 - **What is opened all day is big** (25 px): Azi, Lucrări, Agendă, Clienți, Mașini, De contactat. The rest is small under it
-  (15.5 px): Facturi, Rapoarte, Catalog, Pagina publică, Setări. No icons, group titles, sub-items or recent records.
+  (15.5 px): Facturi, Rapoarte, Catalog, Pagina publică, Branding, Setări. No icons, group titles, sub-items or recent records.
 - **The open page is in full ink**, the others grey; an orange mark at the window's edge slides to the page you pick, at once.
 - **What waits there is a small number** after the word: open jobs, bookings to confirm, and, in red, who is to be contacted.
   A lock stands by the pages that ask for the PIN.
@@ -41,8 +41,8 @@ Status: **built** (16 Nov 2026, PRs #50–#57). Board: round 5, https://claude.a
   bookings the new hours leave out. Both ask for the administrator's PIN, as Setări does.
 - **A day's hours come from `src/domain/shop-hours.js`** (`hoursOn(day, hours)`), never from `hours.open` and `hours.close`, which are
   only the usual ones. The storefront has a copy in `public/service/catalog.js`; a test keeps the two the same.
-- **At the bottom, "Branding"** opens the company's brand guide in its own tab ([`BRANDING.md`](BRANDING.md)). It is not a page
-  of the app: it stands apart, stays put when the pages scroll and never has the mark.
+- **Branding** opens the [company brand guide](BRANDING.md) inside the portal. The page header gives access to
+  the contents, the online booking designs and the brand kit.
 - **Folded** (the button at its foot; kept on the device) it is 72 px of icons, in the same order, a dot for what waits; the
   word comes out beside the icon under the mouse. A tablet always has the icons, with their names under them.
 - **Its width is `--sidebar-w`** (`globals.css`). What has to know it (the content's padding, the running job's bar) takes it

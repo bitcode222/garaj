@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { runInThisContext } from "node:vm";
-import { COLORS, contrast, FIRST, hex, LOGOS, PHOTOS, readSettings } from "../../public/branding/brand.js";
+import { CAMPAIGNS, COLORS, contrast, FIRST, hex, LOGOS, PHOTOS, readSettings } from "../features/branding/brand.js";
 
-// The brand guide (docs/BRANDING.md) is plain files that no build looks at: a photo or a font that is named but not there
-// would show up as a hole in the page, or as a kit that never comes down.
 const file = (path) => new URL(`../../public/branding/${path}`, import.meta.url);
-const page = readFileSync(file("index.html"), "utf8");
+const source = (path) => readFileSync(new URL(`../features/branding/${path}`, import.meta.url), "utf8");
+const page = source("guide.jsx");
 
 /** Width and height of a WebP picture, from its header. */
 function sizeOf(webp) {
@@ -20,8 +19,8 @@ function sizeOf(webp) {
 /** The guide's logo.js, which draws with geometry.js: the studio's file, made for a page. */
 function drawing() {
 	globalThis.window ??= globalThis;
-	if (!globalThis.NCGeometry) runInThisContext(readFileSync(file("geometry.js"), "utf8"));
-	return import("../../public/branding/logo.js");
+	if (!globalThis.NCGeometry) runInThisContext(source("geometry.js"));
+	return import("../features/branding/logo.js");
 }
 
 describe("the brand guide's files", () => {
@@ -36,12 +35,25 @@ describe("the brand guide's files", () => {
 
 	test("the photo walls ask only for photos that exist, each once", () => {
 		const asked = [...page.matchAll(/data-photos="([^"]+)"/g)].flatMap(([, ids]) => ids.split(/,? /));
-		assert.deepEqual(asked.filter((id) => !PHOTOS[id]), []);
+		assert.deepEqual(asked.filter((id) => !PHOTOS[id] && !CAMPAIGNS[id]), []);
+		for (const id of Object.keys(CAMPAIGNS)) assert.ok(asked.includes(id), id);
 		assert.equal(new Set(asked).size, asked.length);
 	});
 
+	test("both campaign designs have a JPG preview and the original double-size PNG", () => {
+		assert.deepEqual(Object.keys(CAMPAIGNS), ["revizie-mini", "programari-online"]);
+		for (const [id, [name, width, height, alt]] of Object.entries(CAMPAIGNS)) {
+			const jpg = readFileSync(file(`campanii/${id}.jpg`));
+			const png = readFileSync(file(`campanii/${id}.png`));
+			assert.ok(name && alt);
+			assert.equal(jpg.readUInt16BE(), 0xffd8, id);
+			assert.equal(png.toString("ascii", 1, 4), "PNG", id);
+			assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width * 2, height * 2], id);
+		}
+	});
+
 	test("the fonts of the kit are there", () => {
-		const [, list] = readFileSync(file("app.js"), "utf8").match(/const FONTS = \[([^\]]+)\]/);
+		const [, list] = source("app.js").match(/const FONTS = \[([^\]]+)\]/);
 		const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
 		assert.equal(names.length, 6);
 		for (const name of names) assert.ok(existsSync(file(`fonts/${name}`)), name);
