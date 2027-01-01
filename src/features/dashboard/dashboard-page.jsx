@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, Phone } from "lucide-react";
@@ -31,8 +32,11 @@ import { TodaySection } from "./today-section";
 import { PHONE } from "@/components/ds/nav-bar";
 import { useMediaQuery } from "@/lib/hooks";
 
+// Its own file: it brings the public page's texts with it, and it is the last thing on the page.
+const StorefrontFooter = dynamic(() => import("./storefront-footer").then((m) => m.StorefrontFooter), { ssr: false });
+
 // Azi (docs/DESIGN.md §4), one page: the public page under a sky, what waits today by category, the cars in the shop as
-// solid covers, the day per lift, and last the money.
+// solid covers, the day per lift, the money, and last the footer: how the public page does in Google.
 
 // One column for every section, so their edges meet under the full-width sky.
 const COLUMN = "mx-auto w-full max-w-[77rem] px-4 md:px-6 lg:px-8";
@@ -247,6 +251,7 @@ export function DashboardPage() {
 				{/* The day's money is an admin area (domain/access.js). */}
 				{canMoney && <MoneyRow {...aziMoney} today={today} currency={currency} onShowReady={() => showShop("ready")} />}
 			</Page>
+			<StorefrontFooter today={today} gutter={COLUMN} />
 		</div>
 	);
 }

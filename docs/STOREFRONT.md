@@ -112,6 +112,31 @@ visits and the last 14 days as a line, the month's requests, and the rest of the
 a small drawing of the page with the shop's own texts, hours and services. Where the Worker does not answer, the requests
 come from the imported bookings and the views show as unknown. The demo shop shows made-up numbers.
 
+## How the page does, on Azi
+
+The footer of Azi (owner, 1 Jan 2027; `src/features/dashboard/storefront-footer.jsx`) says how the page looks in Google, how
+long a customer waits for its first screen, and what is left to do, the most important first. It shows only what the app can
+find out by itself; a position in Google or a number of clicks needs Search Console, once the page is public.
+
+- **In Google:** the title and description come from the same code the Worker sends (`seo.js`), for the shop as it is now.
+  Once the page is published, from the published page.
+- **The checks** are in `src/domain/storefront-health.js`: what Google's Lighthouse looks at (title, description, one large
+  title, pictures with words, a canonical address and a sitemap, fits a phone) and what a local shop needs (its real contact
+  details, real reviews, an "about" text, a page for each service). "A page for each service" turns good by itself when the
+  sitemap has more than one address.
+- **Speed** is measured on the page itself (`src/lib/storefront-measure.js`): opened in a hidden frame the size of Lighthouse's
+  phone, then of its computer, once a day when the footer comes on screen, or with "Măsoară din nou". Counted: every file the
+  first screen waits for, without the pictures further down. The seconds are worked out from that weight for the two
+  connections Lighthouse tests with (1.6 Mb/s and 150 ms, 10 Mb/s and 40 ms). Against real loads slowed down to the same
+  connections, two versions of the page: 2.5 and 2.7 s on the phone (2.6 and 2.8 measured), 0.7 s on the computer (0.7).
+- **The jump** is how far the title moves between the page as sent and the page after its code ran, as a share of the
+  screen. It is known only where the Worker sends the page.
+- Nothing leaves the device and the frame is not counted as a visit (`embed=1`).
+
+**Lighthouse 13 on 1 Jan 2027**, the page as the Worker sends it: SEO 100, good practices 100, accessibility 96 (white on the
+brand's orange is 3.15:1), speed 72–94 on a phone and 79 on a computer. What costs the points is the jump (0.73 and 0.51,
+Google's limit is 0.1): "Se încarcă…" stands over the sent page until `app.js` takes it away.
+
 ## Edge cases
 
 | Case | What happens |
