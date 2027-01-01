@@ -72,11 +72,11 @@ Owner, 25–26 Dec 2026: the first home of Dec 2026 (large type on hairlines, bi
 - **Files:** `home.js` is the page as text, with no DOM, so the Worker uses it too; `home.css` is its look; `parts.js` holds the pieces every page shares.
 - **The iPhone-width page is the same one** (owner, 26 Dec 2026: "build it on the real storefront"). The dark phone home of 23 Dec is in git at `fcce3d6`.
 
-**The map** (`images/harta-sibiu.svg`) is one drawing of Sibiu made by `scripts/storefront-map.py` from OpenStreetMap; "© OpenStreetMap" stays on it, its licence asks for it. **The pin stands on a sample place near Gara Sibiu, not on the shop's address.** When the shop has its real one, the map is drawn again around it (the script says how).
+**The map** (`images/harta-sibiu.svg`) is one drawing of Sibiu made by `scripts/storefront-map.py` from OpenStreetMap; "© OpenStreetMap" stays on it, its licence asks for it. **The pin stands on a sample place near Gara Sibiu, not on the shop's address.** When the shop has its real one, the map is drawn again around it (the script says how). Only the part a screen can show is drawn (`SEEN` in the script) and the rest of the sheet is plain land: drawn whole, it was the heaviest file on a phone's first screen (126 KB on its way there, now 23). If `home.css` ever shows more of the map, draw more.
 
 ### Search engines
 
-The Worker sends `/service/` with the home already in it (`storefrontPage`), so the shop's name, city, services, prices and hours can be read without running the page, which then keeps that text instead of drawing it again. From `public/service/seo.js` come the title and description with the city in them, the canonical address, the link card (`share.jpg`) and the shop as `AutoRepair` structured data. The Worker also answers `/robots.txt` and `/sitemap.xml`.
+The Worker sends `/service/` with the home already in it (`storefrontPage`), so the shop's name, city, services, prices and hours can be read without running the page, which then keeps that text instead of drawing it again. The sent home stands first in `#home`, and `style.css` hides "Se încarcă…" while it is shown, so nothing moves when the page's code runs; the other addresses (`#/preturi`) still say that they load. From `public/service/seo.js` come the title and description with the city in them, the canonical address, the link card (`share.jpg`) and the shop as `AutoRepair` structured data. The Worker also answers `/robots.txt` and `/sitemap.xml`.
 
 - Only what the page shows is said there: no prices when the shop hides them, no online booking while phone login is off.
 - Before the shop publishes anything, the bare page goes out with `noindex`.
@@ -128,14 +128,21 @@ find out by itself; a position in Google or a number of clicks needs Search Cons
   phone, then of its computer, once a day when the footer comes on screen, or with "Măsoară din nou". Counted: every file the
   first screen waits for, without the pictures further down. The seconds are worked out from that weight for the two
   connections Lighthouse tests with (1.6 Mb/s and 150 ms, 10 Mb/s and 40 ms). Against real loads slowed down to the same
-  connections, two versions of the page: 2.5 and 2.7 s on the phone (2.6 and 2.8 measured), 0.7 s on the computer (0.7).
+  connections, three versions of the page: 2.5, 2.7 and 2.0 s on the phone (2.6, 2.8 and 1.9 measured), 0.7 s on the
+  computer (0.7).
 - **The jump** is how far the title moves between the page as sent and the page after its code ran, as a share of the
   screen. It is known only where the Worker sends the page.
 - Nothing leaves the device and the frame is not counted as a visit (`embed=1`).
 
-**Lighthouse 13 on 1 Jan 2027**, the page as the Worker sends it: SEO 100, good practices 100, accessibility 96 (white on the
-brand's orange is 3.15:1), speed 72–94 on a phone and 79 on a computer. What costs the points is the jump (0.73 and 0.51,
-Google's limit is 0.1): "Se încarcă…" stands over the sent page until `app.js` takes it away.
+**Lighthouse 13 on 1 Jan 2027**, the page as the Worker sends it, three runs each: SEO 100, good practices 100, accessibility
+96 (white on the brand's orange is 3.15:1), and the speed before and after the same day's two fixes (nothing says "Se
+încarcă…" over the sent page any more; the map holds only what a screen shows):
+
+| | Phone, before | Phone, now | Computer, before | Computer, now |
+|---|---|---|---|---|
+| Speed (of 100) | 73 | 99–100 | 79 | 100 |
+| Jump (limit 0.1) | 0.73 | 0.00 | 0.51 | 0.00 |
+| First screen complete | 2.7 s | 1.5–1.7 s | 0.6 s | 0.6 s |
 
 ## Edge cases
 
