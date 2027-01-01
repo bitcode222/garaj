@@ -37,10 +37,11 @@ function GuideHeader() {
 function InteractiveGuide({ children }) {
 	const root = useRef(null);
 	useEffect(() => {
+		const page = root.current;
 		const controller = new AbortController();
 		const { signal } = controller;
 		import("./app").then(({ mountGuide }) => {
-			if (!signal.aborted) mountGuide(root.current, signal);
+			if (!signal.aborted && page.isConnected) mountGuide(page, signal);
 		});
 		return () => controller.abort();
 	}, []);
