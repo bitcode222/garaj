@@ -1399,8 +1399,10 @@ async function checkBranding(page, url) {
 		await page.waitFor(`Boolean(document.querySelector('${LINK}'))`, "the link", 60000);
 		const regular = await page.eval(`(() => { const a = document.querySelector('${LINK}'); return a.textContent === "Branding" && !a.target && !!a.closest("nav"); })()`);
 		expect(regular, "Branding should open from the main navigation in the same tab");
+		await page.eval(`window.__portalSidebar = document.querySelector('[data-shell="sidebar"]'); true`);
 		await page.click(q(LINK), "Branding");
 		await page.waitFor(`location.pathname === "/branding/" && document.querySelector('${LINK}')?.getAttribute("aria-current") === "page" && document.querySelector("[data-hero] svg")`, "the guide with its active sidebar link");
+		expect(await page.eval(`window.__portalSidebar === document.querySelector('[data-shell="sidebar"]') && !!document.querySelector("#main .nc-guide")`), "Branding replaced the portal instead of navigating inside it");
 		await page.resize(820, 700);
 		expect(await page.eval(`document.querySelector('${LINK} svg').getBoundingClientRect().width > 0`), "missing Branding icon");
 		await page.resize(430, 932);
@@ -1409,7 +1411,7 @@ async function checkBranding(page, url) {
 	});
 	await fresh("the two online booking designs open together, with the original files", async () => {
 		await page.click(q('[data-slot="button"][href="#programari-online"]'), "Programări online");
-		await page.waitFor(`location.hash === "#programari-online" && Math.abs(document.querySelector("#programari-online h2").getBoundingClientRect().top - 96) < 10 && [...document.querySelectorAll(".campaign img")].every((img) => img.naturalWidth)`, "the campaign");
+		await page.waitFor(`location.hash === "#programari-online" && Math.abs(document.querySelector("#programari-online h2").getBoundingClientRect().top - document.querySelector("#contents").getBoundingClientRect().bottom - 48) < 12 && [...document.querySelectorAll(".campaign img")].every((img) => img.naturalWidth)`, "the campaign");
 		const files = await page.eval(`[...document.querySelectorAll(".campaign a[download]")].map((a) => a.pathname.split("/").pop())`);
 		expect(files.join() === "revizie-mini.jpg,revizie-mini.png,programari-online.jpg,programari-online.png", files.join());
 		await page.click(q('[data-shot="revizie-mini"]'), "the service poster");
@@ -1417,6 +1419,15 @@ async function checkBranding(page, url) {
 		await page.press("ArrowRight", "ArrowRight", 39);
 		await page.waitFor(`document.querySelector("#big[open] b")?.textContent === "Programări online"`, "the street banner enlarged");
 		await page.press("Escape", "Escape", 27);
+	});
+	await fresh("leaving a scrolled guide and returning keeps the campaign in the portal", async () => {
+		await page.click(q('[data-slot="button"][href="#programari-online"]'), "Programări online");
+		await page.waitFor(`location.hash === "#programari-online" && scrollY > 1000`, "the campaign section");
+		await page.click(q('[data-shell="sidebar"] nav a[href="/catalog/"]'), "Catalog");
+		await page.waitFor(`location.pathname === "/catalog/" && !document.querySelector(".nc-guide")`, "Catalog in the same tab");
+		expect(await page.eval(`!location.hash`), "the guide changed Catalog's URL");
+		await page.eval("history.back()");
+		await page.waitFor(`location.pathname === "/branding/" && location.hash === "#programari-online" && document.querySelectorAll("#continut .open-chapter").length === 8`, "one copy of each chapter after Back");
 	});
 	await check("Branding: a campaign link works on a phone without covering the title", async () => {
 		try {
@@ -1439,7 +1450,7 @@ async function checkBranding(page, url) {
 		expect(now.chapters === 9 && now.pages === 31 && now.links === 31 && now.empty.length === 0, JSON.stringify(now));
 		await page.click(q("#contents"), "Cuprins");
 		await page.click(q('[data-chapter="culoare"]'), "Culoare in the menu");
-		await page.waitFor(`document.querySelector('#chapters [aria-current="location"]')?.textContent === "Paleta" && Math.abs(document.querySelector("#culoare .open-chapter").getBoundingClientRect().top - 72) < 10`, "the chapter at the top, Paleta lit in the menu");
+		await page.waitFor(`document.querySelector('#chapters [aria-current="location"]')?.textContent === "Paleta" && Math.abs(document.querySelector("#culoare .open-chapter").getBoundingClientRect().top - document.querySelector("#contents").getBoundingClientRect().bottom - 24) < 12`, "the chapter at the top, Paleta lit in the menu");
 	});
 	await fresh("the search copies a colour, a colour copies itself", async () => {
 		await page.press("/", "Slash");

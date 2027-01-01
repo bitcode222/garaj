@@ -82,7 +82,9 @@ function setupContents(root, signal) {
 	const all = chapters.flatMap(({ items }) => items);
 	let going = 0; // while the page travels to a link, the menu already shows where it goes
 	function look() {
-		if (going) return;
+		// Next can scroll the destination after removing this page but before
+		// React runs its effect cleanup. Never update the next route's hash.
+		if (going || !root.isConnected || signal.aborted) return;
 		const line = innerHeight * 0.42;
 		const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
 		mark(end ? all.at(-1).id : (all.findLast(({ el }) => el.getBoundingClientRect().top <= line) ?? all[0]).id);
