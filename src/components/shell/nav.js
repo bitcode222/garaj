@@ -11,11 +11,12 @@ import {
 	Search,
 	Settings,
 	Sun,
+	SwatchBook,
 	Users,
 	Wrench,
 } from "lucide-react";
 
-import { BellRinging, CalendarDots, CarProfile, ChartBar, GearSix, Globe as GlobeGlyph, Package, Receipt, Sun as SunGlyph, UsersThree, Wrench as WrenchGlyph } from "@phosphor-icons/react";
+import { BellRinging, CalendarDots, CarProfile, ChartBar, GearSix, Globe as GlobeGlyph, Package, Receipt, Sun as SunGlyph, Swatches, UsersThree, Wrench as WrenchGlyph } from "@phosphor-icons/react";
 import { JOBS_LABEL } from "@/lib/labels";
 
 // The sidebar (docs/DESIGN.md §2) in its order: what is opened all day, then the rest. `glyph` is the icon the folded
@@ -32,6 +33,7 @@ export const NAV = [
 	{ href: "/reports/", label: "Rapoarte", icon: ChartColumn, glyph: ChartBar, group: "rest", admin: "money" },
 	{ href: "/catalog/", label: "Catalog", icon: Boxes, glyph: Package, group: "rest" },
 	{ href: "/storefront/", label: "Pagina publică", icon: Globe, glyph: GlobeGlyph, group: "rest", admin: "storefront" },
+	{ href: "/branding/", label: "Branding", icon: SwatchBook, glyph: Swatches, group: "rest" },
 	{ href: "/settings/", label: "Setări", icon: Settings, glyph: GearSix, group: "rest", admin: "settings" },
 ];
 
@@ -41,7 +43,7 @@ export const TABS = [
 	{ ...NAV[0], icon: House },
 	{ ...NAV[1], icon: Wrench },
 	{ ...NAV[2], icon: CalendarDays, badge: undefined },
-	{ href: "/more/", label: "Registru", icon: LayoutGrid, badge: "reminders", matches: ["/customers", "/vehicles", "/reminders", "/catalog", "/reports", "/settings", "/design", "/more", "/invoices", "/storefront"] },
+	{ href: "/more/", label: "Registru", icon: LayoutGrid, badge: "reminders", matches: ["/customers", "/vehicles", "/reminders", "/catalog", "/reports", "/settings", "/design", "/more", "/invoices", "/storefront", "/branding"] },
 	{ search: true, label: "Căutare", icon: Search },
 ];
 

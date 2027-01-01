@@ -19,10 +19,8 @@ const devConfig = {
   output: undefined,
   rewrites: async () => [
     { source: "/api/shop/:path*/", destination: "http://localhost:8787/api/shop/:path*" },
-    // The storefront and the brand guide are plain files in public/service/ and public/branding/; nginx and the Worker
-    // serve the index.html of each for its folder, the dev server needs telling.
+    // The storefront is plain HTML. The dev server needs its index file spelled out.
     { source: "/service/", destination: "/service/index.html" },
-    { source: "/branding/", destination: "/branding/index.html" },
   ],
 };
 

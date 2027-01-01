@@ -3,7 +3,7 @@
 
 import { hex } from "./brand.js";
 import { ring } from "./shapes.js";
-import { $, $$, calm, fileButton, onDo, onLogo, slider } from "./ui.js";
+import { $, $$, calm, fileButton, observe, onDo, onLogo, slider } from "./ui.js";
 
 const LONG = 2600;
 const SPRING = "linear(0, .281 6.7%, .723 12.9%, 1.017, 1.121, 1.163, 1.129 32.8%, 1.017 43.1%, .974 53.8%, .997 69.8%, 1)";
@@ -72,7 +72,7 @@ export function motion(el) {
 		const mine = ++watching;
 		const start = performance.now();
 		const tick = () => {
-			if (mine !== watching) return;
+			if (!el.isConnected || mine !== watching) return;
 			const time = Math.min(LONG, (performance.now() - start) * speed);
 			seek(time);
 			show(time);
@@ -87,9 +87,9 @@ export function motion(el) {
 	onDo(el, { play: () => play(1), slow: () => play(0.25) });
 	onLogo(draw);
 	// Once, when it is first seen.
-	new IntersectionObserver((entries, observer) => {
+	observe(new IntersectionObserver((entries, observer) => {
 		if (!entries[0].isIntersecting) return;
 		observer.disconnect();
 		if (!calm.matches) play(1);
-	}, { threshold: 0.6 }).observe(svg);
+	}, { threshold: 0.6 }), svg);
 }

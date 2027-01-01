@@ -5,8 +5,8 @@ import { copyText } from "./files.js";
 import { drawLogo } from "./logo.js";
 import { ring } from "./shapes.js";
 
-export const $ = (selector, root = document) => root.querySelector(selector);
-export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+export const $ = (selector, root = document.querySelector(".branding-page")) => root?.querySelector(selector);
+export const $$ = (selector, root = document.querySelector(".branding-page")) => [...root.querySelectorAll(selector)];
 export const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const between = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -32,8 +32,9 @@ export const fileButton = (action, label, name = "down") => `<button type="butto
 let hide;
 export function toast(text) {
 	const el = $("#toast");
+	if (!el) return; // A download can finish after the page has closed.
 	// A dialog covers the page: the toast has to live inside it to be seen.
-	($("dialog[open]") ?? document.body).append(el);
+	($("dialog[open]") ?? $(".nc-guide")).append(el);
 	el.innerHTML = `${nutIcon}<span>${esc(text)}</span>`;
 	el.classList.remove("on");
 	void el.offsetWidth;
@@ -80,12 +81,12 @@ export const onDo = (root, tasks) =>
 export const slider = (name, label, min, max, value, unit = "") =>
 	`<label class="slide"><span>${label}</span><output>${value}${unit}</output><input type="range" name="${name}" min="${min}" max="${max}" value="${value}" data-unit="${unit}" style="--v:${(value - min) / (max - min)}"></label>`;
 // Every slider's thumb is a nut that turns as it moves.
-addEventListener("input", ({ target }) => {
+function slide({ target }) {
 	if (target.type !== "range") return;
 	target.style.setProperty("--v", (target.value - target.min) / (target.max - target.min));
 	const said = target.parentElement.querySelector("output");
 	if (said && target.dataset.unit !== undefined) said.textContent = `${target.value}${target.dataset.unit}`;
-}, true);
+}
 
 /** A thing dragged with the pointer or the arrows: `move(dx, dy, event)` gets each step, in pixels. */
 export function draggable(el, move, { handle = el, step = 12 } = {}) {
@@ -123,6 +124,21 @@ try {
 }
 state.logo = drawLogo(state.settings);
 const watchers = [];
+const observers = [];
+export function observe(observer, target) {
+	observers.push(observer);
+	observer.observe(target);
+}
+
+export function startUI(root, signal) {
+	root.addEventListener("input", slide, { capture: true, signal });
+	signal.addEventListener("abort", () => {
+		clearTimeout(hide);
+		watchers.length = 0;
+		for (const observer of observers.splice(0)) observer.disconnect();
+	});
+}
+
 export function onLogo(draw) {
 	watchers.push(draw);
 	draw(state.logo);
