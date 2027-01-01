@@ -179,6 +179,12 @@ describe("what search engines read", () => {
 		for (const [, path] of html.matchAll(/"\/service\/([^" ]+\.\w+)"/g)) assert.ok(existsSync(file(path)), path);
 		for (const path of ["images/share.jpg", ...homeHtml(homeView(DEMO_PROFILE, { preview: true })).matchAll(/"\/service\/([^" ]+\.\w+)"/g).map(([, name]) => name)]) assert.ok(existsSync(file(path)), path);
 	});
+
+	test("the sent home stands where it stays: first, with the line about loading hidden after it", () => {
+		assert.ok(readFileSync(file("index.html"), "utf8").includes('<div id="home"><p class="loading">'));
+		assert.ok(readFileSync(new URL("../../cloudflare/worker/index.js", import.meta.url), "utf8").includes('home.prepend(`<div id="sent">'));
+		assert.ok(readFileSync(file("style.css"), "utf8").includes("body[data-layout=home] #sent + .loading { display: none; }"));
+	});
 });
 
 test("the services page finds a service by name or by what the car does", () => {

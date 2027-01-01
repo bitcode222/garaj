@@ -578,7 +578,8 @@ async function storefrontPage(request, env, url) {
 		.on('meta[name="description"]', { element: (meta) => void meta.setAttribute("content", pageDescription(view)) })
 		.on("head", { element: (head) => void head.append(headTags(view, url.origin), { html: true }) })
 		.on("#brand", { element: (brand) => void brand.setInnerContent(view.shop.name || "Service auto") })
-		.on("#home", { element: (home) => void home.append(`<div id="sent">${homeHtml(view)}</div>`, { html: true }) })
+		// First, over the line about loading: style.css hides that one while this is shown, so nothing moves when the page's code runs.
+		.on("#home", { element: (home) => void home.prepend(`<div id="sent">${homeHtml(view)}</div>`, { html: true }) })
 		.transform(out);
 }
 

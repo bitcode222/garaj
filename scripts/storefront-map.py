@@ -11,15 +11,33 @@ out geom;
 import json,math,re,sys
 d=json.load(open(sys.argv[1]))['elements']
 LAT,LON=45.7990,24.1572   # where the pin stands
-K=0.82; W0,W1,H0,H1=1720,980,800,430   # px left/right of, above/below the pin
+K=0.82; W0,W1,H0,H1=1720,980,800,430   # the sheet (.plan in home.css): px left/right of, above/below the pin
+# Only what a screen can show is drawn, the rest of the sheet stays plain land: a whole drawing was the heaviest file on the
+# phone's first screen. The page shows at most 402 px to the sides, 94 under the pin, and above it as much as the shop's card
+# is tall (300-480, more with large text). When home.css shows more of the map, draw more here.
+SEEN=(420,420,600,110)
 MX=math.cos(math.radians(LAT))*111320*K; MY=111200*K
 P=lambda g:((g['lon']-LON)*MX+W0,(LAT-g['lat'])*MY+H0)
 W,H=W0+W1,H0+H1
-def path(geo,close=False,step=1):
-    pts=[P(g) for g in geo if g]
-    if not pts or max(p[0] for p in pts)<-20 or min(p[0] for p in pts)>W+20 or max(p[1] for p in pts)<-20 or min(p[1] for p in pts)>H+20: return ''
-    q=[(round(x*2),round(y*2)) for x,y in pts]; out=f'M{q[0][0]} {q[0][1]}l'; a=q[0]; seg=[]
-    for b in q[1:-1] if close else q[1:]:
+BOX=[v*2 for v in(W0-SEEN[0],W0+SEEN[1],H0-SEEN[2],H0+SEEN[3])]
+past=lambda p:{i for i,out in enumerate((p[0]<BOX[0],p[0]>BOX[1],p[1]<BOX[2],p[1]>BOX[3])) if out}   # the sides of the drawn part it is past
+def seen(pts,close):
+    """Without the points that only shape what is past one side of the drawn part, so what is inside stays exactly the same."""
+    if set.intersection(*map(past,pts)): return []
+    out=[]
+    for i,p in enumerate(pts):
+        before=out[-1:] or (pts[-1:] if close else [])
+        after=pts[i+1:i+2] or (out[:1] if close else [])
+        if not set.intersection(past(p),*map(past,before+after)): out.append(p)
+    return out
+def path(geo,close=False,whole=False):
+    q=[(round(x*2),round(y*2)) for x,y in(P(g) for g in geo if g)]
+    if close: q=q[:-1]
+    inside=seen(q,close) if q else []
+    if not inside: return ''
+    if not whole: q=inside
+    out=f'M{q[0][0]} {q[0][1]}l'; a=q[0]; seg=[]
+    for b in q[1:]:
         if b==a: continue
         seg.append(f'{b[0]-a[0]} {b[1]-a[1]}'); a=b
     if not seg: return ''
@@ -40,7 +58,7 @@ for e in d:
             if h in('pedestrian',) and closed: L['square'].append(path(g,True))
             k='big' if re.match('primary|secondary|trunk|motorway$',h) else 'mid' if h.startswith('tertiary') else 'small' if h in('residential','unclassified','living_street','pedestrian') else 'foot' if h in('service',) else None
             if k: L[k].append(path(g))
-        elif t.get('railway')=='rail': L['rail'].append(path(g))
+        elif t.get('railway')=='rail': L['rail'].append(path(g,whole=True))   # cut, its dashes would start elsewhere
         elif t.get('waterway')=='river': L['river'].append(path(g))
         elif t.get('waterway')=='stream': L['stream'].append(path(g))
 j=lambda k:''.join(L[k])

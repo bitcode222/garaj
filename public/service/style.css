@@ -373,8 +373,9 @@ body:is([data-layout=side], [data-layout=site]) header nav a:not(:hover) { backg
 .embed .badge, .embed .tray { display: none; }
 .error { margin-top: 18px; padding-left: 16px; border-left: 2px solid var(--ember); font-size: 17px; }
 .loading { padding: 40vh var(--gutter) 30vh; color: var(--ash); }
-/* The home as the Worker sent it (cloudflare/worker/index.js): not for the other pages. */
+/* The home as the Worker sent it (cloudflare/worker/index.js): not for the other pages. It is complete, so nothing says that it loads. */
 body:not([data-layout=home]) #sent { display: none; }
+body[data-layout=home] #sent + .loading { display: none; }
 .wait { min-height: 200px; padding-top: 34px; color: var(--ash); }
 .foot p.wide { max-width: 72ch; font-size: 13px; }
 .foot .next { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--rust); text-decoration: underline; text-underline-offset: 4px; }
