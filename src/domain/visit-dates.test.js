@@ -78,4 +78,7 @@ test("a job's stay as a journey: how far along, how long left, late, ready, with
 	assert.deepEqual([open.exit, open.progress, open.minutesLeft], [null, 0, null]);
 	// Taken in after its promise already passed.
 	assert.equal(trip({ receivedAt: "2026-12-21T12:30:00.000Z" }, "2026-12-21T12:40:00.000Z").progress, 1);
+	// Not in yet: at the start, also with a promise set before the arrival.
+	assert.equal(trip({}, "2026-12-21T07:00:00.000Z").progress, 0);
+	assert.equal(trip({ receivedAt: "2026-12-21T12:30:00.000Z" }, "2026-12-21T07:00:00.000Z").progress, 0);
 });
