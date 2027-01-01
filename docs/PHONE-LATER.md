@@ -10,6 +10,7 @@ can do or see, in plain words. When something is built on the phone, take its ro
 
 | Page | On the desktop, not on the phone | Since | Where it is |
 |---|---|---|---|
+| Azi | The header on a brushed aluminium workbench with a rule, in graphite and orange, under the same clouds (the phone keeps the sky) | 1 Jan 2027 | `dashboard/storefront-hero.module.css` |
 | Agendă | The covers: a booking in its car's colour, with the logo (the phone: in the mechanic's colour) | 24 Dec 2026 | `calendar/event-card.jsx` |
 | Agendă | How far a car is along its stay in the shop, on its card | 24 Dec 2026 | `calendar/event-card.jsx` |
 | Agendă | Săptămână and Lună (the iPhone app has the day as a list, a timeline and columns); the month as the cars' logos | 23 Dec 2026, #157 | `calendar/time-grid.jsx`, `calendar/month-grid.jsx` |
